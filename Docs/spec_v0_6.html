@@ -1,0 +1,127 @@
+<!doctype html><html lang="ja"><head><meta charset="utf-8"><style>
+body{margin:0;background:#fafaf7;font-family:"Hiragino Sans","Hiragino Kaku Gothic ProN",sans-serif;color:#222;width:1800px}
+.wrap{padding:36px 44px}
+h1{font-size:34px;margin:0 0 4px}.sub{color:#777;font-size:16px;margin-bottom:22px}
+h2{font-size:22px;margin:0 0 12px;border-left:8px solid #333;padding-left:10px}
+.row{display:flex;gap:28px;margin-bottom:26px}
+.card{background:#fff;border:2px solid #ddd;border-radius:14px;padding:20px}
+.mock{display:flex;border:4px solid #111;height:420px;width:760px}
+.bz{width:260px;border-right:4px solid #111;position:relative}
+.ch{position:absolute;left:80px;width:100px;height:100px;border-radius:50%;background:#111;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:bold}
+.pz{flex:1;display:flex;align-items:center;justify-content:center;flex-direction:column}
+.grid{display:grid;gap:3px}
+.c{width:40px;height:40px;border-radius:6px}
+.R{background:#e9483f}.B{background:#5b72f2}.Y{background:#f9dc6e}.G{background:#4cbf6b}.P{background:#a366d9}.E{background:#eee;border:2px dashed #bbb;box-sizing:border-box}
+.atk{position:absolute;left:125px;top:150px;width:6px;height:150px;background:repeating-linear-gradient(#e9483f 0 12px,transparent 12px 20px)}
+.steps{display:flex;gap:14px;align-items:flex-start}
+.st{background:#fff;border:2px solid #ddd;border-radius:12px;padding:12px;width:290px;box-sizing:border-box;text-align:center}
+.st > b{display:block;font-size:17px;margin-bottom:8px}.st p{font-size:14px;margin:8px 0 0;text-align:left;line-height:1.5}
+.arrow{font-size:30px;align-self:center;color:#999}
+.q{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px}
+.qg{background:#fff;border:2px solid #ddd;border-radius:12px;padding:14px 16px}
+.qg h3{margin:0 0 8px;font-size:18px}.qg ol{margin:0;padding-left:0;list-style:none;font-size:15px;line-height:1.65}
+.tag{display:inline-block;background:#e4e4e4;border-radius:5px;padding:0 6px;font-size:13px;margin-right:4px;font-weight:bold}
+.hot{background:#e9483f;color:#fff}
+.note{font-size:14px;color:#555;line-height:1.6}
+svg{display:block;margin:auto}
+td,th{border-bottom:1px solid #e4e4e4;padding:7px 8px;text-align:left;vertical-align:top}</style></head><body><div class="wrap">
+<h1>線引きパズル × バトル　仕様たたき台 v0.6</h1>
+<div class="sub">2026-11-22 ／ Unity（2D）／ 期限は考慮しない ／ 手書きラフ（スクショ）から起こした「現時点の理解」。<span class="tag" style="background:#2f9e5b;color:#fff">決</span>は決定済み、<span class="tag hot">Q</span>は未決定・要確認</div>
+
+<div class="row">
+<div class="card"><h2>1. 画面構成</h2>
+<div class="mock">
+ <div class="bz"><div class="ch" style="top:30px">敵</div><div class="atk"></div><div class="ch" style="top:290px">自機</div>
+ <div style="position:absolute;bottom:6px;left:8px;font-size:13px;color:#666">バトルゾーン（演出）</div></div>
+ <div class="pz"><div style="font-size:14px;color:#666;margin-bottom:8px">パズルゾーン　<b>7×7</b></div>
+ <div class="grid" style="grid-template-columns:repeat(7,40px)"><div class="c R"></div><div class="c G"></div><div class="c B"></div><div class="c P"></div><div class="c Y"></div><div class="c R"></div><div class="c G"></div><div class="c Y"></div><div class="c B"></div><div class="c G"></div><div class="c Y"></div><div class="c P"></div><div class="c G"></div><div class="c R"></div><div class="c P"></div><div class="c Y"></div><div class="c R"></div><div class="c G"></div><div class="c B"></div><div class="c P"></div><div class="c Y"></div><div class="c B"></div><div class="c R"></div><div class="c Y"></div><div class="c B"></div><div class="c G"></div><div class="c Y"></div><div class="c P"></div><div class="c G"></div><div class="c B"></div><div class="c P"></div><div class="c Y"></div><div class="c R"></div><div class="c G"></div><div class="c B"></div><div class="c R"></div><div class="c P"></div><div class="c B"></div><div class="c R"></div><div class="c Y"></div><div class="c B"></div><div class="c G"></div><div class="c Y"></div><div class="c R"></div><div class="c G"></div><div class="c B"></div><div class="c P"></div><div class="c Y"></div><div class="c R"></div></div></div>
+</div>
+<p class="note" style="margin-top:12px">左：敵（上）と自機（下）。ブロックを消すと自機が敵を攻撃する演出。<br>右：パズドラ風の格子盤面。横長画面。</p><div style="margin-top:18px;border:3px solid #2f9e5b;border-radius:12px;padding:14px 18px;background:#f1faf4">
+<h2 style="border-color:#2f9e5b;margin-bottom:8px">決定事項</h2><ul style="margin:0;padding-left:20px;font-size:16px;line-height:1.8">
+<li>対象：<b>PC（マウス操作）</b>、横長画面</li>
+<li>線：<b>クリックした所が始点、離した所が終点。間はまっすぐな直線</b></li>
+<li>線で消せるブロック：<b>何色でもOK</b>（色の条件なし）</li>
+<li>連鎖：落下後、<b>縦か横に同色3つ以上</b>並ぶと消える（パズドラ式・L/T字もまとめて）</li>
+<li>線の角度：<b>自由</b>（吸着しない）。<b>線の太さはマスの1/3</b>、その帯が重なったマスが消える</li>
+<li>線：<b>1ターン1本・長さ無制限</b></li>
+<li>盤面：<b>7×7</b>、2D</li>
+<li>色：<b>難易度で色数が変わる</b>（かんたん4色／ふつう5色／むずかしい6色）。<br>色に属性の意味はない。<b>難易度で変わるのは色数だけ</b></li>
+<li>進行：<b>ターン制</b>（自分の手番 → 敵の手番）</li>
+<li>ダメージ：<b>（線で消した数＋連鎖で消した数）× 連鎖倍率</b>（1連鎖×1.0、以降+0.5ずつ）</li>
+<li>画面の流れ：<b>タイトル → 難易度選択 → バトル → リザルト</b></li>
+<li>勝敗：<b>HP制</b>。<b>敵3体</b>（雑魚→雑魚→ボス）を倒すとクリア、自機HP0で負け</li>
+<li>敵の攻撃：<b>○ターンごと</b>（敵の上に「あと2」等のカウント表示）</li>
+<li>目的：<b>サークル／コンテスト向け</b>（期限・規定は今は考えない）</li>
+<li>素材：<b>下の素材リストの仕様でユーザーが作成</b>。先に仮素材（四角・丸）で動かし、後で差し替える</li>
+<li>ラフの灰色ブロック：<b>未着色の例</b>（特別な意味なし）</li></ul></div>
+</div>
+
+<div class="card" style="flex:1"><h2>2. 1ターンの流れ（想定）</h2>
+<div class="steps" style="flex-wrap:wrap;gap:16px">
+ <div class="st"><b>① 線を引く</b>
+ <svg width="150" height="150" viewBox="0 0 150 150"><g>
+ <rect x="0" y="0" width="48" height="48" fill="#e9483f"/><rect x="51" y="0" width="48" height="48" fill="#5b72f2"/><rect x="102" y="0" width="48" height="48" fill="#f9dc6e"/>
+ <rect x="0" y="51" width="48" height="48" fill="#4cbf6b"/><rect x="51" y="51" width="48" height="48" fill="#e9483f"/><rect x="102" y="51" width="48" height="48" fill="#5b72f2"/>
+ <rect x="0" y="102" width="48" height="48" fill="#f9dc6e"/><rect x="51" y="102" width="48" height="48" fill="#a366d9"/><rect x="102" y="102" width="48" height="48" fill="#4cbf6b"/></g>
+ <line x1="24" y1="24" x2="126" y2="75" stroke="#111" stroke-width="6" stroke-linecap="round"/><circle cx="24" cy="24" r="8" fill="#111"/><circle cx="126" cy="75" r="8" fill="#fff" stroke="#111" stroke-width="4"/></svg>
+ <p>押した所（●）が始点、離した所（○）が終点。間は<b>直線</b>。色は問わない。<br>角度は自由。<br>線の太さ分かかったマスが消える。</p></div>
+ 
+ <div class="st"><b>② 直線が通ったマスを消す</b>
+ <svg width="150" height="150" viewBox="0 0 150 150">
+ <rect x="0" y="0" width="48" height="48" fill="#eee" stroke="#bbb" stroke-dasharray="5"/><rect x="51" y="0" width="48" height="48" fill="#eee" stroke="#bbb" stroke-dasharray="5"/><rect x="102" y="0" width="48" height="48" fill="#f9dc6e"/>
+ <rect x="0" y="51" width="48" height="48" fill="#4cbf6b"/><rect x="51" y="51" width="48" height="48" fill="#eee" stroke="#bbb" stroke-dasharray="5"/><rect x="102" y="51" width="48" height="48" fill="#eee" stroke="#bbb" stroke-dasharray="5"/>
+ <rect x="0" y="102" width="48" height="48" fill="#f9dc6e"/><rect x="51" y="102" width="48" height="48" fill="#a366d9"/><rect x="102" y="102" width="48" height="48" fill="#4cbf6b"/>
+ <line x1="24" y1="24" x2="126" y2="75" stroke="#111" stroke-width="2" stroke-dasharray="4"/></svg>
+ <p>マウスを離した瞬間に、直線が通過したブロックが消える。<br>消した数はダメージに入る。</p></div>
+ 
+ <div class="st"><b>③ 落下・補充</b>
+ <svg width="150" height="150" viewBox="0 0 150 150">
+ <rect x="0" y="0" width="48" height="48" fill="#5b72f2" opacity=".55"/><rect x="51" y="0" width="48" height="48" fill="#4cbf6b" opacity=".55"/><rect x="102" y="0" width="48" height="48" fill="#4cbf6b" opacity=".55"/>
+ <rect x="0" y="51" width="48" height="48" fill="#4cbf6b"/><rect x="51" y="51" width="48" height="48" fill="#e9483f"/><rect x="102" y="51" width="48" height="48" fill="#4cbf6b" opacity=".55"/>
+ <rect x="0" y="102" width="48" height="48" fill="#f9dc6e"/><rect x="51" y="102" width="48" height="48" fill="#a366d9"/><rect x="102" y="102" width="48" height="48" fill="#4cbf6b"/>
+ <text x="75" y="30" font-size="22" text-anchor="middle">↓ ↓ ↓</text></svg>
+ <p>上のブロックが落ち、空きに新ブロックが降る。<br>消えた分は上から補充。</p></div>
+ 
+ <div class="st"><b>④ つながって連鎖消去</b>
+ <svg width="150" height="150" viewBox="0 0 150 150">
+ <rect x="0" y="0" width="48" height="48" fill="#5b72f2"/><rect x="51" y="0" width="48" height="48" fill="#4cbf6b" stroke="#111" stroke-width="4"/><rect x="102" y="0" width="48" height="48" fill="#4cbf6b" stroke="#111" stroke-width="4"/>
+ <rect x="0" y="51" width="48" height="48" fill="#4cbf6b"/><rect x="51" y="51" width="48" height="48" fill="#e9483f"/><rect x="102" y="51" width="48" height="48" fill="#4cbf6b" stroke="#111" stroke-width="4"/>
+ <rect x="0" y="102" width="48" height="48" fill="#f9dc6e"/><rect x="51" y="102" width="48" height="48" fill="#a366d9"/><rect x="102" y="102" width="48" height="48" fill="#4cbf6b" stroke="#111" stroke-width="4"/></svg>
+ <p>縦か横に<b>同色3つ以上</b>並ぶと消える（L字・T字はまとめて）→また落下。<br>連鎖数で倍率アップ。</p></div>
+ 
+ <div class="st"><b>⑤ 攻撃演出</b>
+ <svg width="150" height="150" viewBox="0 0 150 150"><circle cx="75" cy="28" r="24" fill="#111"/><text x="75" y="34" fill="#fff" font-size="16" text-anchor="middle">敵</text>
+ <line x1="75" y1="110" x2="75" y2="58" stroke="#e9483f" stroke-width="6" stroke-dasharray="10 6"/><circle cx="75" cy="122" r="24" fill="#111"/><text x="75" y="128" fill="#fff" font-size="16" text-anchor="middle">自機</text>
+ <text x="104" y="34" fill="#e9483f" font-size="18" font-weight="bold">-120</text></svg>
+ <p>消した量に応じて自機が敵を攻撃。<br>（消した数）×連鎖倍率。<br>色の違いでダメージは変わらない。</p></div>
+ 
+ <div class="st"><b>⑥ 敵の攻撃（ターン制）</b>
+ <div style="height:150px;display:flex;flex-direction:column;align-items:center;justify-content:center"><div style="background:#e9483f;color:#fff;border-radius:8px;padding:2px 10px;font-weight:bold">あと 2</div><div style="width:70px;height:70px;border-radius:50%;background:#111;color:#fff;display:flex;align-items:center;justify-content:center;margin-top:6px">敵</div></div>
+ <p>自分の手番が終わると敵の手番。<br>カウント0で攻撃。HP制。</p></div>
+</div></div>
+</div>
+
+<h2>3. 仮で決めた項目（違っていたら指摘してください）</h2>
+<div class="q">
+<div class="qg"><h3>A. 線</h3><ol>
+<li><span class="tag">仮</span>盤面の外で離した → 盤面の端で線を切る</li>
+<li><span class="tag">仮</span>押してすぐ離した → 始点の1マスだけ消える</li>
+<li><span class="tag">仮</span>引いている途中、消えるマスを光らせて予告する</li>
+</ol></div>
+<div class="qg"><h3>B. 盤面</h3><ol>
+<li><span class="tag">仮</span>消えた分は上から補充、盤面は常に満タン</li>
+<li><span class="tag">仮</span>初期盤面・補充で、最初から3つ並んだ状態は作らない</li>
+</ol></div>
+<div class="qg"><h3>C. バトル・全体</h3><ol>
+<li><span class="tag">仮</span>自機HPは敵が変わっても引き継ぐ（回復しない）</li>
+<li><span class="tag">仮</span>1人用（CPUの敵と戦う）</li>
+<li><span class="tag">仮</span>敵3体のHP・攻撃力・攻撃間隔は遊びながら調整（数値は外から変えられる作りにする）</li>
+</ol></div>
+</div>
+<h2 style="margin-top:26px">4. 素材リスト（作ってほしいもの）</h2>
+<div class="card" style="padding:16px 20px">
+<p class="note" style="margin:0 0 10px">共通：<b>PNG・背景透過</b>（背景画像以外）。画面は<b>1920×1080</b>基準。サイズは目安で、比率が合っていれば大きくてもOK。優先度 <span class="tag hot">A</span>試作の次に必要 <span class="tag">B</span>ゲームとして完成させるのに必要 <span class="tag">C</span>任意</p>
+<table style="width:100%;border-collapse:collapse;font-size:15px">
+<tr style="background:#f0f0ec"><th style="width:60px">優先</th><th style="width:150px">素材</th><th>内容</th><th style="width:230px">サイズ(px)</th><th style="width:360px">備考</th></tr>
+<tr><td><span class="tag hot">A</span></td><td><b>ブロック</b></td><td>6色（赤・青・黄・緑・紫・水色）各1枚</td><td>128×128</td><td>かんたんは4色、ふつう5色、むずかしい6色を使う</td></tr><tr><td><span class="tag hot">A</span></td><td><b>自機</b></td><td>待機／攻撃／被ダメージ 各1枚</td><td>512×512</td><td>左下に表示。向きは上（敵の方）向き</td></tr><tr><td><span class="tag hot">A</span></td><td><b>敵3体</b></td><td>雑魚A・雑魚B・ボス × 待機／攻撃／被ダメージ／撃破</td><td>512×512（ボス768×768）</td><td>左上に表示。下（自機の方）向き</td></tr><tr><td><span class="tag hot">A</span></td><td><b>バトル背景</b></td><td>左側バトルゾーンの背景 1枚</td><td>480×1080</td><td>画面左1/4</td></tr><tr><td><span class="tag hot">A</span></td><td><b>盤面背景</b></td><td>パズルゾーンの背景＋7×7盤面の枠</td><td>1440×1080／枠 940×940</td><td>盤面は1マス128px＋隙間</td></tr><tr><td><span class="tag ">B</span></td><td><b>HPバー</b></td><td>枠・中身（自機用・敵用）</td><td>400×40</td><td>中身は横に伸び縮みさせる</td></tr><tr><td><span class="tag ">B</span></td><td><b>攻撃カウント</b></td><td>敵の「あと○」を載せる札</td><td>160×64</td><td>数字は文字で表示</td></tr><tr><td><span class="tag ">B</span></td><td><b>消去予告</b></td><td>消えるマスに重ねる光る枠</td><td>128×128</td><td>線を引いている間に表示</td></tr><tr><td><span class="tag ">B</span></td><td><b>エフェクト</b></td><td>消える瞬間／攻撃の弾／ヒット</td><td>256×256（連番可）</td><td>連番なら4〜8枚</td></tr><tr><td><span class="tag ">B</span></td><td><b>タイトル画面</b></td><td>背景＋ロゴ</td><td>1920×1080／1200×400</td><td></td></tr><tr><td><span class="tag ">B</span></td><td><b>ボタン</b></td><td>スタート・かんたん・ふつう・むずかしい・リトライ・タイトルへ</td><td>400×120</td><td>通常／押下の2状態あると良い</td></tr><tr><td><span class="tag ">B</span></td><td><b>リザルト文字</b></td><td>CLEAR／GAME OVER</td><td>1000×300</td><td></td></tr><tr><td><span class="tag ">C</span></td><td><b>線</b></td><td>引いている直線の見た目</td><td>64×32（横に伸ばす）</td><td>無ければコードで描画</td></tr><tr><td><span class="tag ">C</span></td><td><b>フォント</b></td><td>数字・連鎖表示用（任意）</td><td>—</td><td>無ければ標準フォント</td></tr><tr><td><span class="tag ">C</span></td><td><b>音</b></td><td>BGM：タイトル・バトル・ボス／SE：線・消去・連鎖・攻撃・被ダメ・クリア・ゲームオーバー</td><td>—</td><td>無くても動く</td></tr></table></div>
+</div></body></html>
