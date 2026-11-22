@@ -1,0 +1,75 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e0194290abac74d788d4dcad684adb11, type: 3}
+  m_Name: Skin
+  m_EditorClassIdentifier: LineBattle.Game::LineBattle.Game.SkinConfig
+  blocks:
+  - {fileID: 21300000, guid: 8c36d7fa6a04f4a76904771213ec6b62, type: 3}
+  - {fileID: 21300000, guid: 10fe4add9590f4a8db44eb54b4b0b6d1, type: 3}
+  - {fileID: 21300000, guid: 1f1c0c5be11e6485aa3c4663cd455b34, type: 3}
+  - {fileID: 21300000, guid: df3270d2b3fb944a4819b2685fec25b9, type: 3}
+  - {fileID: 21300000, guid: df8d186cdb34f4d7d93fbb4a168e3d39, type: 3}
+  - {fileID: 21300000, guid: 30ac348d465a244d0bf11e87d329a630, type: 3}
+  player:
+    idle: {fileID: 21300000, guid: 5203a991f3d9246bf94a9ef174aee713, type: 3}
+    attack: {fileID: 21300000, guid: a9fa98b1abc9e4ce08fc4e8590d4d358, type: 3}
+    damaged: {fileID: 21300000, guid: db25b19fac2854be384730a976653fdc, type: 3}
+  enemies:
+  - idle: {fileID: 21300000, guid: 740ac3fba549143eead63cbc5d2695ad, type: 3}
+    attack: {fileID: 21300000, guid: 9f74042073a2c4ee08599591cb87e6f6, type: 3}
+    damaged: {fileID: 21300000, guid: bc78ab8928a434a96ad6202a5dd966c8, type: 3}
+    defeated: {fileID: 21300000, guid: 5bd29403897d1489bb6dc3b1c09e9544, type: 3}
+  - idle: {fileID: 21300000, guid: eb4d87ff0db7c4431b27aa4e1d5aecd3, type: 3}
+    attack: {fileID: 21300000, guid: b456eb8ccd17647bdaca44b4c91a7ca2, type: 3}
+    damaged: {fileID: 21300000, guid: 2d3b623356e4f455ca998f907a26cc54, type: 3}
+    defeated: {fileID: 21300000, guid: 16b10d3c9cedb4bad9c50d0dfb225d12, type: 3}
+  - idle: {fileID: 21300000, guid: 946be5a931a7944ffba4b18464edba06, type: 3}
+    attack: {fileID: 21300000, guid: 9de332223318e44bab463e7169e905fd, type: 3}
+    damaged: {fileID: 21300000, guid: 5dd89c8c912ba4fadbd53316ef4d55e0, type: 3}
+    defeated: {fileID: 21300000, guid: 000832223c03d47c68d755fa4100e387, type: 3}
+  battleBackground: {fileID: 21300000, guid: 4904b61a23c9a4a09a86c171178e10c9, type: 3}
+  puzzleBackground: {fileID: 21300000, guid: 3332eeef5ff2147b08f838951abb9016, type: 3}
+  boardFrame: {fileID: 21300000, guid: ec1c88b96744e4c37a4522769a3a98df, type: 3}
+  titleBackground: {fileID: 21300000, guid: 18f13a52ff0e24068a85b67319b9cf98, type: 3}
+  hpBarFrame: {fileID: 21300000, guid: 3f9ff24b97e2743898f3f378a10e43f9, type: 3}
+  hpBarFillPlayer: {fileID: 21300000, guid: a6a9e4ea723234141916f383a6232d7d, type: 3}
+  hpBarFillEnemy: {fileID: 21300000, guid: 83b2a3281b3de4d5c8b88ca594a37753, type: 3}
+  countPlate: {fileID: 21300000, guid: d6e457a400c7c42a6a3707b85cd027ff, type: 3}
+  previewFrame: {fileID: 21300000, guid: 6e091ac43d8de4eb7a02686de339fb89, type: 3}
+  line: {fileID: 21300000, guid: 61e1f11da134e4d2bbeeec99e735fb11, type: 3}
+  clearEffect: {fileID: 21300000, guid: 98be99e9f25664882891a719faf599b8, type: 3}
+  attackProjectile: {fileID: 21300000, guid: ff1fc562a182c493dbe7f3271fc297da, type: 3}
+  attackHit: {fileID: 21300000, guid: 8a440d0358af14a75ba9d1579eaa731e, type: 3}
+  buttonNormal: {fileID: 21300000, guid: 728a6dd2bd35948d0bc17510823bab84, type: 3}
+  buttonPressed: {fileID: 21300000, guid: 1637d79c66dbb483f838afc2d5395a92, type: 3}
+  startButton:
+    normal: {fileID: 0}
+    pressed: {fileID: 0}
+  easyButton:
+    normal: {fileID: 0}
+    pressed: {fileID: 0}
+  normalButton:
+    normal: {fileID: 0}
+    pressed: {fileID: 0}
+  hardButton:
+    normal: {fileID: 0}
+    pressed: {fileID: 0}
+  retryButton:
+    normal: {fileID: 0}
+    pressed: {fileID: 0}
+  titleButton:
+    normal: {fileID: 0}
+    pressed: {fileID: 0}
+  titleLogo: {fileID: 0}
+  resultClear: {fileID: 0}
+  resultGameOver: {fileID: 0}
+  font: {fileID: 0}

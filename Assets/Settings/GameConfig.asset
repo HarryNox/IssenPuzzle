@@ -1,0 +1,42 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bcbd7efddc4604016b123f012970f253, type: 3}
+  m_Name: GameConfig
+  m_EditorClassIdentifier: LineBattle.Game::LineBattle.Game.GameConfig
+  playerMaxHp: 100
+  enemies:
+  - displayName: "\u96D1\u9B5AA"
+    maxHp: 40
+    attack: 10
+    attackInterval: 3
+  - displayName: "\u96D1\u9B5AB"
+    maxHp: 70
+    attack: 15
+    attackInterval: 2
+  - displayName: "\u30DC\u30B9"
+    maxHp: 150
+    attack: 25
+    attackInterval: 3
+  lineThickness: 0.33333334
+  tapThreshold: 0.1
+  chainBaseMultiplier: 1
+  chainStepMultiplier: 0.5
+  easyColorCount: 4
+  normalColorCount: 5
+  hardColorCount: 6
+  clearTime: 0.25
+  fallTime: 0.3
+  chainPause: 0.15
+  playerAttackTime: 0.45
+  enemyAttackTime: 0.45
+  enemyChangeTime: 0.7
+  randomSeed: 0

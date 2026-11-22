@@ -1,0 +1,106 @@
+using System;
+using LineBattle.Core;
+using UnityEngine;
+
+namespace LineBattle.Game
+{
+    public enum Difficulty
+    {
+        Easy,
+        Normal,
+        Hard,
+    }
+
+    [Serializable]
+    public sealed class EnemyConfig
+    {
+        public string displayName = "敵";
+        [Min(1)] public int maxHp = 50;
+        [Min(0)] public int attack = 10;
+        [Tooltip("何ターンごとに攻撃するか（「あと○」の初期値）")]
+        [Min(1)] public int attackInterval = 3;
+
+        public EnemyConfig() { }
+
+        public EnemyConfig(string name, int hp, int atk, int interval)
+        {
+            displayName = name;
+            maxHp = hp;
+            attack = atk;
+            attackInterval = interval;
+        }
+    }
+
+    /// <summary>遊びながら調整する数値をまとめた設定。Assets/Settings/GameConfig.asset を編集する。</summary>
+    [CreateAssetMenu(menuName = "LineBattle/Game Config", fileName = "GameConfig")]
+    public sealed class GameConfig : ScriptableObject
+    {
+        [Header("自機")]
+        [Min(1)] public int playerMaxHp = 100;
+
+        [Header("敵（出現順：雑魚A → 雑魚B → ボス）")]
+        public EnemyConfig[] enemies =
+        {
+            new EnemyConfig("雑魚A", 40, 10, 3),
+            new EnemyConfig("雑魚B", 70, 15, 2),
+            new EnemyConfig("ボス", 150, 25, 3),
+        };
+
+        [Header("線")]
+        [Tooltip("線の太さ（マス単位）。仕様は 1/3")]
+        [Range(0.05f, 1f)] public float lineThickness = 1f / 3f;
+        [Tooltip("始点と終点がこの距離（マス単位）以下なら「押してすぐ離した」とみなし、始点の1マスだけ消す")]
+        [Min(0f)] public float tapThreshold = 0.1f;
+
+        [Header("連鎖倍率（1連鎖 × base、以降 1 連鎖ごとに + step）")]
+        [Min(0f)] public float chainBaseMultiplier = 1.0f;
+        [Min(0f)] public float chainStepMultiplier = 0.5f;
+
+        [Header("難易度ごとの色数（赤・青・黄・緑・紫・水色 の先頭から使う）")]
+        [Range(3, 6)] public int easyColorCount = 4;
+        [Range(3, 6)] public int normalColorCount = 5;
+        [Range(3, 6)] public int hardColorCount = 6;
+
+        [Header("演出の時間（秒）")]
+        [Min(0f)] public float clearTime = 0.25f;
+        [Min(0f)] public float fallTime = 0.3f;
+        [Min(0f)] public float chainPause = 0.15f;
+        [Min(0f)] public float playerAttackTime = 0.45f;
+        [Min(0f)] public float enemyAttackTime = 0.45f;
+        [Min(0f)] public float enemyChangeTime = 0.7f;
+
+        [Header("乱数（0 なら毎回ちがう盤面）")]
+        public int randomSeed;
+
+        public int ColorCount(Difficulty d)
+        {
+            switch (d)
+            {
+                case Difficulty.Easy: return easyColorCount;
+                case Difficulty.Hard: return hardColorCount;
+                default: return normalColorCount;
+            }
+        }
+
+        public BattleParams ToBattleParams(Difficulty difficulty)
+        {
+            var p = new BattleParams
+            {
+                PlayerMaxHp = playerMaxHp,
+                ColorCount = Mathf.Clamp(ColorCount(difficulty), 1, Board.MaxColors),
+                LineThickness = lineThickness,
+                TapThreshold = tapThreshold,
+                DamageRule = new DamageRule(chainBaseMultiplier, chainStepMultiplier),
+            };
+            foreach (var e in enemies)
+                p.Enemies.Add(new EnemyParams(e.displayName, e.maxHp, e.attack, e.attackInterval));
+            return p;
+        }
+
+        /// <summary>演出時間をすべて 0 にする（テスト用）。</summary>
+        public void SetAllAnimationTimes(float seconds)
+        {
+            clearTime = fallTime = chainPause = playerAttackTime = enemyAttackTime = enemyChangeTime = seconds;
+        }
+    }
+}
