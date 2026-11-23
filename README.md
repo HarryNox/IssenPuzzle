@@ -1,10 +1,23 @@
 # 線引きパズル × バトル（試作）
 
-`Docs/spec_v0_6.png` / `Docs/spec_v0_6.html` の仕様をもとに作った、**タイトル → 難易度選択 → バトル → リザルト** まで通しで遊べる試作です。
+`Docs/spec_v0_6.png` / `Docs/spec_v0_6.html` の仕様をもとに作った試作です。モードは 2 つあります。
+
+- **スコアアタック（本命）**：敵は出さず、決められた本数の線でスコアを稼ぐ。ハイスコアは難易度ごとに保存。
+- **バトル**：敵 3 体と戦う（前からあるモード）。
+
+**タイトル（スコアアタック／バトル／クレジット／設定）→ 難易度選択 →「チュートリアルをプレイする？」→（チュートリアル →）各モード → リザルト** まで通しで遊べます。
 見た目の素材は入っていません。`Assets/Settings/Skin.asset` のスロットに画像を入れると、その画像で表示されます。
 スロットが空の間は、遊ぶのに必要な最小限だけを表示します（下の「スロットが空のときの表示」）。
 
-![バトル画面（線を引いている最中）](Docs/screenshots/battle_drawing_line.png)
+![スコアアタック（線を引いている最中）](Docs/screenshots/score_attack_drawing_line.png)
+
+| タイトル | チュートリアルの確認 | チュートリアル（連鎖のステップ） |
+| --- | --- | --- |
+| ![](Docs/screenshots/title.png) | ![](Docs/screenshots/tutorial_confirm.png) | ![](Docs/screenshots/tutorial_step3_chain.png) |
+| **スコアアタックのリザルト** | **クレジット** | **設定** |
+| ![](Docs/screenshots/score_attack_result_new_record.png) | ![](Docs/screenshots/credits.png) | ![](Docs/screenshots/settings.png) |
+
+ほかの画面は `Docs/screenshots/` にあります（バトル、チュートリアルの各ステップ、ハイスコア表示中のスコアアタックなど）。
 
 ## 開き方
 
@@ -25,7 +38,54 @@
 - **押してすぐ離した** → 始点の 1 マスだけ消える。
 - 盤面の外で押した場合は何も起きません。
 
-## ゲームの流れ
+## 画面の流れ
+
+| 画面 | ボタン |
+| --- | --- |
+| タイトル | スコアアタック／バトル（→ 難易度選択）、クレジット、設定 |
+| 難易度選択 | かんたん／ふつう／むずかしい（→ チュートリアルの確認）、戻る |
+| チュートリアルの確認 | 「チュートリアルをプレイする？」**する**（→ チュートリアル → 本編）／**しない**（→ 本編）。モードを始める時は**毎回**出ます（リトライも含む） |
+| チュートリアル | 次へ（説明のステップ）、スキップ（すぐ本編へ） |
+| リザルト | リトライ（同じモード・同じ難易度で、確認から）、タイトルへ |
+| クレジット・設定 | 戻る |
+
+## スコアアタック（ハイスコアを狙うモード）
+
+- 敵は出ません。決められた本数（初期値 20 本、`GameConfig.scoreAttackTurns`）の線を引き終わるまでに、スコアを稼ぎます。
+- 1 本ごとのスコア = バトルのダメージと同じ式 **（線で消した数 ＋ 連鎖で消した数）× 連鎖倍率**。線・消去・落下・連鎖のルールはバトルと同じです。
+- 左のゾーンに **残りの本数・今のスコア・ハイスコア**（未記録なら「ハイスコア ―」）を表示します。
+- 引き終わるとリザルトに「スコア ○」と、**ハイスコア更新**（または今のハイスコア）を出します。
+- ハイスコアは**難易度ごとに**端末に保存され（PlayerPrefs）、次にプレイする時に表示されます。
+
+## チュートリアル
+
+「する」を選ぶと、そのモードの画面で、決まった盤面を実際に操作しながら進みます。
+
+1. 線を 1 本引く（練習用の盤面。どんな線でもよい）
+2. 消えた後に落ちて補充されることの説明 →「次へ」
+3. 光っているマスを押してすぐ離す（必ず 2 連鎖になる盤面。ほかの線は受け付けない）
+4. そのモードの目的の説明 →「はじめる」で本編へ
+
+どこでも「スキップ」で本編へ進めます。チュートリアル中のスコアは記録せず、バトルの勝ち負けもつきません。
+案内文と進め方は **`Assets/Settings/Tutorial.asset`** で書き換えられます（モードごとに `steps` の `message` と `action`。`action` は Next = 次へで進む / DrawLine = 線を引くと進む / TapForChain = 連鎖の盤面で光っているマスを押すと進む）。
+
+## クレジット
+
+**`Assets/Settings/Credits.asset`** の `Text` に書いた文章がそのまま表示されます（複数行可。長いと画面内でスクロール）。Inspector で書き換えると、次にクレジットを開いた時に反映されます。初期値は書き換え場所の案内 1 行だけです。
+
+## 設定
+
+| 項目 | 内容 | 初期値 |
+| --- | --- | --- |
+| BGM | スライダー（0〜100） | 80（`GameConfig.defaultBgmVolume`） |
+| SE | スライダー（0〜100） | 80（`GameConfig.defaultSeVolume`） |
+| ゲーム内カーソルの適用 | ON / OFF | **ON** |
+
+- 変えるとすぐ端末に保存され（PlayerPrefs、キーは `LineBattle.Settings.*`）、次に起動しても残ります。
+- 音量は BGM 用・SE 用の AudioSource に掛かります。音源は **`Assets/Settings/Sound.asset`** のスロット（タイトル／バトル／スコアアタック／リザルトの BGM、ボタン・線で消えた・連鎖の SE）に入れると鳴ります。初期状態は空なので何も鳴りません。
+- ゲーム内カーソルは、ON かつ `Skin.asset` の `cursor` に画像が入っている時だけ、その画像をマウスカーソルにします（空なら OS のカーソルのまま）。見た目・挙動の作り込みはこれからで、今は「設定の値を保存して読める」「画像があれば差し替える」所までです。コードからは `GameRoot.Settings.UseGameCursor` で今の値を読めます。
+
+## バトルの流れ
 
 1. 自分の手番：線を 1 本引く → 消える → 上のブロックが落下し、上から補充（盤面は常に満タン）→ 縦か横に同色 3 つ以上並んだら消える（L 字・T 字などつながった同色はまとめて）→ 止まるまで繰り返す。
 2. 自機が敵を攻撃する演出。ダメージ = （線で消した数 ＋ 連鎖で消した数）× 連鎖倍率。
@@ -43,6 +103,9 @@
 | 押してすぐ離した | 始点と終点の距離が 0.1 マス以下なら「押してすぐ」とみなす（`GameConfig` で変更可） |
 | 敵を倒したターン | 敵の手番は無し。次の敵が「あと（その敵の間隔）」で出てくる |
 | 補充で 3 つ並びを作らない | 補充ブロックは置いた瞬間に 3 つ並ぶ色を避けて選ぶ。落ちてきた既存ブロック同士の並びは連鎖として消える。4 色で四方を塞がれて避けようがない稀なケースだけは並びを許し、その並びも連鎖として消える |
+| ハイスコアの初回 | 記録が無い時は、どのスコアでも「ハイスコア更新」 |
+| ハイスコアの同点 | 更新しない（上回った時だけ更新） |
+| チュートリアル中 | スコアは記録しない。バトルのチュートリアルで勝ち負けが決まってもリザルトへは行かない |
 
 ## 調整できる数値 — `Assets/Settings/GameConfig.asset`
 
@@ -58,6 +121,8 @@ Inspector で編集するとそのまま反映されます（コードの変更�
 | `easyColorCount` / `normalColorCount` / `hardColorCount` | 4 / 5 / 6 | 難易度ごとの色数（赤・青・黄・緑・紫・水色の先頭から使う） |
 | `clearTime` ほか | 0.25 秒など | 演出の時間 |
 | `randomSeed` | 0 | 0 なら毎回ちがう盤面。0 以外にすると毎回同じ盤面 |
+| `scoreAttackTurns` | 20 | スコアアタックで引ける線の本数 |
+| `defaultBgmVolume` / `defaultSeVolume` | 0.8 / 0.8 | 設定画面の音量の初期値（まだ一度も変えていない時） |
 
 ## 素材の差し替え手順 — `Assets/Settings/Skin.asset`
 
@@ -74,10 +139,12 @@ Inspector で編集するとそのまま反映されます（コードの変更�
 
 | 部分 | スロットが空のとき |
 | --- | --- |
-| 背景（タイトル・難易度選択・リザルト／バトルゾーン／パズルゾーン）・盤面の枠 | 何も描かない（カメラの背景は Unity の既定のまま） |
+| 背景（タイトル・難易度選択・リザルト・確認・クレジット・設定／バトルゾーン／スコアアタックの左ゾーン／パズルゾーン）・盤面の枠・パネル | 何も描かない（カメラの背景は Unity の既定のまま） |
 | タイトルロゴ | 何も描かない |
 | ボタン | Unity 標準 UI のボタン（文字はボタン名） |
-| リザルト文字 | Unity 標準の Text で「CLEAR」「GAME OVER」 |
+| リザルト文字 | Unity 標準の Text で「CLEAR」「GAME OVER」、スコアアタックは「スコア ○」「ハイスコア更新」／「ハイスコア ○」 |
+| 設定のスライダー・トグル、クレジットのスクロールバー | Unity 標準 UI（GameObject → UI → Slider / Toggle / Scroll View）の見た目。Scroll View 標準の薄い白の下地は描かない |
+| マウスカーソル | OS のカーソルのまま |
 | ブロック | 6 色の単色の四角（色の区別がルールなので） |
 | 自機・敵 | 白い四角（位置がわかるだけ。状態による変化なし） |
 | HP バー | 枠は描かず、中身を灰色の単色で伸び縮み＋数値 |
@@ -96,30 +163,43 @@ Inspector で編集するとそのまま反映されます（コードの変更�
 | `battleBackground` | 480x1080 | 左のバトルゾーン |
 | `puzzleBackground` / `boardFrame` | 1440x1080 / 940x940 | パズルゾーン背景 / 7x7 の枠 |
 | `titleBackground` | 1920x1080 | タイトル・難易度選択・リザルトの背景 |
+| `scoreZoneBackground` | 480x1080 | スコアアタックの左のゾーン |
+| `tutorialConfirmBackground` / `creditsBackground` / `settingsBackground` | 1920x1080 | 確認・クレジット・設定の背景 |
+| `tutorialConfirmPanel` / `tutorialMessagePanel` / `creditsPanel` | 1200x600 / 1440x70 / 1400x700 | 確認の文字とボタンの後ろ／チュートリアルの案内文の後ろ（盤面の上の帯）／クレジットの文章の後ろ |
 | `hpBarFrame` / `hpBarFillPlayer` / `hpBarFillEnemy` | 400x40 | 中身は横に伸び縮みする |
 | `countPlate` | 160x64 | 「あと○」の札（数字は文字で表示） |
 | `previewFrame` | 128x128 | 消えるマスに重ねる予告枠 |
 | `line` | 64x32 | 引いている線（横に伸ばす） |
 | `clearEffect` / `attackProjectile` / `attackHit` | 256x256 | 消える瞬間／攻撃の弾／ヒット |
 | `buttonNormal` / `buttonPressed` | 400x120 | 全ボタン共通。入れるとその画像に文字（ボタン名）を重ねる。`pressed` は押下時 |
-| `startButton` 〜 `titleButton` | 400x120 | ボタン個別の画像。`normal` を入れると**文字なしで**その画像だけを表示。`pressed` は押下時 |
+| `startButton` 〜 `titleButton`、`scoreAttackButton` / `battleButton` / `creditsButton` / `settingsButton` / `backButton` / `tutorialYesButton` / `tutorialNoButton` | 400x120（タイトルの 4 つは 400x100） | ボタン個別の画像。`normal` を入れると**文字なしで**その画像だけを表示。`pressed` は押下時（`startButton` は今は使っていません） |
+| `tutorialNextButton` / `tutorialSkipButton` | 220x90 | チュートリアルの「次へ／はじめる」「スキップ」 |
+| `sliderBackground` / `sliderFill` / `sliderHandle`、`toggleBackground` / `toggleCheckmark`、`scrollbarBackground` / `scrollbarHandle` | 600x40 ほか | 設定のスライダー・トグル、クレジットのスクロールバー。空なら Unity 標準 |
 | `titleLogo` | 1200x400 | タイトルのロゴ |
 | `resultClear` / `resultGameOver` | 1000x300 | 入れると「CLEAR」「GAME OVER」の文字の代わりに表示 |
+| `resultNewRecord` | 1000x150 | 入れると「ハイスコア更新」の文字の代わりに表示 |
+| `cursor` / `cursorHotspot` | 32x32 など | ゲーム内カーソル（Texture Type を **Cursor** にした画像）とクリック位置。設定が ON の時だけ使う |
 | `font` | — | 空なら OS の標準フォント（ヒラギノ／游ゴシック等） |
 
-設定アセットやシーンを消してしまった場合は、メニュー **LineBattle → 設定アセットとシーンを作成（足りない物だけ）** で作り直せます（既にあるファイルは上書きしません。作り直した `Skin.asset` は空です）。
+音源は `Assets/Settings/Sound.asset` に同じ手順で AudioClip をドラッグします。
+
+設定アセットやシーンを消してしまった場合は、メニュー **LineBattle → 設定アセットとシーンを作成（足りない物だけ）** で作り直せます（既にあるファイルは上書きしません。作り直した `Skin.asset` / `Sound.asset` は空、`Credits.asset` / `Tutorial.asset` は初期の文章です）。
 
 ## フォルダ構成
 
 ```
 Assets/
-  Scripts/Core/     ルール（純C#・Unity 非依存）：盤面、線の判定、落下・補充、連鎖、ダメージ、バトル
-  Scripts/Game/     画面と演出（MonoBehaviour / uGUI）、GameConfig・SkinConfig の定義
+  Scripts/Core/     ルール（純C#・Unity 非依存）：盤面、線の判定、落下・補充、連鎖、ダメージ、バトル、
+                    スコアアタック・ハイスコアの判定、チュートリアルの盤面と進み具合
+  Scripts/Game/     画面と演出（MonoBehaviour / uGUI）。PuzzleScreen（盤面の表示と入力）を BattleScreen と
+                    ScoreAttackScreen が使う。設定・ハイスコアの保存（SaveData）、音（SoundPlayer）、カーソル（GameCursor）、
+                    GameConfig・SkinConfig・SoundConfig・CreditsConfig・TutorialConfig の定義
   Scripts/Editor/   設定アセット・シーンを作るエディタ用スクリプト
-  Settings/         GameConfig.asset（数値）、Skin.asset（素材）
+  Settings/         GameConfig.asset（数値）、Skin.asset（画像）、Sound.asset（音）、Credits.asset（クレジットの文章）、
+                    Tutorial.asset（チュートリアルの案内文）
   Scenes/Main.unity 起動シーン（カメラと GameRoot だけ。画面はコードで組み立てる）
   Tests/EditMode/   ルールのテスト
-  Tests/PlayMode/   画面を動かすテスト（線を引く操作の模擬、遷移、スクリーンショット）
+  Tests/PlayMode/   画面を動かすテスト（線を引く操作の模擬、遷移、チュートリアル、ハイスコア、設定の保存、スクリーンショット）
 Docs/
   spec_v0_6.*       仕様
   screenshots/      実際の画面のキャプチャ
@@ -135,3 +215,6 @@ UNITY=/Applications/Unity/Hub/Editor/6000.5.6f1/Unity.app/Contents/MacOS/Unity
 # PlayMode。LBP_SCREENSHOT_DIR を付けると、画面のキャプチャをそのフォルダに保存する
 LBP_SCREENSHOT_DIR="$PWD/Docs/screenshots" "$UNITY" -batchmode -projectPath . -runTests -testPlatform PlayMode -testResults TestResults/playmode.xml
 ```
+
+PlayMode テストは PlayerPrefs の代わりにメモリ上の保存先を使うので、遊んで保存したハイスコアや設定は消えません（EditMode の PlayerPrefs のテストは専用のキーを使い、最後に消します）。
+エディタでこのプロジェクトを開いたままコマンドラインで実行するとロックで失敗するので、その時はエディタの Test Runner を使うか、フォルダをコピーして実行してください。
