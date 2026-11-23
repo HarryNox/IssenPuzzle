@@ -21,6 +21,15 @@ namespace LineBattle.Game
         private static readonly Vector2 EnemyPos = new Vector2(240f, 740f);
         private static readonly Vector2 PlayerPos = new Vector2(240f, 300f);
 
+        /// <summary>Skin が空の時の敵・自機（位置がわかるだけの四角。Image の既定色のまま）。</summary>
+        private static readonly Color FallbackCharacterColor = Color.white;
+
+        /// <summary>Skin が空の時の HP の量（白い文字の数値が読める灰色の単色）。</summary>
+        private static readonly Color FallbackHpColor = Color.gray;
+
+        /// <summary>Skin が空の時のブロックの色（色の区別はルールそのものなので単色で出す）。</summary>
+        public static Color FallbackBlockColor(int color) => FallbackBlockColors[color % FallbackBlockColors.Length];
+
         private static readonly Color[] FallbackBlockColors =
         {
             new Color32(0xE9, 0x48, 0x3F, 0xFF), // 赤
@@ -106,24 +115,23 @@ namespace LineBattle.Game
             int w = Session.Board.Width, h = Session.Board.Height;
 
             // 左：バトルゾーン
-            UIFactory.CreateImage("BattleBackground", t, _skin.battleBackground, new Color(0.93f, 0.91f, 0.87f),
-                BattleZoneWidth / 2, 540, BattleZoneWidth, 1080);
-            _enemyName = _ui.CreateText("EnemyName", t, "", 34, new Color(0.15f, 0.15f, 0.15f), 240, 1040, 440, 50);
-            _enemyName.fontStyle = FontStyle.Bold;
-            var plate = UIFactory.CreateImage("CountPlate", t, _skin.countPlate, new Color(0.9f, 0.28f, 0.25f), 240, 975, 160, 64);
-            _countText = _ui.CreateText("CountText", plate.transform, "", 36, Color.white, 80, 32, 160, 64);
-            _countText.fontStyle = FontStyle.Bold;
-            _enemy = UIFactory.CreateImage("Enemy", t, null, Color.black, EnemyPos.x, EnemyPos.y, 300, 300);
-            _enemyHp = new HpBar(_ui, t, "EnemyHpBar", _skin.hpBarFrame, _skin.hpBarFillEnemy, new Color(0.9f, 0.3f, 0.25f), 240, 545);
+            // 背景・枠・札は Skin のスロットが空なら描かない。
+            // 空の時に単色で残すのは遊ぶのに必要な物だけ（ブロックの色、敵／自機の位置、HP の量、消去予告、線）。
+            UIFactory.CreateSkinImage("BattleBackground", t, _skin.battleBackground, BattleZoneWidth / 2, 540, BattleZoneWidth, 1080);
+            _enemyName = _ui.CreateText("EnemyName", t, "", 34, 240, 1040, 440, 50);
+            var plate = UIFactory.CreateSkinImage("CountPlate", t, _skin.countPlate, 240, 975, 160, 64);
+            _countText = _ui.CreateText("CountText", plate.transform, "", 36, 80, 32, 160, 64);
+            _enemy = UIFactory.CreateImage("Enemy", t, null, FallbackCharacterColor, EnemyPos.x, EnemyPos.y, 300, 300);
+            _enemyHp = new HpBar(_ui, t, "EnemyHpBar", _skin.hpBarFrame, _skin.hpBarFillEnemy, FallbackHpColor, 240, 545);
 
-            _player = UIFactory.CreateImage("Player", t, _skin.player.idle, new Color(0.2f, 0.35f, 0.8f), PlayerPos.x, PlayerPos.y, 260, 260);
-            _ui.CreateText("PlayerName", t, "自機", 30, new Color(0.15f, 0.15f, 0.15f), 240, 145, 440, 40).fontStyle = FontStyle.Bold;
-            _playerHp = new HpBar(_ui, t, "PlayerHpBar", _skin.hpBarFrame, _skin.hpBarFillPlayer, new Color(0.3f, 0.75f, 0.4f), 240, 100);
+            _player = UIFactory.CreateImage("Player", t, _skin.player.idle, FallbackCharacterColor, PlayerPos.x, PlayerPos.y, 260, 260);
+            _ui.CreateText("PlayerName", t, "自機", 30, 240, 145, 440, 40);
+            _playerHp = new HpBar(_ui, t, "PlayerHpBar", _skin.hpBarFrame, _skin.hpBarFillPlayer, FallbackHpColor, 240, 100);
 
             // 右：パズルゾーン
-            UIFactory.CreateImage("PuzzleBackground", t, _skin.puzzleBackground, new Color(0.98f, 0.98f, 0.97f),
+            UIFactory.CreateSkinImage("PuzzleBackground", t, _skin.puzzleBackground,
                 BattleZoneWidth + (1920 - BattleZoneWidth) / 2, 540, 1920 - BattleZoneWidth, 1080);
-            UIFactory.CreateImage("BoardFrame", t, _skin.boardFrame, new Color(0.2f, 0.2f, 0.2f), BoardCenter.x, BoardCenter.y, 940, 940);
+            UIFactory.CreateSkinImage("BoardFrame", t, _skin.boardFrame, BoardCenter.x, BoardCenter.y, 940, 940);
 
             float boardSize = CellPitch * w;
             _boardRoot = UIFactory.CreateRect("Board", t);
@@ -145,7 +153,7 @@ namespace LineBattle.Game
                 {
                     var p = CellCenter(c, r);
                     _cells[c, r] = UIFactory.CreateImage($"Cell_{c}_{r}", cellLayer, null, Color.white, p.x, p.y, CellSize, CellSize);
-                    _effects[c, r] = UIFactory.CreateImage($"Effect_{c}_{r}", effectLayer, _skin.clearEffect, new Color(1f, 1f, 1f, 0.8f), p.x, p.y, CellSize, CellSize);
+                    _effects[c, r] = UIFactory.CreateSkinImage($"Effect_{c}_{r}", effectLayer, _skin.clearEffect, p.x, p.y, CellSize, CellSize);
                     _effects[c, r].gameObject.SetActive(false);
                     _previews[c, r] = UIFactory.CreateImage($"Preview_{c}_{r}", previewLayer, _skin.previewFrame, new Color(1f, 1f, 0.6f, 0.6f), p.x, p.y, CellSize, CellSize);
                     _previews[c, r].gameObject.SetActive(false);
@@ -161,22 +169,14 @@ namespace LineBattle.Game
                 BattleZoneWidth + (1920 - BattleZoneWidth) / 2, 540, 1920 - BattleZoneWidth, 1080, raycast: true);
             input.gameObject.AddComponent<BoardInput>().Owner = this;
 
-            _chainText = _ui.CreateText("ChainText", t, "", 90, Color.white, BoardCenter.x, BoardCenter.y, 900, 200);
-            _chainText.fontStyle = FontStyle.Bold;
-            var chainOutline = _chainText.gameObject.AddComponent<Outline>();
-            chainOutline.effectColor = new Color(0f, 0f, 0f, 0.9f);
-            chainOutline.effectDistance = new Vector2(4f, -4f);
+            _chainText = _ui.CreateText("ChainText", t, "", 90, BoardCenter.x, BoardCenter.y, 900, 200);
 
-            // 攻撃演出
-            _projectile = UIFactory.CreateImage("Projectile", t, _skin.attackProjectile, new Color(1f, 0.85f, 0.2f), 0, 0, 80, 80);
+            // 攻撃演出（弾・ヒットの画像は Skin が空なら描かない。動きと時間はそのまま）
+            _projectile = UIFactory.CreateSkinImage("Projectile", t, _skin.attackProjectile, 0, 0, 80, 80);
             _projectile.gameObject.SetActive(false);
-            _hit = UIFactory.CreateImage("Hit", t, _skin.attackHit, new Color(1f, 1f, 1f, 0.8f), EnemyPos.x, EnemyPos.y, 256, 256);
+            _hit = UIFactory.CreateSkinImage("Hit", t, _skin.attackHit, EnemyPos.x, EnemyPos.y, 256, 256);
             _hit.gameObject.SetActive(false);
-            _damageText = _ui.CreateText("DamageText", t, "", 64, new Color(0.9f, 0.15f, 0.1f), 0, 0, 400, 100);
-            _damageText.fontStyle = FontStyle.Bold;
-            var dmgOutline = _damageText.gameObject.AddComponent<Outline>();
-            dmgOutline.effectColor = Color.white;
-            dmgOutline.effectDistance = new Vector2(3f, -3f);
+            _damageText = _ui.CreateText("DamageText", t, "", 64, 0, 0, 400, 100);
             _damageText.gameObject.SetActive(false);
         }
 
@@ -191,7 +191,7 @@ namespace LineBattle.Game
                 return;
             }
             img.enabled = true;
-            UIFactory.SetSprite(img, _skin.Block(color), FallbackBlockColors[color % FallbackBlockColors.Length]);
+            UIFactory.SetSprite(img, _skin.Block(color), FallbackBlockColor(color));
         }
 
         private void ShowBoard(int[] snapshot)
@@ -225,8 +225,8 @@ namespace LineBattle.Game
             _enemy.color = c;
         }
 
-        private void SetEnemySprite(Sprite s) => UIFactory.SetSprite(_enemy, s, new Color(0.1f, 0.1f, 0.1f));
-        private void SetPlayerSprite(Sprite s) => UIFactory.SetSprite(_player, s, new Color(0.2f, 0.35f, 0.8f));
+        private void SetEnemySprite(Sprite s) => UIFactory.SetSprite(_enemy, s, FallbackCharacterColor);
+        private void SetPlayerSprite(Sprite s) => UIFactory.SetSprite(_player, s, FallbackCharacterColor);
 
         private void RefreshHud()
         {

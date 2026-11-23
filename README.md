@@ -1,7 +1,8 @@
 # 線引きパズル × バトル（試作）
 
 `Docs/spec_v0_6.png` / `Docs/spec_v0_6.html` の仕様をもとに作った、**タイトル → 難易度選択 → バトル → リザルト** まで通しで遊べる試作です。
-見た目はすべて仮素材（単色の四角・丸、標準 UI、OS の標準フォント）で、後から画像を差し込めば置き換わる作りにしてあります。
+見た目の素材は入っていません。`Assets/Settings/Skin.asset` のスロットに画像を入れると、その画像で表示されます。
+スロットが空の間は、遊ぶのに必要な最小限だけを表示します（下の「スロットが空のときの表示」）。
 
 ![バトル画面（線を引いている最中）](Docs/screenshots/battle_drawing_line.png)
 
@@ -60,41 +61,53 @@ Inspector で編集するとそのまま反映されます（コードの変更�
 
 ## 素材の差し替え手順 — `Assets/Settings/Skin.asset`
 
-見た目の画像（Sprite）の参照は **すべて `Skin.asset` 1 か所** に集まっています。初期状態では `Assets/Art/Placeholder/` の仮素材が入っています。
+見た目の画像（Sprite）の参照は **すべて `Skin.asset` 1 か所** に集まっています。初期状態ではすべて空です。
 
-### 方法 A：スロットに画像を入れる（おすすめ）
-
-1. 作った PNG を `Assets/Art/` の下（例：`Assets/Art/Final/`）に置く。
+1. 作った PNG を `Assets/` の下（例：`Assets/Art/`）に置く。
 2. その PNG を選び、Inspector で **Texture Type を `Sprite (2D and UI)`**、Sprite Mode を **Single** にして Apply。
-3. `Assets/Settings/Skin.asset` を選び、差し替えたいスロットに PNG をドラッグする。
-4. Play すると新しい画像で表示される。
+3. `Assets/Settings/Skin.asset` を選び、入れたいスロットに PNG をドラッグする。
+4. Play すると、その画像で表示される。
 
-### 方法 B：仮素材のファイルを同じ名前で上書きする
+### スロットが空のときの表示
 
-`Assets/Art/Placeholder/` の PNG を、同じファイル名の画像で上書きすれば、設定をいじらずに置き換わります（`.meta` ファイルは消さないでください）。
+こちらで背景色・配色・飾り・ゲーム名などの見た目は付けていません。
+
+| 部分 | スロットが空のとき |
+| --- | --- |
+| 背景（タイトル・難易度選択・リザルト／バトルゾーン／パズルゾーン）・盤面の枠 | 何も描かない（カメラの背景は Unity の既定のまま） |
+| タイトルロゴ | 何も描かない |
+| ボタン | Unity 標準 UI のボタン（文字はボタン名） |
+| リザルト文字 | Unity 標準の Text で「CLEAR」「GAME OVER」 |
+| ブロック | 6 色の単色の四角（色の区別がルールなので） |
+| 自機・敵 | 白い四角（位置がわかるだけ。状態による変化なし） |
+| HP バー | 枠は描かず、中身を灰色の単色で伸び縮み＋数値 |
+| 「あと○」の札 | 札は描かず、数字の文字だけ |
+| 消去予告 / 線 | 薄い黄色の単色の四角 / 黒の単色の帯 |
+| 消える瞬間・攻撃の弾・ヒットのエフェクト | 何も描かない（動きと時間はそのまま） |
+| 文字（敵の名前・連鎖数・ダメージなど） | Unity 標準の Text（OS の標準フォント） |
 
 ### スロット一覧
 
-| スロット | 仮素材ファイル | 目安サイズ | 備考 |
-| --- | --- | --- | --- |
-| `blocks[0..5]` | `block_red/blue/yellow/green/purple/cyan.png` | 128x128 | 赤・青・黄・緑・紫・水色の順 |
-| `player.idle / attack / damaged` | `player_*.png` | 512x512 | 待機／攻撃／被ダメージ |
-| `enemies[0..2].idle / attack / damaged / defeated` | `enemy_a_*`, `enemy_b_*`, `enemy_boss_*` | 512x512（ボス 768x768） | 雑魚A・雑魚B・ボスの順 |
-| `battleBackground` | `battle_background.png` | 480x1080 | 左のバトルゾーン |
-| `puzzleBackground` / `boardFrame` | `puzzle_background.png` / `board_frame.png` | 1440x1080 / 940x940 | パズルゾーン背景 / 7x7 の枠 |
-| `titleBackground` | `title_background.png` | 1920x1080 | タイトル・難易度選択・リザルトの背景 |
-| `hpBarFrame` / `hpBarFillPlayer` / `hpBarFillEnemy` | `hpbar_*.png` | 400x40 | 中身は横に伸び縮みする |
-| `countPlate` | `count_plate.png` | 160x64 | 「あと○」の札（数字は文字で表示） |
-| `previewFrame` | `preview_frame.png` | 128x128 | 消えるマスに重ねる予告枠 |
-| `line` | `line.png` | 64x32 | 引いている線（横に伸ばす） |
-| `clearEffect` / `attackProjectile` / `attackHit` | `effect_*.png` | 256x256 | 消える瞬間／攻撃の弾／ヒット |
-| `buttonNormal` / `buttonPressed` | `button_normal.png` / `button_pressed.png` | 400x120 | 全ボタン共通の仮ボタン（文字は標準フォントで重ねる） |
-| `startButton` 〜 `titleButton` | （空） | 400x120 | ボタン個別の画像。`normal` を入れると**文字なしで**その画像だけを表示。`pressed` は押下時 |
-| `titleLogo` | （空） | 1200x400 | 入れると「線引きパズル × バトル」の文字の代わりに表示 |
-| `resultClear` / `resultGameOver` | （空） | 1000x300 | 入れると「CLEAR」「GAME OVER」の文字の代わりに表示 |
-| `font` | （空） | — | 空なら OS の標準フォント（ヒラギノ／游ゴシック等） |
+| スロット | 目安サイズ | 備考 |
+| --- | --- | --- |
+| `blocks[0..5]` | 128x128 | 赤・青・黄・緑・紫・水色の順 |
+| `player.idle / attack / damaged` | 512x512 | 待機／攻撃／被ダメージ（attack・damaged が空なら idle を使う） |
+| `enemies[0..2].idle / attack / damaged / defeated` | 512x512（ボス 768x768） | 雑魚A・雑魚B・ボスの順 |
+| `battleBackground` | 480x1080 | 左のバトルゾーン |
+| `puzzleBackground` / `boardFrame` | 1440x1080 / 940x940 | パズルゾーン背景 / 7x7 の枠 |
+| `titleBackground` | 1920x1080 | タイトル・難易度選択・リザルトの背景 |
+| `hpBarFrame` / `hpBarFillPlayer` / `hpBarFillEnemy` | 400x40 | 中身は横に伸び縮みする |
+| `countPlate` | 160x64 | 「あと○」の札（数字は文字で表示） |
+| `previewFrame` | 128x128 | 消えるマスに重ねる予告枠 |
+| `line` | 64x32 | 引いている線（横に伸ばす） |
+| `clearEffect` / `attackProjectile` / `attackHit` | 256x256 | 消える瞬間／攻撃の弾／ヒット |
+| `buttonNormal` / `buttonPressed` | 400x120 | 全ボタン共通。入れるとその画像に文字（ボタン名）を重ねる。`pressed` は押下時 |
+| `startButton` 〜 `titleButton` | 400x120 | ボタン個別の画像。`normal` を入れると**文字なしで**その画像だけを表示。`pressed` は押下時 |
+| `titleLogo` | 1200x400 | タイトルのロゴ |
+| `resultClear` / `resultGameOver` | 1000x300 | 入れると「CLEAR」「GAME OVER」の文字の代わりに表示 |
+| `font` | — | 空なら OS の標準フォント（ヒラギノ／游ゴシック等） |
 
-仮素材や設定アセット・シーンを消してしまった場合は、メニュー **LineBattle → 仮素材とシーンを作成（足りない物だけ）** で作り直せます（既にあるファイルは上書きしません）。
+設定アセットやシーンを消してしまった場合は、メニュー **LineBattle → 設定アセットとシーンを作成（足りない物だけ）** で作り直せます（既にあるファイルは上書きしません。作り直した `Skin.asset` は空です）。
 
 ## フォルダ構成
 
@@ -102,9 +115,8 @@ Inspector で編集するとそのまま反映されます（コードの変更�
 Assets/
   Scripts/Core/     ルール（純C#・Unity 非依存）：盤面、線の判定、落下・補充、連鎖、ダメージ、バトル
   Scripts/Game/     画面と演出（MonoBehaviour / uGUI）、GameConfig・SkinConfig の定義
-  Scripts/Editor/   仮素材・設定アセット・シーンを作るエディタ用スクリプト
+  Scripts/Editor/   設定アセット・シーンを作るエディタ用スクリプト
   Settings/         GameConfig.asset（数値）、Skin.asset（素材）
-  Art/Placeholder/  仮素材の PNG
   Scenes/Main.unity 起動シーン（カメラと GameRoot だけ。画面はコードで組み立てる）
   Tests/EditMode/   ルールのテスト
   Tests/PlayMode/   画面を動かすテスト（線を引く操作の模擬、遷移、スクリーンショット）

@@ -26,6 +26,8 @@ namespace LineBattle.Game
         [SerializeField] private GameConfig config;
         [SerializeField] private SkinConfig skin;
         [SerializeField] private Camera uiCamera;
+        [Tooltip("Unity 標準 UI のボタン画像（UISprite）。ProjectSetup がつなぐ。Skin にボタン画像が無い時に使う")]
+        [SerializeField] private Sprite defaultUISprite;
 
         private UIFactory _ui;
         private RectTransform _stage;
@@ -41,7 +43,18 @@ namespace LineBattle.Game
             set => config = value;
         }
 
-        public SkinConfig Skin => skin;
+        /// <summary>素材。差し替えると、次に作る画面（バトル）から反映される。</summary>
+        public SkinConfig Skin
+        {
+            get => skin;
+            set
+            {
+                skin = value;
+                _ui = new UIFactory(skin, defaultUISprite);
+            }
+        }
+
+        public Sprite DefaultUISprite => defaultUISprite;
         public Camera UICamera => uiCamera;
         public Canvas Canvas { get; private set; }
         public ScreenId Current { get; private set; }
@@ -55,7 +68,7 @@ namespace LineBattle.Game
             if (config == null) config = ScriptableObject.CreateInstance<GameConfig>();
             if (skin == null) skin = ScriptableObject.CreateInstance<SkinConfig>();
             if (uiCamera == null) uiCamera = Camera.main;
-            _ui = new UIFactory(skin);
+            _ui = new UIFactory(skin, defaultUISprite);
             BuildCanvas();
             BuildTitle();
             BuildDifficultySelect();
@@ -110,11 +123,8 @@ namespace LineBattle.Game
         {
             _title = CreateScreen("TitleScreen");
             var t = _title.transform;
-            UIFactory.CreateImage("Background", t, skin.titleBackground, new Color(0.96f, 0.95f, 0.92f), 960, 540, 1920, 1080);
-            if (skin.titleLogo != null)
-                UIFactory.CreateImage("Logo", t, skin.titleLogo, Color.white, 960, 700, 1200, 400);
-            else
-                _ui.CreateText("Logo", t, "線引きパズル × バトル", 110, new Color(0.13f, 0.13f, 0.13f), 960, 700, 1200, 400).fontStyle = FontStyle.Bold;
+            UIFactory.CreateSkinImage("Background", t, skin.titleBackground, 960, 540, 1920, 1080);
+            UIFactory.CreateSkinImage("Logo", t, skin.titleLogo, 960, 700, 1200, 400);
             _ui.CreateButton("Button_Start", t, skin.startButton, "スタート", 960, 330, ShowDifficultySelect);
         }
 
@@ -122,27 +132,20 @@ namespace LineBattle.Game
         {
             _difficulty = CreateScreen("DifficultySelectScreen");
             var t = _difficulty.transform;
-            UIFactory.CreateImage("Background", t, skin.titleBackground, new Color(0.96f, 0.95f, 0.92f), 960, 540, 1920, 1080);
-            _ui.CreateText("Heading", t, "難易度を選ぶ", 72, new Color(0.13f, 0.13f, 0.13f), 960, 880, 1200, 120).fontStyle = FontStyle.Bold;
-            AddDifficultyButton(t, "Button_Easy", skin.easyButton, "かんたん", Difficulty.Easy, 660);
-            AddDifficultyButton(t, "Button_Normal", skin.normalButton, "ふつう", Difficulty.Normal, 480);
-            AddDifficultyButton(t, "Button_Hard", skin.hardButton, "むずかしい", Difficulty.Hard, 300);
-        }
-
-        private void AddDifficultyButton(Transform parent, string name, ButtonSprites sprites, string label, Difficulty d, float y)
-        {
-            _ui.CreateButton(name, parent, sprites, label, 960, y, () => StartBattle(d));
-            _ui.CreateText(name + "_Colors", parent, $"{config.ColorCount(d)}色", 36, new Color(0.35f, 0.35f, 0.35f), 1300, y, 200, 60, TextAnchor.MiddleLeft);
+            UIFactory.CreateSkinImage("Background", t, skin.titleBackground, 960, 540, 1920, 1080);
+            _ui.CreateButton("Button_Easy", t, skin.easyButton, "かんたん", 960, 660, () => StartBattle(Difficulty.Easy));
+            _ui.CreateButton("Button_Normal", t, skin.normalButton, "ふつう", 960, 480, () => StartBattle(Difficulty.Normal));
+            _ui.CreateButton("Button_Hard", t, skin.hardButton, "むずかしい", 960, 300, () => StartBattle(Difficulty.Hard));
         }
 
         private void BuildResult()
         {
             _result = CreateScreen("ResultScreen");
             var t = _result.transform;
-            UIFactory.CreateImage("Background", t, skin.titleBackground, new Color(0.96f, 0.95f, 0.92f), 960, 540, 1920, 1080);
-            _resultImage = UIFactory.CreateImage("ResultImage", t, null, Color.clear, 960, 700, 1000, 300);
-            _resultText = _ui.CreateText("ResultText", t, "", 150, new Color(0.13f, 0.13f, 0.13f), 960, 700, 1000, 300);
-            _resultText.fontStyle = FontStyle.Bold;
+            UIFactory.CreateSkinImage("Background", t, skin.titleBackground, 960, 540, 1920, 1080);
+            _resultImage = UIFactory.CreateSkinImage("ResultImage", t, null, 960, 700, 1000, 300);
+            // 結果の区別は遊ぶのに必要なので、画像が無い時だけ標準の文字で出す
+            _resultText = _ui.CreateText("ResultText", t, "", 64, 960, 700, 1000, 300);
             _ui.CreateButton("Button_Retry", t, skin.retryButton, "リトライ", 960, 400, () => StartBattle(LastDifficulty));
             _ui.CreateButton("Button_Title", t, skin.titleButton, "タイトルへ", 960, 240, ShowTitle);
         }
@@ -181,10 +184,9 @@ namespace LineBattle.Game
         {
             LastResultWasClear = cleared;
             var sprite = cleared ? skin.resultClear : skin.resultGameOver;
-            UIFactory.SetSprite(_resultImage, sprite, Color.clear);
+            _resultImage.sprite = sprite;
             _resultImage.enabled = sprite != null;
             _resultText.text = sprite != null ? "" : cleared ? "CLEAR" : "GAME OVER";
-            _resultText.color = cleared ? new Color(0.85f, 0.55f, 0.05f) : new Color(0.75f, 0.15f, 0.15f);
             DestroyBattle();
             SetScreen(ScreenId.Result);
         }

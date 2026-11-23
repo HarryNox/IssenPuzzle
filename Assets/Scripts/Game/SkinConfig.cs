@@ -23,14 +23,14 @@ namespace LineBattle.Game
     [Serializable]
     public sealed class ButtonSprites
     {
-        [Tooltip("入れると、仮のボタン＋文字の代わりにこの画像だけを表示する")]
+        [Tooltip("入れると、標準のボタン＋文字の代わりにこの画像だけを表示する")]
         public Sprite normal;
         public Sprite pressed;
     }
 
     /// <summary>
     /// 見た目の素材（Sprite）をすべてここに集める。Assets/Settings/Skin.asset のスロットに画像を入れれば切り替わる。
-    /// 初期状態は Assets/Art/Placeholder/ の仮素材（単色の四角・丸）が入っている。
+    /// 初期状態はすべて空。空のスロットは、背景・枠・飾りなら何も描かず、遊ぶのに必要な物だけ単色で表示する。
     /// </summary>
     [CreateAssetMenu(menuName = "LineBattle/Skin (Sprites)", fileName = "Skin")]
     public sealed class SkinConfig : ScriptableObject
@@ -69,7 +69,7 @@ namespace LineBattle.Game
         [Tooltip("自機の攻撃の弾")] public Sprite attackProjectile;
         [Tooltip("ヒット")] public Sprite attackHit;
 
-        [Header("ボタン（共通の仮素材。文字は標準フォントで重ねる）400x120")]
+        [Header("ボタン（共通。文字はボタン名を重ねる。空なら Unity 標準のボタン）400x120")]
         public Sprite buttonNormal;
         public Sprite buttonPressed;
 
@@ -81,7 +81,7 @@ namespace LineBattle.Game
         public ButtonSprites retryButton = new ButtonSprites();
         public ButtonSprites titleButton = new ButtonSprites();
 
-        [Header("文字の画像（空なら標準フォントの文字で表示）")]
+        [Header("文字の画像（ロゴは空なら表示しない。CLEAR / GAME OVER は空なら標準の文字）")]
         [Tooltip("タイトルロゴ 1200x400")] public Sprite titleLogo;
         [Tooltip("CLEAR 1000x300")] public Sprite resultClear;
         [Tooltip("GAME OVER 1000x300")] public Sprite resultGameOver;

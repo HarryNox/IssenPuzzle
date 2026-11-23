@@ -27,17 +27,22 @@ namespace LineBattle.Tests
             yield return null;
             _root = Object.FindAnyObjectByType<GameRoot>();
             Assert.That(_root, Is.Not.Null, "Main シーンに GameRoot がある");
-            Assert.That(_root.Skin != null && _root.Skin.Block(0) != null, Is.True, "シーンの GameRoot に Skin（仮素材）がつながっている");
+            Assert.That(_root.Skin, Is.Not.Null, "シーンの GameRoot に Skin がつながっている");
+            Assert.That(_root.DefaultUISprite, Is.Not.Null, "シーンの GameRoot に Unity 標準のボタン画像がつながっている");
             _config = Object.Instantiate(_root.Config);
             _config.randomSeed = 1234;
             _config.SetAllAnimationTimes(0f);
             _root.Config = _config;
         }
 
+        private readonly List<Object> _disposables = new List<Object>();
+
         [TearDown]
         public void TearDown()
         {
             if (_config != null) Object.Destroy(_config);
+            foreach (var o in _disposables) if (o != null) Object.Destroy(o);
+            _disposables.Clear();
         }
 
         // ------------------------------------------------------------ helpers
@@ -108,6 +113,16 @@ namespace LineBattle.Tests
             b[2, 0] = 1;
             Battle.RefreshBoardView();
         }
+
+        private Image FindImage(string name)
+        {
+            var img = _root.GetComponentsInChildren<Image>(true).FirstOrDefault(i => i.name == name);
+            Assert.That(img, Is.Not.Null, name);
+            return img;
+        }
+
+        private IEnumerable<Image> FindImages(string name) =>
+            _root.GetComponentsInChildren<Image>(true).Where(i => i.name == name);
 
         // ------------------------------------------------------------ tests
 
@@ -200,7 +215,10 @@ namespace LineBattle.Tests
                 for (int c = 0; c < 7; c++)
                 {
                     var img = Battle.BoardRect.Find($"Cells/Cell_{c}_{r}").GetComponent<Image>();
-                    Assert.That(img.sprite, Is.EqualTo(_root.Skin.Block(session.Board[c, r])), $"cell {c},{r}");
+                    var sprite = _root.Skin.Block(session.Board[c, r]);
+                    Assert.That(img.sprite, Is.EqualTo(sprite), $"cell {c},{r}");
+                    if (sprite == null)
+                        Assert.That(img.color, Is.EqualTo(BattleScreen.FallbackBlockColor(session.Board[c, r])), $"cell {c},{r} の色");
                 }
         }
 
@@ -311,6 +329,67 @@ namespace LineBattle.Tests
             Assert.That(Battle.PlayerHpLabel, Is.EqualTo("HP 30 / 30"), "リトライで最初から");
         }
 
+        [UnityTest]
+        public IEnumerator Empty_skin_draws_no_backgrounds_decorations_or_logo_text()
+        {
+            Assert.That(_root.Skin.titleBackground, Is.Null, "初期の Skin は空");
+            Assert.That(_root.UICamera.clearFlags, Is.EqualTo(CameraClearFlags.Skybox), "カメラの背景は Unity の既定のまま");
+
+            // タイトル・難易度選択・リザルトの背景、ロゴ、リザルト画像は描かない
+            foreach (var bg in FindImages("Background")) Assert.That(bg.enabled, Is.False, bg.transform.parent.name + " の背景");
+            Assert.That(FindImage("Logo").enabled, Is.False);
+            var texts = _root.GetComponentsInChildren<Text>(true).Select(t => t.text).Where(t => !string.IsNullOrEmpty(t)).ToList();
+            Assert.That(texts, Is.EquivalentTo(new[] { "スタート", "かんたん", "ふつう", "むずかしい", "リトライ", "タイトルへ" }),
+                "タイトル～リザルトの文字はボタンのラベルだけ");
+
+            // ボタンは Unity 標準 UI の見た目
+            var buttons = _root.GetComponentsInChildren<Button>(true);
+            Assert.That(buttons.Length, Is.EqualTo(6));
+            foreach (var b in buttons)
+            {
+                var img = (Image)b.targetGraphic;
+                Assert.That(img.sprite, Is.SameAs(_root.DefaultUISprite), b.name);
+                Assert.That(img.type, Is.EqualTo(Image.Type.Sliced), b.name);
+                Assert.That(img.color, Is.EqualTo(Color.white), b.name);
+                Assert.That(b.transition, Is.EqualTo(Selectable.Transition.ColorTint), b.name);
+                Assert.That(b.colors, Is.EqualTo(ColorBlock.defaultColorBlock), b.name);
+                var label = b.GetComponentInChildren<Text>(true);
+                Assert.That(label.color, Is.EqualTo(UIFactory.StandardButtonTextColor), b.name);
+                Assert.That(label.fontStyle, Is.EqualTo(FontStyle.Normal), b.name);
+            }
+
+            // バトル画面の背景・盤面の枠・札も描かない。縁取りも付けない
+            yield return StartBattle(Difficulty.Normal);
+            foreach (var name in new[] { "BattleBackground", "PuzzleBackground", "BoardFrame", "CountPlate", "EnemyHpBar", "PlayerHpBar" })
+                Assert.That(FindImage(name).enabled, Is.False, name);
+            Assert.That(_root.GetComponentsInChildren<Shadow>(true), Is.Empty, "Outline / Shadow を付けない");
+            Assert.That(_root.GetComponentsInChildren<Text>(true).All(t => t.fontStyle == FontStyle.Normal), Is.True, "太字にしない");
+
+            // リザルトは標準の文字で CLEAR / GAME OVER だけ
+            _root.ShowResult(false);
+            yield return null;
+            Assert.That(FindImage("ResultImage").enabled, Is.False);
+            Assert.That(_root.GetComponentsInChildren<Text>(false).Select(t => t.text).First(), Is.EqualTo("GAME OVER"));
+        }
+
+        [UnityTest]
+        public IEnumerator Sprite_in_skin_slot_is_shown()
+        {
+            var tex = new Texture2D(4, 4);
+            var sprite = Sprite.Create(tex, new Rect(0, 0, 4, 4), new Vector2(0.5f, 0.5f));
+            var skin = Object.Instantiate(_root.Skin);
+            _disposables.AddRange(new Object[] { tex, sprite, skin });
+            skin.battleBackground = sprite;
+            _root.Skin = skin;
+
+            yield return StartBattle(Difficulty.Normal);
+            var bg = FindImage("BattleBackground");
+            Assert.That(bg.enabled, Is.True, "スロットに入れた画像を表示する");
+            Assert.That(bg.sprite, Is.SameAs(sprite));
+            Assert.That(bg.color, Is.EqualTo(Color.white), "画像はそのままの色で");
+            Assert.That(FindImage("PuzzleBackground").enabled, Is.False, "空のスロットは描かないまま");
+        }
+
         /// <summary>
         /// 線を引いている最中（予告が光っている状態）の画面を 1920x1080 で保存する。
         /// 環境変数 LBP_SCREENSHOT_DIR があればそこへ、無ければ Temp/ へ書く。
@@ -349,6 +428,9 @@ namespace LineBattle.Tests
             _root.ShowResult(true);
             yield return null;
             yield return SaveCapture(cam, rt, Path.Combine(dir, "result_clear.png"));
+            _root.ShowResult(false);
+            yield return null;
+            yield return SaveCapture(cam, rt, Path.Combine(dir, "result_game_over.png"));
 
             cam.targetTexture = null;
             Object.Destroy(rt);

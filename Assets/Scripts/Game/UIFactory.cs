@@ -10,11 +10,17 @@ namespace LineBattle.Game
     public sealed class UIFactory
     {
         private static Font _osFont;
-        private readonly SkinConfig _skin;
+        /// <summary>Unity 標準のボタン（GameObject → UI → Button）の文字色。</summary>
+        public static readonly Color StandardButtonTextColor = new Color(0.196f, 0.196f, 0.196f, 1f);
 
-        public UIFactory(SkinConfig skin)
+        private readonly SkinConfig _skin;
+        private readonly Sprite _defaultButtonSprite;
+
+        /// <param name="defaultButtonSprite">Unity 標準 UI の UISprite（シーンの GameRoot が持つ）。null なら白い四角。</param>
+        public UIFactory(SkinConfig skin, Sprite defaultButtonSprite = null)
         {
             _skin = skin;
+            _defaultButtonSprite = defaultButtonSprite;
         }
 
         public Font Font
@@ -76,7 +82,18 @@ namespace LineBattle.Game
             img.preserveAspect = false;
         }
 
-        public Text CreateText(string name, Transform parent, string text, int size, Color color,
+        /// <summary>
+        /// 背景・枠などの飾り用。Skin のスロットが空なら何も描かない（Image を無効にしておき、画像が入った時だけ表示する）。
+        /// </summary>
+        public static Image CreateSkinImage(string name, Transform parent, Sprite sprite, float x, float y, float w, float h)
+        {
+            var img = CreateImage(name, parent, sprite, Color.white, x, y, w, h);
+            img.enabled = sprite != null;
+            return img;
+        }
+
+        /// <summary>Unity 標準の Text。色は付けない（Text の既定のまま）。</summary>
+        public Text CreateText(string name, Transform parent, string text, int size,
             float x, float y, float w, float h, TextAnchor anchor = TextAnchor.MiddleCenter)
         {
             var rt = CreateRect(name, parent);
@@ -85,7 +102,6 @@ namespace LineBattle.Game
             t.font = Font;
             t.text = text;
             t.fontSize = size;
-            t.color = color;
             t.alignment = anchor;
             t.horizontalOverflow = HorizontalWrapMode.Overflow;
             t.verticalOverflow = VerticalWrapMode.Overflow;
@@ -94,7 +110,8 @@ namespace LineBattle.Game
         }
 
         /// <summary>
-        /// ボタン。個別画像（specific.normal）があれば文字なしでそれを使い、無ければ共通の仮ボタン＋文字。
+        /// ボタン。個別画像（specific.normal）があれば文字なしでそれを使い、共通画像（Skin.buttonNormal）があればそれ＋文字、
+        /// どちらも無ければ Unity 標準 UI のボタン（UISprite・色の変化も標準のまま）＋文字。
         /// </summary>
         public Button CreateButton(string name, Transform parent, ButtonSprites specific, string label,
             float x, float y, UnityAction onClick, float w = 400, float h = 120)
@@ -103,10 +120,11 @@ namespace LineBattle.Game
             var normal = custom ? specific.normal : _skin != null ? _skin.buttonNormal : null;
             var pressed = custom ? specific.pressed : _skin != null ? _skin.buttonPressed : null;
 
-            var img = CreateImage(name, parent, normal, new Color(0.2f, 0.2f, 0.2f), x, y, w, h, raycast: true);
+            var img = CreateImage(name, parent, normal != null ? normal : _defaultButtonSprite, Color.white, x, y, w, h, raycast: true);
+            if (normal == null && _defaultButtonSprite != null) img.type = Image.Type.Sliced;
             var button = img.gameObject.AddComponent<Button>();
             button.targetGraphic = img;
-            if (pressed != null)
+            if (normal != null && pressed != null)
             {
                 button.transition = Selectable.Transition.SpriteSwap;
                 var state = button.spriteState;
@@ -118,8 +136,8 @@ namespace LineBattle.Game
 
             if (!custom)
             {
-                var t = CreateText("Label", img.transform, label, 48, Color.white, w / 2, h / 2, w, h);
-                t.fontStyle = FontStyle.Bold;
+                var t = CreateText("Label", img.transform, label, 40, w / 2, h / 2, w, h);
+                t.color = StandardButtonTextColor;
             }
             return button;
         }
