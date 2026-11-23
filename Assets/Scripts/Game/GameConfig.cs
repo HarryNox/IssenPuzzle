@@ -11,6 +11,14 @@ namespace LineBattle.Game
         Hard,
     }
 
+    public enum GameMode
+    {
+        /// <summary>ハイスコアを狙うモード（敵なし・決められた本数の線でスコアを稼ぐ）。</summary>
+        ScoreAttack,
+        /// <summary>敵3体と戦うモード。</summary>
+        Battle,
+    }
+
     [Serializable]
     public sealed class EnemyConfig
     {
@@ -45,6 +53,14 @@ namespace LineBattle.Game
             new EnemyConfig("雑魚B", 70, 15, 2),
             new EnemyConfig("ボス", 150, 25, 3),
         };
+
+        [Header("スコアアタック（ハイスコアを狙うモード）")]
+        [Tooltip("引ける線の本数（ターン数）。スコアはダメージと同じ式（（線で消した数＋連鎖で消した数）× 連鎖倍率）")]
+        [Min(1)] public int scoreAttackTurns = 20;
+
+        [Header("設定画面の初期値（まだ一度も設定を変えていない時の値。0〜1）")]
+        [Range(0f, 1f)] public float defaultBgmVolume = 0.8f;
+        [Range(0f, 1f)] public float defaultSeVolume = 0.8f;
 
         [Header("線")]
         [Tooltip("線の太さ（マス単位）。仕様は 1/3")]
@@ -96,6 +112,15 @@ namespace LineBattle.Game
                 p.Enemies.Add(new EnemyParams(e.displayName, e.maxHp, e.attack, e.attackInterval));
             return p;
         }
+
+        public ScoreAttackParams ToScoreAttackParams(Difficulty difficulty) => new ScoreAttackParams
+        {
+            TurnLimit = Mathf.Max(1, scoreAttackTurns),
+            ColorCount = Mathf.Clamp(ColorCount(difficulty), 1, Board.MaxColors),
+            LineThickness = lineThickness,
+            TapThreshold = tapThreshold,
+            ScoreRule = new DamageRule(chainBaseMultiplier, chainStepMultiplier),
+        };
 
         /// <summary>演出時間をすべて 0 にする（テスト用）。</summary>
         public void SetAllAnimationTimes(float seconds)

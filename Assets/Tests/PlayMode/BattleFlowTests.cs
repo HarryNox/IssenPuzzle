@@ -15,117 +15,8 @@ using Object = UnityEngine.Object;
 
 namespace LineBattle.Tests
 {
-    public class BattleFlowTests
+    public class BattleFlowTests : PlayModeTestBase
     {
-        private GameRoot _root;
-        private GameConfig _config;
-
-        [UnitySetUp]
-        public IEnumerator SetUp()
-        {
-            yield return SceneManager.LoadSceneAsync("Main", LoadSceneMode.Single);
-            yield return null;
-            _root = Object.FindAnyObjectByType<GameRoot>();
-            Assert.That(_root, Is.Not.Null, "Main シーンに GameRoot がある");
-            Assert.That(_root.Skin, Is.Not.Null, "シーンの GameRoot に Skin がつながっている");
-            Assert.That(_root.DefaultUISprite, Is.Not.Null, "シーンの GameRoot に Unity 標準のボタン画像がつながっている");
-            _config = Object.Instantiate(_root.Config);
-            _config.randomSeed = 1234;
-            _config.SetAllAnimationTimes(0f);
-            _root.Config = _config;
-        }
-
-        private readonly List<Object> _disposables = new List<Object>();
-
-        [TearDown]
-        public void TearDown()
-        {
-            if (_config != null) Object.Destroy(_config);
-            foreach (var o in _disposables) if (o != null) Object.Destroy(o);
-            _disposables.Clear();
-        }
-
-        // ------------------------------------------------------------ helpers
-
-        private BattleScreen Battle => _root.Battle;
-
-        private IEnumerator Click(string buttonName)
-        {
-            var b = _root.FindButton(buttonName);
-            Assert.That(b, Is.Not.Null, buttonName);
-            Assert.That(b.gameObject.activeInHierarchy, Is.True, buttonName + " が表示されている");
-            b.onClick.Invoke();
-            yield return null;
-        }
-
-        /// <summary>画面座標でマウスを押す。EventSystem のレイキャストで当たった物に送る（実際の入力と同じ経路）。</summary>
-        private static GameObject PointerDown(Vector2 screen)
-        {
-            var ev = NewEvent(screen);
-            var hits = new List<RaycastResult>();
-            EventSystem.current.RaycastAll(ev, hits);
-            Assert.That(hits, Is.Not.Empty, $"{screen} に UI がある");
-            var target = ExecuteEvents.GetEventHandler<IPointerDownHandler>(hits[0].gameObject);
-            Assert.That(target, Is.Not.Null);
-            ev.pointerPressRaycast = hits[0];
-            ExecuteEvents.Execute(target, ev, ExecuteEvents.initializePotentialDrag);
-            ExecuteEvents.Execute(target, ev, ExecuteEvents.pointerDownHandler);
-            return target;
-        }
-
-        private static void Drag(GameObject target, Vector2 screen) =>
-            ExecuteEvents.Execute(target, NewEvent(screen), ExecuteEvents.dragHandler);
-
-        private static void PointerUp(GameObject target, Vector2 screen) =>
-            ExecuteEvents.Execute(target, NewEvent(screen), ExecuteEvents.pointerUpHandler);
-
-        private static PointerEventData NewEvent(Vector2 screen) =>
-            new PointerEventData(EventSystem.current) { position = screen, pressPosition = screen, button = PointerEventData.InputButton.Left };
-
-        private Vector2 S(float bx, float by) => Battle.BoardToScreen(new Vec2(bx, by));
-
-        private IEnumerator WaitTurnEnd(float timeout = 10f)
-        {
-            float deadline = Time.realtimeSinceStartup + timeout;
-            while (Battle != null && Battle.IsBusy && Time.realtimeSinceStartup < deadline)
-                yield return null;
-            Assert.That(Battle == null || !Battle.IsBusy, Is.True, "ターンの演出が終わる");
-        }
-
-        private IEnumerator StartBattle(Difficulty d)
-        {
-            yield return Click("Button_Start");
-            Assert.That(_root.Current, Is.EqualTo(ScreenId.DifficultySelect));
-            yield return Click(d == Difficulty.Easy ? "Button_Easy" : d == Difficulty.Hard ? "Button_Hard" : "Button_Normal");
-            Assert.That(_root.Current, Is.EqualTo(ScreenId.Battle));
-        }
-
-        /// <summary>EditMode テストと同じ「2段連鎖が起きる盤面」をバトルの盤面に書き込む。</summary>
-        private void LoadMultiChainBoard()
-        {
-            var b = Battle.Session.Board;
-            int[] col0 = { 0, 0, 4, 0, 1, 2, 3 };
-            for (int r = 0; r < 7; r++) b[0, r] = col0[r];
-            for (int c = 1; c < 7; c++)
-                for (int r = 0; r < 7; r++)
-                    b[c, r] = (c + r) % 2 == 0 ? 2 : 3;
-            b[1, 0] = 1;
-            b[2, 0] = 1;
-            Battle.RefreshBoardView();
-        }
-
-        private Image FindImage(string name)
-        {
-            var img = _root.GetComponentsInChildren<Image>(true).FirstOrDefault(i => i.name == name);
-            Assert.That(img, Is.Not.Null, name);
-            return img;
-        }
-
-        private IEnumerable<Image> FindImages(string name) =>
-            _root.GetComponentsInChildren<Image>(true).Where(i => i.name == name);
-
-        // ------------------------------------------------------------ tests
-
         [UnityTest]
         public IEnumerator Screens_flow_title_difficulty_battle_result_title()
         {
@@ -136,6 +27,8 @@ namespace LineBattle.Tests
             yield return null;
             Assert.That(_root.Current, Is.EqualTo(ScreenId.Result));
             yield return Click("Button_Retry");
+            Assert.That(_root.Current, Is.EqualTo(ScreenId.TutorialConfirm), "リトライでもチュートリアルの確認を出す");
+            yield return Click("Button_TutorialNo");
             Assert.That(_root.Current, Is.EqualTo(ScreenId.Battle));
             Assert.That(Battle.Difficulty, Is.EqualTo(Difficulty.Easy), "リトライは同じ難易度");
             _root.ShowResult(false);
@@ -325,6 +218,7 @@ namespace LineBattle.Tests
             Assert.That(_root.Current, Is.EqualTo(ScreenId.Result));
             Assert.That(_root.LastResultWasClear, Is.False);
             yield return Click("Button_Retry");
+            yield return Click("Button_TutorialNo");
             Assert.That(_root.Current, Is.EqualTo(ScreenId.Battle));
             Assert.That(Battle.PlayerHpLabel, Is.EqualTo("HP 30 / 30"), "リトライで最初から");
         }
@@ -335,16 +229,35 @@ namespace LineBattle.Tests
             Assert.That(_root.Skin.titleBackground, Is.Null, "初期の Skin は空");
             Assert.That(_root.UICamera.clearFlags, Is.EqualTo(CameraClearFlags.Skybox), "カメラの背景は Unity の既定のまま");
 
-            // タイトル・難易度選択・リザルトの背景、ロゴ、リザルト画像は描かない
-            foreach (var bg in FindImages("Background")) Assert.That(bg.enabled, Is.False, bg.transform.parent.name + " の背景");
+            // 各画面（タイトル・難易度選択・確認・リザルト・クレジット・設定）の背景、ロゴ、パネル、リザルト画像は描かない
+            var screenBgs = FindImages("Background").Where(bg => bg.transform.parent.name.EndsWith("Screen")).ToList();
+            Assert.That(screenBgs.Count, Is.EqualTo(6));
+            foreach (var bg in screenBgs) Assert.That(bg.enabled, Is.False, bg.transform.parent.name + " の背景");
             Assert.That(FindImage("Logo").enabled, Is.False);
+            Assert.That(FindImage("TutorialConfirmPanel").enabled, Is.False);
+            Assert.That(FindImage("CreditsScroll").enabled, Is.False, "Scroll View 標準の下地も描かない");
             var texts = _root.GetComponentsInChildren<Text>(true).Select(t => t.text).Where(t => !string.IsNullOrEmpty(t)).ToList();
-            Assert.That(texts, Is.EquivalentTo(new[] { "スタート", "かんたん", "ふつう", "むずかしい", "リトライ", "タイトルへ" }),
-                "タイトル～リザルトの文字はボタンのラベルだけ");
+            Assert.That(texts, Is.EquivalentTo(new[]
+                {
+                    "スコアアタック", "バトル", "クレジット", "設定",
+                    "かんたん", "ふつう", "むずかしい", "戻る",
+                    "チュートリアルをプレイする？", "する", "しない",
+                    "リトライ", "タイトルへ",
+                    "戻る",
+                    "BGM", "SE", "ゲーム内カーソルの適用", "戻る",
+                }),
+                "文字はボタン名と、機能に必要な最小限のラベルだけ");
+
+            // 設定のスライダー・トグル、クレジットのスクロールバーは Unity 標準 UI の画像のまま
+            var std = _root.StandardSprites;
+            Assert.That(_root.BgmSlider.handleRect.GetComponent<Image>().sprite, Is.SameAs(std.Knob), "スライダーのつまみ");
+            Assert.That(_root.GetComponentsInChildren<Scrollbar>(true).Single().handleRect.GetComponent<Image>().sprite, Is.SameAs(std.UISprite), "スクロールバー");
+            Assert.That(FindImage("Checkmark").sprite, Is.SameAs(std.Checkmark));
+            Assert.That(_root.BgmSlider.transform.Find("Background").GetComponent<Image>().sprite, Is.SameAs(std.Background));
 
             // ボタンは Unity 標準 UI の見た目
             var buttons = _root.GetComponentsInChildren<Button>(true);
-            Assert.That(buttons.Length, Is.EqualTo(6));
+            Assert.That(buttons.Length, Is.EqualTo(14));
             foreach (var b in buttons)
             {
                 var img = (Image)b.targetGraphic;
@@ -411,9 +324,7 @@ namespace LineBattle.Tests
             Assert.That(Battle.PreviewedCells.Count, Is.GreaterThan(5));
             Canvas.ForceUpdateCanvases();
 
-            var dir = Environment.GetEnvironmentVariable("LBP_SCREENSHOT_DIR");
-            if (string.IsNullOrEmpty(dir)) dir = Path.Combine(Application.dataPath, "..", "Temp");
-            Directory.CreateDirectory(dir);
+            var dir = ScreenshotDir();
             yield return SaveCapture(cam, rt, Path.Combine(dir, "battle_drawing_line.png"));
 
             PointerUp(target, S(5.6f, 5.2f));
@@ -423,7 +334,7 @@ namespace LineBattle.Tests
             _root.ShowTitle();
             yield return null;
             yield return SaveCapture(cam, rt, Path.Combine(dir, "title.png"));
-            yield return Click("Button_Start");
+            yield return Click("Button_Battle");
             yield return SaveCapture(cam, rt, Path.Combine(dir, "difficulty_select.png"));
             _root.ShowResult(true);
             yield return null;
@@ -434,23 +345,6 @@ namespace LineBattle.Tests
 
             cam.targetTexture = null;
             Object.Destroy(rt);
-        }
-
-        private static IEnumerator SaveCapture(Camera cam, RenderTexture rt, string path)
-        {
-            // 動的フォントの文字テクスチャが作り直された直後は文字がにじむので、数フレーム待ってから撮る
-            for (int i = 0; i < 3; i++) yield return null;
-            Canvas.ForceUpdateCanvases();
-            cam.Render();
-            var prev = RenderTexture.active;
-            RenderTexture.active = rt;
-            var tex = new Texture2D(rt.width, rt.height, TextureFormat.RGB24, false);
-            tex.ReadPixels(new Rect(0, 0, rt.width, rt.height), 0, 0);
-            tex.Apply();
-            RenderTexture.active = prev;
-            File.WriteAllBytes(path, tex.EncodeToPNG());
-            Object.Destroy(tex);
-            Debug.Log($"[LineBattle] screenshot saved: {Path.GetFullPath(path)}");
         }
     }
 }

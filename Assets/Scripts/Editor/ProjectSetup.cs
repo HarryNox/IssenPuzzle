@@ -7,7 +7,7 @@ using UnityEngine;
 namespace LineBattle.EditorTools
 {
     /// <summary>
-    /// GameConfig / Skin アセットと Main シーンを作る。Skin は空（素材はユーザーがスロットに入れる）。
+    /// GameConfig / Skin / Sound / Credits / Tutorial アセットと Main シーンを作る。Skin・Sound は空（素材はユーザーがスロットに入れる）。
     /// 既にあるファイルは上書きしない（入れた素材や調整した値を消さないため）。
     /// メニュー: LineBattle/設定アセットとシーンを作成（足りない物だけ）
     /// バッチ: -executeMethod LineBattle.EditorTools.ProjectSetup.Run
@@ -18,9 +18,16 @@ namespace LineBattle.EditorTools
         public const string ScenePath = "Assets/Scenes/Main.unity";
         public const string ConfigPath = SettingsDir + "/GameConfig.asset";
         public const string SkinPath = SettingsDir + "/Skin.asset";
+        public const string SoundPath = SettingsDir + "/Sound.asset";
+        public const string CreditsPath = SettingsDir + "/Credits.asset";
+        public const string TutorialPath = SettingsDir + "/Tutorial.asset";
 
         /// <summary>Unity 標準 UI（GameObject → UI → Button）が使うボタン画像。</summary>
         private const string StandardUISpritePath = "UI/Skin/UISprite.psd";
+        private const string StandardBackgroundPath = "UI/Skin/Background.psd";
+        private const string StandardKnobPath = "UI/Skin/Knob.psd";
+        private const string StandardCheckmarkPath = "UI/Skin/Checkmark.psd";
+        private const string StandardMaskPath = "UI/Skin/UIMask.psd";
 
         [MenuItem("LineBattle/設定アセットとシーンを作成（足りない物だけ）")]
         public static void Run()
@@ -30,6 +37,9 @@ namespace LineBattle.EditorTools
 
             LoadOrCreate<GameConfig>(ConfigPath);
             LoadOrCreate<SkinConfig>(SkinPath);
+            LoadOrCreate<SoundConfig>(SoundPath);
+            LoadOrCreate<CreditsConfig>(CreditsPath);
+            LoadOrCreate<TutorialConfig>(TutorialPath);
             AssetDatabase.SaveAssets();
 
             SetupScene();
@@ -58,6 +68,9 @@ namespace LineBattle.EditorTools
             // シーンを開くと読み込み済みのアセットが解放されるので、開いた後に読む
             var config = AssetDatabase.LoadAssetAtPath<GameConfig>(ConfigPath);
             var skin = AssetDatabase.LoadAssetAtPath<SkinConfig>(SkinPath);
+            var sound = AssetDatabase.LoadAssetAtPath<SoundConfig>(SoundPath);
+            var credits = AssetDatabase.LoadAssetAtPath<CreditsConfig>(CreditsPath);
+            var tutorial = AssetDatabase.LoadAssetAtPath<TutorialConfig>(TutorialPath);
 
             var root = Object.FindAnyObjectByType<GameRoot>();
             var cam = Object.FindAnyObjectByType<Camera>();
@@ -76,8 +89,15 @@ namespace LineBattle.EditorTools
             var so = new SerializedObject(root);
             SetIfEmpty(so.FindProperty("config"), config);
             SetIfEmpty(so.FindProperty("skin"), skin);
+            SetIfEmpty(so.FindProperty("sound"), sound);
+            SetIfEmpty(so.FindProperty("credits"), credits);
+            SetIfEmpty(so.FindProperty("tutorial"), tutorial);
             SetIfEmpty(so.FindProperty("uiCamera"), cam);
             SetIfEmpty(so.FindProperty("defaultUISprite"), AssetDatabase.GetBuiltinExtraResource<Sprite>(StandardUISpritePath));
+            SetIfEmpty(so.FindProperty("defaultBackgroundSprite"), AssetDatabase.GetBuiltinExtraResource<Sprite>(StandardBackgroundPath));
+            SetIfEmpty(so.FindProperty("defaultKnobSprite"), AssetDatabase.GetBuiltinExtraResource<Sprite>(StandardKnobPath));
+            SetIfEmpty(so.FindProperty("defaultCheckmarkSprite"), AssetDatabase.GetBuiltinExtraResource<Sprite>(StandardCheckmarkPath));
+            SetIfEmpty(so.FindProperty("defaultMaskSprite"), AssetDatabase.GetBuiltinExtraResource<Sprite>(StandardMaskPath));
             so.ApplyModifiedPropertiesWithoutUndo();
 
             EditorSceneManager.MarkSceneDirty(scene);

@@ -1,0 +1,16 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6ee1283f5eb44454ba85855f070b4ce2, type: 3}
+  m_Name: Credits
+  m_EditorClassIdentifier: LineBattle.Game::LineBattle.Game.CreditsConfig
+  text: "\u3053\u3053\u306B\u8868\u793A\u3059\u308B\u6587\u7AE0\u306F Assets/Settings/Credits.asset
+    \u306E Text \u3067\u66F8\u304D\u63DB\u3048\u3089\u308C\u307E\u3059\u3002"

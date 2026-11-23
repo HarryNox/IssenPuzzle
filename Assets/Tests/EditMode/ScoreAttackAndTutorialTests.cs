@@ -1,0 +1,220 @@
+using System.Collections.Generic;
+using System.Linq;
+using LineBattle.Core;
+using LineBattle.Game;
+using NUnit.Framework;
+using UnityEngine;
+
+namespace LineBattle.Tests
+{
+    public class ScoreAttackSessionTests
+    {
+        private static ScoreAttackSession NewSession(int turns = 3, int seed = 42) =>
+            new ScoreAttackSession(new ScoreAttackParams { TurnLimit = turns, ColorCount = 5 }, seed);
+
+        [Test]
+        public void Score_is_damage_formula_summed_over_turns_and_ends_after_turn_limit()
+        {
+            var s = NewSession(3);
+            Assert.That(s.TurnsLeft, Is.EqualTo(3));
+            int expected = 0;
+            for (int i = 0; i < 3; i++)
+            {
+                // ロジックだけで同じ盤面・乱数の期待値を出す（ダメージと同じ式）
+                var cells = s.PreviewCells(new Vec2(0.5f, 3.5f), new Vec2(6.5f, 3.5f));
+                var report = TurnResolver.Resolve(s.Board.Clone(), cells, s.Random.Clone(), s.Params.ScoreRule);
+                var o = s.PlayLine(new Vec2(0.5f, 3.5f), new Vec2(6.5f, 3.5f));
+                Assert.That(o.Gained, Is.EqualTo(report.Damage));
+                Assert.That(o.Gained, Is.EqualTo(s.Params.ScoreRule.Damage(o.Puzzle.LineCleared, o.Puzzle.ChainCleared, o.Puzzle.ChainCount)));
+                expected += o.Gained;
+                Assert.That(o.ScoreAfter, Is.EqualTo(expected));
+                Assert.That(o.TurnsLeftAfter, Is.EqualTo(2 - i));
+                Assert.That(o.Finished, Is.EqualTo(i == 2));
+                Assert.That(s.Board.IsFull, Is.True);
+            }
+            Assert.That(s.IsFinished, Is.True);
+            Assert.That(s.PlayLine(new Vec2(0.5f, 0.5f), new Vec2(0.5f, 0.5f)), Is.Null, "終わったら線を引けない");
+            Assert.That(s.Score, Is.EqualTo(expected));
+        }
+
+        [Test]
+        public void Line_starting_outside_board_does_not_use_a_turn()
+        {
+            var s = NewSession(3);
+            Assert.That(s.CanStartLineAt(new Vec2(-0.5f, 3f)), Is.False);
+            Assert.That(s.PlayLine(new Vec2(-5f, -5f), new Vec2(-6f, -6f)), Is.Null);
+            Assert.That(s.TurnsLeft, Is.EqualTo(3));
+        }
+
+        [Test]
+        public void Same_seed_and_same_lines_give_same_score()
+        {
+            var a = NewSession(5, 7);
+            var b = NewSession(5, 7);
+            for (int i = 0; i < 5; i++)
+            {
+                a.PlayLine(new Vec2(i + 0.5f, 0.5f), new Vec2(i + 0.5f, 6.5f));
+                b.PlayLine(new Vec2(i + 0.5f, 0.5f), new Vec2(i + 0.5f, 6.5f));
+            }
+            Assert.That(a.Score, Is.EqualTo(b.Score));
+        }
+    }
+
+    public class HighScoreTests
+    {
+        [Test]
+        public void First_record_is_always_new_even_zero()
+        {
+            Assert.That(HighScoreRule.IsNewRecord(null, 0), Is.True);
+            Assert.That(HighScoreRule.IsNewRecord(null, 50), Is.True);
+        }
+
+        [Test]
+        public void Tie_is_not_new_higher_is_new_lower_is_not()
+        {
+            Assert.That(HighScoreRule.IsNewRecord(100, 100), Is.False, "同点は更新しない");
+            Assert.That(HighScoreRule.IsNewRecord(100, 101), Is.True);
+            Assert.That(HighScoreRule.IsNewRecord(100, 99), Is.False);
+        }
+
+        [Test]
+        public void Store_keeps_high_score_per_difficulty()
+        {
+            var mem = new MemoryStore();
+            var hs = new HighScoreStore(mem);
+            Assert.That(hs.Get(Difficulty.Normal), Is.Null, "未記録");
+
+            var r1 = hs.Submit(Difficulty.Normal, 80);
+            Assert.That(r1.IsNewRecord, Is.True);
+            Assert.That(r1.Previous, Is.Null);
+            Assert.That(r1.Best, Is.EqualTo(80));
+
+            var tie = hs.Submit(Difficulty.Normal, 80);
+            Assert.That(tie.IsNewRecord, Is.False);
+            Assert.That(tie.Best, Is.EqualTo(80));
+
+            var lower = hs.Submit(Difficulty.Normal, 30);
+            Assert.That(lower.IsNewRecord, Is.False);
+            Assert.That(lower.Best, Is.EqualTo(80));
+
+            var higher = hs.Submit(Difficulty.Normal, 120);
+            Assert.That(higher.IsNewRecord, Is.True);
+            Assert.That(higher.Previous, Is.EqualTo(80));
+
+            Assert.That(hs.Get(Difficulty.Easy), Is.Null, "難易度ごとに別");
+            Assert.That(hs.Get(Difficulty.Hard), Is.Null);
+            Assert.That(new HighScoreStore(mem).Get(Difficulty.Normal), Is.EqualTo(120), "読み直しても残る");
+        }
+    }
+
+    public class GameSettingsTests
+    {
+        [Test]
+        public void Defaults_are_config_volumes_and_cursor_on()
+        {
+            var s = new GameSettings(new MemoryStore(), 0.8f, 0.6f);
+            Assert.That(s.BgmVolume, Is.EqualTo(0.8f).Within(1e-6));
+            Assert.That(s.SeVolume, Is.EqualTo(0.6f).Within(1e-6));
+            Assert.That(s.UseGameCursor, Is.True, "ゲーム内カーソルの既定は ON");
+        }
+
+        [Test]
+        public void Values_are_saved_and_restored_by_a_new_instance()
+        {
+            var mem = new MemoryStore();
+            var s = new GameSettings(mem);
+            int changed = 0;
+            s.Changed += () => changed++;
+            s.SetBgmVolume(0.25f);
+            s.SetSeVolume(1.5f); // 範囲外は 0〜1 に収める
+            s.SetUseGameCursor(false);
+            Assert.That(changed, Is.EqualTo(3));
+            Assert.That(mem.SaveCount, Is.EqualTo(3), "変えるたびに保存する");
+
+            var reloaded = new GameSettings(mem);
+            Assert.That(reloaded.BgmVolume, Is.EqualTo(0.25f).Within(1e-6));
+            Assert.That(reloaded.SeVolume, Is.EqualTo(1f).Within(1e-6));
+            Assert.That(reloaded.UseGameCursor, Is.False);
+        }
+
+        [Test]
+        public void PlayerPrefs_store_round_trip()
+        {
+            // 本物の PlayerPrefs。テスト専用の頭文字を付け、最後に消す
+            var prefix = "LineBattle.Test." + System.Guid.NewGuid().ToString("N") + ".";
+            var store = new PlayerPrefsStore(prefix);
+            try
+            {
+                var s = new GameSettings(store);
+                s.SetBgmVolume(0.3f);
+                s.SetSeVolume(0.7f);
+                s.SetUseGameCursor(false);
+                var reloaded = new GameSettings(new PlayerPrefsStore(prefix));
+                Assert.That(reloaded.BgmVolume, Is.EqualTo(0.3f).Within(1e-6));
+                Assert.That(reloaded.SeVolume, Is.EqualTo(0.7f).Within(1e-6));
+                Assert.That(reloaded.UseGameCursor, Is.False);
+                Assert.That(PlayerPrefs.HasKey(prefix + GameSettings.BgmKey), Is.True);
+            }
+            finally
+            {
+                foreach (var k in new[] { GameSettings.BgmKey, GameSettings.SeKey, GameSettings.CursorKey }) store.DeleteKey(k);
+                PlayerPrefs.Save();
+            }
+            Assert.That(PlayerPrefs.HasKey(prefix + GameSettings.BgmKey), Is.False, "後片付け");
+        }
+    }
+
+    public class TutorialLogicTests
+    {
+        [TestCase(3)]
+        [TestCase(4)]
+        [TestCase(6)]
+        public void Tutorial_boards_have_no_initial_match_and_chain_board_chains_twice(int colors)
+        {
+            Assert.That(MatchFinder.FindGroups(TutorialBoards.Practice(colors)), Is.Empty);
+            var b = TutorialBoards.Chain(colors);
+            Assert.That(MatchFinder.FindGroups(b), Is.Empty);
+            var report = TurnResolver.Resolve(b, new[] { TutorialBoards.ChainTarget }, new GameRandom(1), new DamageRule());
+            Assert.That(report.LineCleared, Is.EqualTo(1));
+            Assert.That(report.ChainCount, Is.GreaterThanOrEqualTo(2), "2連鎖以上になる");
+            Assert.That(b.IsFull, Is.True);
+        }
+
+        [Test]
+        public void Progress_advances_to_done_and_skip_ends_immediately()
+        {
+            var p = new TutorialProgress(3);
+            Assert.That(p.Index, Is.EqualTo(0));
+            Assert.That(p.IsLastStep, Is.False);
+            p.Advance();
+            p.Advance();
+            Assert.That(p.IsLastStep, Is.True);
+            p.Advance();
+            Assert.That(p.IsDone, Is.True);
+            Assert.That(p.WasSkipped, Is.False);
+
+            var q = new TutorialProgress(4);
+            q.Advance();
+            q.Skip();
+            Assert.That(q.IsDone, Is.True);
+            Assert.That(q.WasSkipped, Is.True);
+            Assert.That(new TutorialProgress(0).IsDone, Is.True, "ステップが空なら最初から終わり");
+        }
+
+        [Test]
+        public void Tutorial_config_has_steps_for_both_modes_with_line_and_chain_steps()
+        {
+            var cfg = ScriptableObject.CreateInstance<TutorialConfig>();
+            foreach (var mode in new[] { GameMode.ScoreAttack, GameMode.Battle })
+            {
+                var steps = cfg.Steps(mode);
+                Assert.That(steps.Select(s => s.action), Is.EqualTo(new[]
+                    { TutorialAction.DrawLine, TutorialAction.Next, TutorialAction.TapForChain, TutorialAction.Next }));
+                Assert.That(steps.All(s => !string.IsNullOrEmpty(s.message)), Is.True);
+            }
+            Assert.That(cfg.Steps(GameMode.Battle)[3].message, Does.Contain("敵"));
+            Assert.That(cfg.Steps(GameMode.ScoreAttack)[3].message, Does.Contain("スコア"));
+            Object.DestroyImmediate(cfg);
+        }
+    }
+}

@@ -1,4 +1,3 @@
-using System;
 using System.Collections;
 using System.Collections.Generic;
 using LineBattle.Core;
@@ -8,16 +7,11 @@ using UnityEngine.UI;
 namespace LineBattle.Game
 {
     /// <summary>
-    /// バトル画面。左 1/4 がバトルゾーン（上に敵・下に自機）、右がパズルゾーン（7x7）。
+    /// バトル画面。左 1/4 がバトルゾーン（上に敵・下に自機）、右がパズルゾーン（7x7。PuzzleScreen が持つ）。
     /// ルールは BattleSession（純C#）が決め、この画面は入力の受け渡しと結果の演出だけを行う。
     /// </summary>
-    public sealed class BattleScreen : MonoBehaviour
+    public sealed class BattleScreen : PuzzleScreen
     {
-        public const float BattleZoneWidth = 480f;
-        public const float CellPitch = 134f;
-        public const float CellSize = 128f;
-        public static readonly Vector2 BoardCenter = new Vector2(1200f, 540f);
-
         private static readonly Vector2 EnemyPos = new Vector2(240f, 740f);
         private static readonly Vector2 PlayerPos = new Vector2(240f, 300f);
 
@@ -26,31 +20,6 @@ namespace LineBattle.Game
 
         /// <summary>Skin が空の時の HP の量（白い文字の数値が読める灰色の単色）。</summary>
         private static readonly Color FallbackHpColor = Color.gray;
-
-        /// <summary>Skin が空の時のブロックの色（色の区別はルールそのものなので単色で出す）。</summary>
-        public static Color FallbackBlockColor(int color) => FallbackBlockColors[color % FallbackBlockColors.Length];
-
-        private static readonly Color[] FallbackBlockColors =
-        {
-            new Color32(0xE9, 0x48, 0x3F, 0xFF), // 赤
-            new Color32(0x5B, 0x72, 0xF2, 0xFF), // 青
-            new Color32(0xF9, 0xDC, 0x6E, 0xFF), // 黄
-            new Color32(0x4C, 0xBF, 0x6B, 0xFF), // 緑
-            new Color32(0xA3, 0x66, 0xD9, 0xFF), // 紫
-            new Color32(0x4F, 0xD0, 0xE8, 0xFF), // 水色
-        };
-
-        private GameRoot _root;
-        private UIFactory _ui;
-        private GameConfig _config;
-        private SkinConfig _skin;
-
-        private RectTransform _boardRoot;
-        private Image[,] _cells;
-        private Image[,] _previews;
-        private Image[,] _effects;
-        private Image _line;
-        private Text _chainText;
 
         private Image _enemy;
         private Text _enemyName;
@@ -62,44 +31,23 @@ namespace LineBattle.Game
         private Image _hit;
         private Text _damageText;
 
-        private bool _dragging;
-        private Vec2 _dragStart;
-        private float _previewPulse;
-
         public BattleSession Session { get; private set; }
-        public Difficulty Difficulty { get; private set; }
-        public bool IsBusy { get; private set; }
-        public bool IsDragging => _dragging;
-        public bool AcceptsInput => !IsBusy && Session.State.Outcome == BattleOutcome.Ongoing;
         public TurnOutcome LastOutcome { get; private set; }
-        public int TurnsPlayed { get; private set; }
 
         public string CountdownLabel => _countText.text;
         public string EnemyHpLabel => _enemyHp.Label;
         public string PlayerHpLabel => _playerHp.Label;
         public string EnemyNameLabel => _enemyName.text;
-        public RectTransform BoardRect => _boardRoot;
 
-        /// <summary>予告で光っているマス。</summary>
-        public List<Cell> PreviewedCells
-        {
-            get
-            {
-                var list = new List<Cell>();
-                for (int r = 0; r < Session.Board.Height; r++)
-                    for (int c = 0; c < Session.Board.Width; c++)
-                        if (_previews[c, r].gameObject.activeSelf) list.Add(new Cell(c, r));
-                return list;
-            }
-        }
+        public override Board PuzzleBoard => Session.Board;
+        protected override float LineThickness => Session.Params.LineThickness;
+        protected override bool IsPlayable => Session.State.Outcome == BattleOutcome.Ongoing;
+        protected override List<Cell> ComputeCells(Vec2 start, Vec2 end) => Session.PreviewCells(start, end);
+        protected override bool CanStartAt(Vec2 p) => Session.CanStartLineAt(p);
 
         public void Init(GameRoot root, UIFactory ui, GameConfig config, SkinConfig skin, Difficulty difficulty, int seed)
         {
-            _root = root;
-            _ui = ui;
-            _config = config;
-            _skin = skin;
-            Difficulty = difficulty;
+            InitBase(root, ui, config, skin, difficulty);
             Session = new BattleSession(config.ToBattleParams(difficulty), seed);
             Build();
             ShowBoard(Session.Board.Snapshot());
@@ -112,109 +60,36 @@ namespace LineBattle.Game
         private void Build()
         {
             var t = transform;
-            int w = Session.Board.Width, h = Session.Board.Height;
 
             // 左：バトルゾーン
             // 背景・枠・札は Skin のスロットが空なら描かない。
             // 空の時に単色で残すのは遊ぶのに必要な物だけ（ブロックの色、敵／自機の位置、HP の量、消去予告、線）。
-            UIFactory.CreateSkinImage("BattleBackground", t, _skin.battleBackground, BattleZoneWidth / 2, 540, BattleZoneWidth, 1080);
-            _enemyName = _ui.CreateText("EnemyName", t, "", 34, 240, 1040, 440, 50);
-            var plate = UIFactory.CreateSkinImage("CountPlate", t, _skin.countPlate, 240, 975, 160, 64);
-            _countText = _ui.CreateText("CountText", plate.transform, "", 36, 80, 32, 160, 64);
+            UIFactory.CreateSkinImage("BattleBackground", t, Skin.battleBackground, BattleZoneWidth / 2, 540, BattleZoneWidth, 1080);
+            _enemyName = UI.CreateText("EnemyName", t, "", 34, 240, 1040, 440, 50);
+            var plate = UIFactory.CreateSkinImage("CountPlate", t, Skin.countPlate, 240, 975, 160, 64);
+            _countText = UI.CreateText("CountText", plate.transform, "", 36, 80, 32, 160, 64);
             _enemy = UIFactory.CreateImage("Enemy", t, null, FallbackCharacterColor, EnemyPos.x, EnemyPos.y, 300, 300);
-            _enemyHp = new HpBar(_ui, t, "EnemyHpBar", _skin.hpBarFrame, _skin.hpBarFillEnemy, FallbackHpColor, 240, 545);
+            _enemyHp = new HpBar(UI, t, "EnemyHpBar", Skin.hpBarFrame, Skin.hpBarFillEnemy, FallbackHpColor, 240, 545);
 
-            _player = UIFactory.CreateImage("Player", t, _skin.player.idle, FallbackCharacterColor, PlayerPos.x, PlayerPos.y, 260, 260);
-            _ui.CreateText("PlayerName", t, "自機", 30, 240, 145, 440, 40);
-            _playerHp = new HpBar(_ui, t, "PlayerHpBar", _skin.hpBarFrame, _skin.hpBarFillPlayer, FallbackHpColor, 240, 100);
+            _player = UIFactory.CreateImage("Player", t, Skin.player.idle, FallbackCharacterColor, PlayerPos.x, PlayerPos.y, 260, 260);
+            UI.CreateText("PlayerName", t, "自機", 30, 240, 145, 440, 40);
+            _playerHp = new HpBar(UI, t, "PlayerHpBar", Skin.hpBarFrame, Skin.hpBarFillPlayer, FallbackHpColor, 240, 100);
 
             // 右：パズルゾーン
-            UIFactory.CreateSkinImage("PuzzleBackground", t, _skin.puzzleBackground,
-                BattleZoneWidth + (1920 - BattleZoneWidth) / 2, 540, 1920 - BattleZoneWidth, 1080);
-            UIFactory.CreateSkinImage("BoardFrame", t, _skin.boardFrame, BoardCenter.x, BoardCenter.y, 940, 940);
-
-            float boardSize = CellPitch * w;
-            _boardRoot = UIFactory.CreateRect("Board", t);
-            UIFactory.Place(_boardRoot, BoardCenter.x, BoardCenter.y, boardSize, CellPitch * h);
-            _boardRoot.gameObject.AddComponent<RectMask2D>();
-
-            _cells = new Image[w, h];
-            _effects = new Image[w, h];
-            _previews = new Image[w, h];
-            var cellLayer = UIFactory.CreateRect("Cells", _boardRoot);
-            UIFactory.Stretch(cellLayer);
-            var effectLayer = UIFactory.CreateRect("Effects", _boardRoot);
-            UIFactory.Stretch(effectLayer);
-            var previewLayer = UIFactory.CreateRect("Previews", _boardRoot);
-            UIFactory.Stretch(previewLayer);
-            for (int r = 0; r < h; r++)
-            {
-                for (int c = 0; c < w; c++)
-                {
-                    var p = CellCenter(c, r);
-                    _cells[c, r] = UIFactory.CreateImage($"Cell_{c}_{r}", cellLayer, null, Color.white, p.x, p.y, CellSize, CellSize);
-                    _effects[c, r] = UIFactory.CreateSkinImage($"Effect_{c}_{r}", effectLayer, _skin.clearEffect, p.x, p.y, CellSize, CellSize);
-                    _effects[c, r].gameObject.SetActive(false);
-                    _previews[c, r] = UIFactory.CreateImage($"Preview_{c}_{r}", previewLayer, _skin.previewFrame, new Color(1f, 1f, 0.6f, 0.6f), p.x, p.y, CellSize, CellSize);
-                    _previews[c, r].gameObject.SetActive(false);
-                }
-            }
-
-            _line = UIFactory.CreateImage("Line", _boardRoot, _skin.line, new Color(0.1f, 0.1f, 0.1f, 0.85f), 0, 0, 1, 1);
-            _line.rectTransform.pivot = new Vector2(0f, 0.5f);
-            _line.gameObject.SetActive(false);
-
-            // パズルゾーン全体で入力を受ける。盤面の外で押した場合は何も起きず、盤面の外で離した場合は端で線を切る。
-            var input = UIFactory.CreateImage("BoardInput", t, null, Color.clear,
-                BattleZoneWidth + (1920 - BattleZoneWidth) / 2, 540, 1920 - BattleZoneWidth, 1080, raycast: true);
-            input.gameObject.AddComponent<BoardInput>().Owner = this;
-
-            _chainText = _ui.CreateText("ChainText", t, "", 90, BoardCenter.x, BoardCenter.y, 900, 200);
+            BuildPuzzleZone();
 
             // 攻撃演出（弾・ヒットの画像は Skin が空なら描かない。動きと時間はそのまま）
-            _projectile = UIFactory.CreateSkinImage("Projectile", t, _skin.attackProjectile, 0, 0, 80, 80);
+            _projectile = UIFactory.CreateSkinImage("Projectile", t, Skin.attackProjectile, 0, 0, 80, 80);
             _projectile.gameObject.SetActive(false);
-            _hit = UIFactory.CreateSkinImage("Hit", t, _skin.attackHit, EnemyPos.x, EnemyPos.y, 256, 256);
+            _hit = UIFactory.CreateSkinImage("Hit", t, Skin.attackHit, EnemyPos.x, EnemyPos.y, 256, 256);
             _hit.gameObject.SetActive(false);
-            _damageText = _ui.CreateText("DamageText", t, "", 64, 0, 0, 400, 100);
+            _damageText = UI.CreateText("DamageText", t, "", 64, 0, 0, 400, 100);
             _damageText.gameObject.SetActive(false);
         }
 
-        private static Vector2 CellCenter(float col, float row) =>
-            new Vector2((col + 0.5f) * CellPitch, (row + 0.5f) * CellPitch);
-
-        private void SetCellColor(Image img, int color)
-        {
-            if (color == Board.Empty)
-            {
-                img.enabled = false;
-                return;
-            }
-            img.enabled = true;
-            UIFactory.SetSprite(img, _skin.Block(color), FallbackBlockColor(color));
-        }
-
-        private void ShowBoard(int[] snapshot)
-        {
-            int w = Session.Board.Width, h = Session.Board.Height;
-            for (int r = 0; r < h; r++)
-            {
-                for (int c = 0; c < w; c++)
-                {
-                    var img = _cells[c, r];
-                    SetCellColor(img, snapshot[r * w + c]);
-                    img.rectTransform.anchoredPosition = CellCenter(c, r);
-                    img.rectTransform.localScale = Vector3.one;
-                }
-            }
-        }
-
-        /// <summary>盤面の表示を今のロジック盤面に合わせる。</summary>
-        public void RefreshBoardView() => ShowBoard(Session.Board.Snapshot());
-
         private void ShowEnemy(int index, float alpha)
         {
-            var sprites = _skin.Enemy(index);
+            var sprites = Skin.Enemy(index);
             bool isBoss = index == Session.State.EnemyCount - 1;
             float size = isBoss ? 380f : 300f;
             _enemy.rectTransform.sizeDelta = new Vector2(size, size);
@@ -237,106 +112,21 @@ namespace LineBattle.Game
             _playerHp.Set(st.PlayerHp, st.PlayerMaxHp);
         }
 
-        // ---------------------------------------------------------------- 入力
+        // ---------------------------------------------------------------- ターン
 
-        public Vec2 ScreenToBoard(Vector2 screenPos)
+        protected override bool PlayLine(Vec2 start, Vec2 end)
         {
-            RectTransformUtility.ScreenPointToLocalPointInRectangle(_boardRoot, screenPos, CanvasCamera, out var local);
-            var size = _boardRoot.rect.size;
-            return new Vec2((local.x + size.x / 2) / CellPitch, (local.y + size.y / 2) / CellPitch);
-        }
-
-        public Vector2 BoardToScreen(Vec2 boardPos)
-        {
-            var size = _boardRoot.rect.size;
-            var local = new Vector3(boardPos.X * CellPitch - size.x / 2, boardPos.Y * CellPitch - size.y / 2, 0f);
-            return RectTransformUtility.WorldToScreenPoint(CanvasCamera, _boardRoot.TransformPoint(local));
-        }
-
-        private Camera CanvasCamera =>
-            _root.Canvas.renderMode == RenderMode.ScreenSpaceOverlay ? null : _root.Canvas.worldCamera;
-
-        public void BeginLine(Vector2 screenPos)
-        {
-            if (!AcceptsInput) return;
-            var p = ScreenToBoard(screenPos);
-            if (!Session.CanStartLineAt(p)) return;
-            _dragging = true;
-            _dragStart = p;
-            UpdatePreview(p);
-        }
-
-        public void UpdateLine(Vector2 screenPos)
-        {
-            if (!_dragging) return;
-            UpdatePreview(ScreenToBoard(screenPos));
-        }
-
-        public void EndLine(Vector2 screenPos)
-        {
-            if (!_dragging) return;
-            _dragging = false;
-            HidePreview();
-            var outcome = Session.PlayLine(_dragStart, ScreenToBoard(screenPos));
-            if (outcome == null) return;
+            var outcome = Session.PlayLine(start, end);
+            if (outcome == null) return false;
             LastOutcome = outcome;
-            TurnsPlayed++;
             StartCoroutine(PlayTurn(outcome));
+            return true;
         }
-
-        private void UpdatePreview(Vec2 end)
-        {
-            var cells = Session.PreviewCells(_dragStart, end);
-            var set = new HashSet<Cell>(cells);
-            for (int r = 0; r < Session.Board.Height; r++)
-                for (int c = 0; c < Session.Board.Width; c++)
-                    _previews[c, r].gameObject.SetActive(set.Contains(new Cell(c, r)));
-
-            var clipped = LineHitTest.ClipEndToBoard(_dragStart, end, Session.Board.Width, Session.Board.Height);
-            var a = new Vector2(_dragStart.X * CellPitch, _dragStart.Y * CellPitch);
-            var b = new Vector2(clipped.X * CellPitch, clipped.Y * CellPitch);
-            var d = b - a;
-            var rt = _line.rectTransform;
-            rt.anchoredPosition = a;
-            rt.sizeDelta = new Vector2(Mathf.Max(d.magnitude, 1f), Session.Params.LineThickness * CellPitch);
-            rt.localRotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg);
-            _line.gameObject.SetActive(d.magnitude > 1f);
-        }
-
-        private void HidePreview()
-        {
-            foreach (var p in _previews) p.gameObject.SetActive(false);
-            _line.gameObject.SetActive(false);
-        }
-
-        private void Update()
-        {
-            if (!_dragging) return;
-            // 予告枠をゆっくり明滅させる
-            _previewPulse += Time.unscaledDeltaTime * 6f;
-            float a = 0.65f + 0.35f * Mathf.Sin(_previewPulse);
-            foreach (var p in _previews)
-            {
-                var c = p.color;
-                c.a = a;
-                p.color = c;
-            }
-        }
-
-        // ---------------------------------------------------------------- 演出
 
         private IEnumerator PlayTurn(TurnOutcome outcome)
         {
             IsBusy = true;
-            var puzzle = outcome.Puzzle;
-
-            foreach (var step in puzzle.Steps)
-            {
-                if (step.ChainIndex > 0) ShowChainText($"{step.ChainIndex}連鎖！");
-                yield return AnimateStep(step);
-                yield return Wait(_config.chainPause);
-            }
-            ShowChainText($"{puzzle.TotalCleared}個 × {puzzle.Multiplier:0.0#}");
+            yield return AnimatePuzzle(outcome.Puzzle);
 
             // 自機の攻撃
             var atk = outcome.PlayerAttack;
@@ -349,8 +139,7 @@ namespace LineBattle.Game
                 yield return EnemyDefeatedAnimation(atk.EnemyIndex);
                 if (outcome.OutcomeAfter == BattleOutcome.Victory)
                 {
-                    IsBusy = false;
-                    _root.ShowResult(true);
+                    EndBattle(true);
                     yield break;
                 }
                 ShowEnemy(Session.State.EnemyIndex, 1f);
@@ -363,63 +152,39 @@ namespace LineBattle.Game
                 _countText.text = $"あと{et.CountdownAfter}";
                 if (outcome.OutcomeAfter == BattleOutcome.Defeat)
                 {
-                    IsBusy = false;
-                    _root.ShowResult(false);
+                    EndBattle(false);
                     yield break;
                 }
             }
 
             RefreshHud();
-            IsBusy = false;
+            FinishTurn();
         }
 
-        private IEnumerator AnimateStep(ResolveStep step)
+        /// <summary>勝ち負けが決まった。本編ならリザルトへ。チュートリアルではリザルトへ行かない。</summary>
+        private void EndBattle(bool cleared)
         {
-            ShowBoard(step.BoardBefore);
-
-            // 消える
-            foreach (var cell in step.Cleared) _effects[cell.Col, cell.Row].gameObject.SetActive(true);
-            yield return Tween(_config.clearTime, k =>
+            if (IsTutorial)
             {
-                foreach (var cell in step.Cleared)
-                {
-                    _cells[cell.Col, cell.Row].rectTransform.localScale = Vector3.one * (1f - k);
-                    _effects[cell.Col, cell.Row].rectTransform.localScale = Vector3.one * (1f + 0.6f * k);
-                }
-            });
-            foreach (var cell in step.Cleared) _effects[cell.Col, cell.Row].gameObject.SetActive(false);
-
-            // 落下・補充：落下後の盤面を、元の高さから落とす
-            var fromRow = new Dictionary<Cell, int>();
-            foreach (var m in step.Moves) fromRow[new Cell(m.Col, m.ToRow)] = m.FromRow;
-            foreach (var s in step.Spawns) fromRow[new Cell(s.Col, s.ToRow)] = s.FromRow;
-
-            ShowBoard(step.BoardAfter);
-            var falling = new List<(Image img, Vector2 from, Vector2 to)>();
-            foreach (var kv in fromRow)
-            {
-                var img = _cells[kv.Key.Col, kv.Key.Row];
-                falling.Add((img, CellCenter(kv.Key.Col, kv.Value), CellCenter(kv.Key.Col, kv.Key.Row)));
+                RefreshHud();
+                FinishTurn();
+                return;
             }
-            yield return Tween(_config.fallTime, k =>
-            {
-                float e = k * k;
-                foreach (var f in falling) f.img.rectTransform.anchoredPosition = Vector2.LerpUnclamped(f.from, f.to, e);
-            });
-            ShowBoard(step.BoardAfter);
+            IsBusy = false;
+            Root.ShowResult(cleared);
         }
 
         private IEnumerator PlayerAttackAnimation(PlayerAttackResult atk, int enemyMax)
         {
-            float t = _config.playerAttackTime;
-            var idle = _skin.player.idle;
-            SetPlayerSprite(_skin.player.attack != null ? _skin.player.attack : idle);
+            float t = Config.playerAttackTime;
+            var idle = Skin.player.idle;
+            SetPlayerSprite(Skin.player.attack != null ? Skin.player.attack : idle);
             _projectile.gameObject.SetActive(true);
             yield return Tween(t * 0.5f, k =>
                 _projectile.rectTransform.anchoredPosition = Vector2.Lerp(PlayerPos + new Vector2(0, 120), EnemyPos, k));
             _projectile.gameObject.SetActive(false);
 
-            var es = _skin.Enemy(atk.EnemyIndex);
+            var es = Skin.Enemy(atk.EnemyIndex);
             SetEnemySprite(es.damaged != null ? es.damaged : es.idle);
             _hit.gameObject.SetActive(true);
             _enemyHp.Set(atk.EnemyHpAfter, enemyMax);
@@ -438,10 +203,10 @@ namespace LineBattle.Game
 
         private IEnumerator EnemyDefeatedAnimation(int enemyIndex)
         {
-            var es = _skin.Enemy(enemyIndex);
+            var es = Skin.Enemy(enemyIndex);
             SetEnemySprite(es.defeated != null ? es.defeated : es.idle);
             _countText.text = "";
-            yield return Tween(_config.enemyChangeTime, k =>
+            yield return Tween(Config.enemyChangeTime, k =>
             {
                 var c = _enemy.color;
                 c.a = 1f - k;
@@ -451,14 +216,14 @@ namespace LineBattle.Game
 
         private IEnumerator EnemyAttackAnimation(EnemyTurnResult et)
         {
-            float t = _config.enemyAttackTime;
-            var es = _skin.Enemy(et.EnemyIndex);
+            float t = Config.enemyAttackTime;
+            var es = Skin.Enemy(et.EnemyIndex);
             SetEnemySprite(es.attack != null ? es.attack : es.idle);
             _countText.text = "あと0";
             yield return Tween(t * 0.4f, k =>
                 _enemy.rectTransform.anchoredPosition = EnemyPos + new Vector2(0, -80f * k));
 
-            SetPlayerSprite(_skin.player.damaged != null ? _skin.player.damaged : _skin.player.idle);
+            SetPlayerSprite(Skin.player.damaged != null ? Skin.player.damaged : Skin.player.idle);
             _playerHp.Set(et.PlayerHpAfter, Session.State.PlayerMaxHp);
             ShowDamage(et.Damage, PlayerPos + new Vector2(110, 110));
             yield return Tween(t * 0.6f, k =>
@@ -470,7 +235,7 @@ namespace LineBattle.Game
             _player.rectTransform.anchoredPosition = PlayerPos;
             _damageText.gameObject.SetActive(false);
             SetEnemySprite(es.idle);
-            SetPlayerSprite(_skin.player.idle);
+            SetPlayerSprite(Skin.player.idle);
         }
 
         private void ShowDamage(int amount, Vector2 pos)
@@ -478,32 +243,6 @@ namespace LineBattle.Game
             _damageText.text = $"-{amount}";
             _damageText.rectTransform.anchoredPosition = pos;
             _damageText.gameObject.SetActive(true);
-        }
-
-        private void ShowChainText(string text) => _chainText.text = text;
-
-        private static IEnumerator Wait(float seconds)
-        {
-            if (seconds <= 0f)
-            {
-                yield return null;
-                yield break;
-            }
-            for (float e = 0f; e < seconds; e += Time.deltaTime) yield return null;
-        }
-
-        private static IEnumerator Tween(float seconds, Action<float> apply)
-        {
-            if (seconds > 0f)
-            {
-                for (float e = 0f; e < seconds; e += Time.deltaTime)
-                {
-                    apply(Mathf.Clamp01(e / seconds));
-                    yield return null;
-                }
-            }
-            apply(1f);
-            yield return null;
         }
     }
 }

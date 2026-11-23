@@ -48,7 +48,16 @@ namespace LineBattle.Game
         [Tooltip("左のバトルゾーン 480x1080")] public Sprite battleBackground;
         [Tooltip("右のパズルゾーン 1440x1080")] public Sprite puzzleBackground;
         [Tooltip("7x7 盤面の枠 940x940")] public Sprite boardFrame;
-        [Tooltip("タイトル画面 1920x1080")] public Sprite titleBackground;
+        [Tooltip("タイトル画面 1920x1080（難易度選択・リザルトも同じ画像）")] public Sprite titleBackground;
+        [Tooltip("スコアアタックの左のゾーン 480x1080")] public Sprite scoreZoneBackground;
+        [Tooltip("「チュートリアルをプレイする？」の画面 1920x1080")] public Sprite tutorialConfirmBackground;
+        [Tooltip("クレジット画面 1920x1080")] public Sprite creditsBackground;
+        [Tooltip("設定画面 1920x1080")] public Sprite settingsBackground;
+
+        [Header("パネル（空なら描かない）")]
+        [Tooltip("「チュートリアルをプレイする？」の文字とボタンの後ろ 1200x600")] public Sprite tutorialConfirmPanel;
+        [Tooltip("チュートリアルの案内文の後ろ（盤面の上の帯）1440x70")] public Sprite tutorialMessagePanel;
+        [Tooltip("クレジットの文章の後ろ 1400x700")] public Sprite creditsPanel;
 
         [Header("HP バー 400x40（中身は横に伸び縮みする）")]
         public Sprite hpBarFrame;
@@ -80,11 +89,34 @@ namespace LineBattle.Game
         public ButtonSprites hardButton = new ButtonSprites();
         public ButtonSprites retryButton = new ButtonSprites();
         public ButtonSprites titleButton = new ButtonSprites();
+        public ButtonSprites scoreAttackButton = new ButtonSprites();
+        public ButtonSprites battleButton = new ButtonSprites();
+        public ButtonSprites creditsButton = new ButtonSprites();
+        public ButtonSprites settingsButton = new ButtonSprites();
+        [Tooltip("難易度選択・クレジット・設定の「戻る」")] public ButtonSprites backButton = new ButtonSprites();
+        [Tooltip("「チュートリアルをプレイする？」の「する」")] public ButtonSprites tutorialYesButton = new ButtonSprites();
+        [Tooltip("「チュートリアルをプレイする？」の「しない」")] public ButtonSprites tutorialNoButton = new ButtonSprites();
+        [Tooltip("チュートリアルの「次へ」「はじめる」（220x90）")] public ButtonSprites tutorialNextButton = new ButtonSprites();
+        [Tooltip("チュートリアルの「スキップ」（220x90）")] public ButtonSprites tutorialSkipButton = new ButtonSprites();
 
-        [Header("文字の画像（ロゴは空なら表示しない。CLEAR / GAME OVER は空なら標準の文字）")]
+        [Header("設定画面のスライダー・トグル／クレジットのスクロールバー（空なら Unity 標準 UI の見た目）")]
+        [Tooltip("スライダーの溝 600x40")] public Sprite sliderBackground;
+        [Tooltip("スライダーの中身（横に伸び縮みする）")] public Sprite sliderFill;
+        [Tooltip("スライダーのつまみ 60x60")] public Sprite sliderHandle;
+        [Tooltip("トグルの枠 48x48")] public Sprite toggleBackground;
+        [Tooltip("トグルのチェック 48x48")] public Sprite toggleCheckmark;
+        [Tooltip("スクロールバーの溝")] public Sprite scrollbarBackground;
+        [Tooltip("スクロールバーのつまみ")] public Sprite scrollbarHandle;
+
+        [Header("文字の画像（ロゴは空なら表示しない。CLEAR / GAME OVER / ハイスコア更新 は空なら標準の文字）")]
         [Tooltip("タイトルロゴ 1200x400")] public Sprite titleLogo;
         [Tooltip("CLEAR 1000x300")] public Sprite resultClear;
         [Tooltip("GAME OVER 1000x300")] public Sprite resultGameOver;
+        [Tooltip("スコアアタックのリザルトの「ハイスコア更新」1000x150")] public Sprite resultNewRecord;
+
+        [Header("ゲーム内カーソル（設定の「ゲーム内カーソルの適用」が ON の時だけ使う。空なら OS のカーソルのまま）")]
+        [Tooltip("Texture Type を Cursor にした画像（32x32 など）")] public Texture2D cursor;
+        [Tooltip("クリック位置（画像の左上からのピクセル）")] public Vector2 cursorHotspot;
 
         [Header("フォント（空なら OS の標準フォント）")]
         public Font font;

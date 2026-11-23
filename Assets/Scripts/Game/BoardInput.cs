@@ -3,11 +3,11 @@ using UnityEngine.EventSystems;
 
 namespace LineBattle.Game
 {
-    /// <summary>盤面上のマウス操作を受けて BattleScreen に渡す。押した所が始点、離した所が終点。</summary>
+    /// <summary>盤面上のマウス操作を受けて画面（バトル・スコアアタック）に渡す。押した所が始点、離した所が終点。</summary>
     public sealed class BoardInput : MonoBehaviour,
         IInitializePotentialDragHandler, IPointerDownHandler, IDragHandler, IPointerUpHandler
     {
-        public BattleScreen Owner;
+        public PuzzleScreen Owner;
 
         public void OnInitializePotentialDrag(PointerEventData eventData) => eventData.useDragThreshold = false;
 

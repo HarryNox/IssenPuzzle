@@ -150,8 +150,15 @@ MonoBehaviour:
   m_EditorClassIdentifier: LineBattle.Game::LineBattle.Game.GameRoot
   config: {fileID: 11400000, guid: e322013a1ce0043e4b6217ec9e124a34, type: 2}
   skin: {fileID: 11400000, guid: 8b1fdc5c90278482589e890a82a33d48, type: 2}
+  sound: {fileID: 11400000, guid: bbb8996a10c5344c5a708b1e3eada83f, type: 2}
+  credits: {fileID: 11400000, guid: 06121efda20454a0eb57b2e8d4dcdd24, type: 2}
+  tutorial: {fileID: 11400000, guid: 6709ee643a8d84dcdbb80155e84290dc, type: 2}
   uiCamera: {fileID: 2096168472}
   defaultUISprite: {fileID: 10905, guid: 0000000000000000f000000000000000, type: 0}
+  defaultBackgroundSprite: {fileID: 10907, guid: 0000000000000000f000000000000000, type: 0}
+  defaultKnobSprite: {fileID: 10913, guid: 0000000000000000f000000000000000, type: 0}
+  defaultCheckmarkSprite: {fileID: 10901, guid: 0000000000000000f000000000000000, type: 0}
+  defaultMaskSprite: {fileID: 10917, guid: 0000000000000000f000000000000000, type: 0}
 --- !u!4 &1896709684
 Transform:
   m_ObjectHideFlags: 0

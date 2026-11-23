@@ -1,9 +1,20 @@
+using System;
 using UnityEngine;
 using UnityEngine.Events;
 using UnityEngine.UI;
 
 namespace LineBattle.Game
 {
+    /// <summary>Unity 標準 UI（GameObject → UI → ○○）が使う画像。シーンの GameRoot が持つ。</summary>
+    public sealed class StandardUISprites
+    {
+        public Sprite UISprite;
+        public Sprite Background;
+        public Sprite Knob;
+        public Sprite Checkmark;
+        public Sprite Mask;
+    }
+
     /// <summary>
     /// 1920x1080 の「ステージ」座標（左下原点、ピクセル）で uGUI 部品を置くための小さなヘルパー。
     /// </summary>
@@ -15,12 +26,38 @@ namespace LineBattle.Game
 
         private readonly SkinConfig _skin;
         private readonly Sprite _defaultButtonSprite;
+        private readonly StandardUISprites _standard;
+
+        /// <summary>どのボタンが押された時も呼ぶ（効果音用）。</summary>
+        public Action ButtonClicked;
 
         /// <param name="defaultButtonSprite">Unity 標準 UI の UISprite（シーンの GameRoot が持つ）。null なら白い四角。</param>
-        public UIFactory(SkinConfig skin, Sprite defaultButtonSprite = null)
+        /// <param name="standard">スライダー・トグル・スクロールバー用の Unity 標準 UI の画像。</param>
+        public UIFactory(SkinConfig skin, Sprite defaultButtonSprite = null, StandardUISprites standard = null)
         {
             _skin = skin;
             _defaultButtonSprite = defaultButtonSprite;
+            _standard = standard ?? new StandardUISprites { UISprite = defaultButtonSprite };
+        }
+
+        private DefaultControls.Resources StandardResources => new DefaultControls.Resources
+        {
+            standard = _standard.UISprite,
+            background = _standard.Background,
+            knob = _standard.Knob,
+            checkmark = _standard.Checkmark,
+            mask = _standard.Mask,
+        };
+
+        /// <summary>Skin のスロットに画像があればそれに替える（空なら Unity 標準のまま）。</summary>
+        private static void OverrideSprite(Transform t, Sprite sprite)
+        {
+            if (sprite == null || t == null) return;
+            var img = t.GetComponent<Image>();
+            if (img == null) return;
+            img.sprite = sprite;
+            img.type = Image.Type.Simple;
+            img.color = Color.white;
         }
 
         public Font Font
@@ -132,6 +169,7 @@ namespace LineBattle.Game
                 state.selectedSprite = normal;
                 button.spriteState = state;
             }
+            button.onClick.AddListener(() => ButtonClicked?.Invoke());
             button.onClick.AddListener(onClick);
 
             if (!custom)
@@ -140,6 +178,124 @@ namespace LineBattle.Game
                 t.color = StandardButtonTextColor;
             }
             return button;
+        }
+
+        /// <summary>Unity 標準 UI のスライダー（GameObject → UI → Slider）を、ステージ座標で中心 (x, y)・大きさ (w, h) に置く。</summary>
+        public Slider CreateSlider(string name, Transform parent, float x, float y, float w = 600, float h = 40)
+        {
+            var go = DefaultControls.CreateSlider(StandardResources);
+            go.name = name;
+            var rt = (RectTransform)go.transform;
+            rt.SetParent(parent, false);
+            SetLayerRecursive(go, parent.gameObject.layer);
+            Place(rt, x, y, w, h);
+            var handle = rt.Find("Handle Slide Area/Handle") as RectTransform;
+            if (handle != null) handle.sizeDelta = new Vector2(h, 0);
+            if (_skin != null)
+            {
+                OverrideSprite(rt.Find("Background"), _skin.sliderBackground);
+                OverrideSprite(rt.Find("Fill Area/Fill"), _skin.sliderFill);
+                OverrideSprite(handle, _skin.sliderHandle);
+            }
+            return go.GetComponent<Slider>();
+        }
+
+        /// <summary>Unity 標準 UI のトグル（GameObject → UI → Toggle）。文字は標準の Text。</summary>
+        public Toggle CreateToggle(string name, Transform parent, string label, float x, float y, float w = 600, float h = 48)
+        {
+            var go = DefaultControls.CreateToggle(StandardResources);
+            go.name = name;
+            var rt = (RectTransform)go.transform;
+            rt.SetParent(parent, false);
+            SetLayerRecursive(go, parent.gameObject.layer);
+            Place(rt, x, y, w, h);
+            var bg = (RectTransform)rt.Find("Background");
+            bg.anchoredPosition = new Vector2(h / 2, -h / 2);
+            bg.sizeDelta = new Vector2(h, h);
+            var check = (RectTransform)bg.Find("Checkmark");
+            check.sizeDelta = new Vector2(h, h);
+            var text = rt.Find("Label").GetComponent<Text>();
+            text.font = Font;
+            text.text = label;
+            text.fontSize = 40;
+            text.color = Color.white; // 他の文字（Text の既定色）とそろえる
+            text.alignment = TextAnchor.MiddleLeft;
+            text.horizontalOverflow = HorizontalWrapMode.Overflow;
+            var lrt = text.rectTransform;
+            lrt.offsetMin = new Vector2(h + 16, 0);
+            lrt.offsetMax = Vector2.zero;
+            if (_skin != null)
+            {
+                OverrideSprite(bg, _skin.toggleBackground);
+                OverrideSprite(check, _skin.toggleCheckmark);
+            }
+            return go.GetComponent<Toggle>();
+        }
+
+        /// <summary>
+        /// 縦にスクロールする複数行の文字（Unity 標準 UI の Scroll View ＋ 標準の Text）。
+        /// 文字の後ろのパネルは panel が空なら描かない。横スクロールは無し。
+        /// </summary>
+        public Text CreateScrollText(string name, Transform parent, Sprite panel, int fontSize,
+            float x, float y, float w, float h, out ScrollRect scroll)
+        {
+            var go = DefaultControls.CreateScrollView(StandardResources);
+            go.name = name;
+            var rt = (RectTransform)go.transform;
+            rt.SetParent(parent, false);
+            SetLayerRecursive(go, parent.gameObject.layer);
+            Place(rt, x, y, w, h);
+            var rootImg = go.GetComponent<Image>();
+            if (panel != null)
+            {
+                rootImg.sprite = panel;
+                rootImg.type = Image.Type.Simple;
+                rootImg.color = Color.white;
+            }
+            else
+            {
+                rootImg.enabled = false; // Scroll View 標準の薄い白の下地は描かない
+            }
+
+            scroll = go.GetComponent<ScrollRect>();
+            scroll.horizontal = false;
+            if (scroll.horizontalScrollbar != null)
+            {
+                UnityEngine.Object.DestroyImmediate(scroll.horizontalScrollbar.gameObject);
+                scroll.horizontalScrollbar = null;
+            }
+            scroll.scrollSensitivity = 40f;
+            var vbar = scroll.verticalScrollbar;
+            if (vbar != null)
+            {
+                ((RectTransform)vbar.transform).sizeDelta = new Vector2(30, 0);
+                scroll.verticalScrollbarSpacing = 8f;
+                if (_skin != null)
+                {
+                    OverrideSprite(vbar.transform, _skin.scrollbarBackground);
+                    OverrideSprite(vbar.handleRect, _skin.scrollbarHandle);
+                }
+            }
+
+            var content = scroll.content;
+            var layout = content.gameObject.AddComponent<VerticalLayoutGroup>();
+            layout.childControlWidth = true;
+            layout.childControlHeight = true;
+            layout.childForceExpandWidth = true;
+            layout.childForceExpandHeight = false;
+            var fitter = content.gameObject.AddComponent<ContentSizeFitter>();
+            fitter.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+
+            var text = CreateText("Text", content, "", fontSize, 0, 0, w, h, TextAnchor.UpperLeft);
+            text.horizontalOverflow = HorizontalWrapMode.Wrap;
+            text.verticalOverflow = VerticalWrapMode.Overflow;
+            return text;
+        }
+
+        private static void SetLayerRecursive(GameObject go, int layer)
+        {
+            go.layer = layer;
+            foreach (Transform child in go.transform) SetLayerRecursive(child.gameObject, layer);
         }
     }
 }

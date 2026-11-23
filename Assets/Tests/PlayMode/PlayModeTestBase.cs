@@ -1,0 +1,198 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using LineBattle.Core;
+using LineBattle.Game;
+using NUnit.Framework;
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.SceneManagement;
+using UnityEngine.TestTools;
+using UnityEngine.UI;
+using Object = UnityEngine.Object;
+
+namespace LineBattle.Tests
+{
+    /// <summary>PlayMode テストの共通部分（Main シーンを読む・ボタンを押す・線を引く操作の模擬・キャプチャ）。</summary>
+    public abstract class PlayModeTestBase
+    {
+        protected GameRoot _root;
+        protected GameConfig _config;
+        protected MemoryStore _store;
+
+        [UnitySetUp]
+        public IEnumerator SetUp()
+        {
+            // PlayerPrefs（ユーザーの保存データ）を触らないよう、メモリ上の保存先に差し替えてからシーンを読む
+            _store = new MemoryStore();
+            GameRoot.StoreOverride = _store;
+            yield return LoadMain();
+        }
+
+        /// <summary>Main シーンを読み直す（同じ保存先のまま＝アプリの再起動に相当）。</summary>
+        protected IEnumerator LoadMain()
+        {
+            if (_config != null) Object.Destroy(_config);
+            yield return SceneManager.LoadSceneAsync("Main", LoadSceneMode.Single);
+            yield return null;
+            _root = Object.FindAnyObjectByType<GameRoot>();
+            Assert.That(_root, Is.Not.Null, "Main シーンに GameRoot がある");
+            Assert.That(_root.Skin, Is.Not.Null, "シーンの GameRoot に Skin がつながっている");
+            Assert.That(_root.DefaultUISprite, Is.Not.Null, "シーンの GameRoot に Unity 標準のボタン画像がつながっている");
+            _config = Object.Instantiate(_root.Config);
+            _config.randomSeed = 1234;
+            _config.SetAllAnimationTimes(0f);
+            _root.Config = _config;
+        }
+
+        protected readonly List<Object> _disposables = new List<Object>();
+
+        [TearDown]
+        public void TearDown()
+        {
+            GameRoot.StoreOverride = null;
+            if (_config != null) Object.Destroy(_config);
+            foreach (var o in _disposables) if (o != null) Object.Destroy(o);
+            _disposables.Clear();
+        }
+
+        // ------------------------------------------------------------ helpers
+
+        protected BattleScreen Battle => _root.Battle;
+        protected PuzzleScreen Play => _root.Play;
+
+        protected IEnumerator Click(string buttonName)
+        {
+            var b = _root.FindButton(buttonName);
+            Assert.That(b, Is.Not.Null, buttonName);
+            Assert.That(b.gameObject.activeInHierarchy, Is.True, buttonName + " が表示されている");
+            b.onClick.Invoke();
+            yield return null;
+        }
+
+        /// <summary>画面座標でマウスを押す。EventSystem のレイキャストで当たった物に送る（実際の入力と同じ経路）。</summary>
+        protected static GameObject PointerDown(Vector2 screen)
+        {
+            var ev = NewEvent(screen);
+            var hits = new List<RaycastResult>();
+            EventSystem.current.RaycastAll(ev, hits);
+            Assert.That(hits, Is.Not.Empty, $"{screen} に UI がある");
+            var target = ExecuteEvents.GetEventHandler<IPointerDownHandler>(hits[0].gameObject);
+            Assert.That(target, Is.Not.Null);
+            ev.pointerPressRaycast = hits[0];
+            ExecuteEvents.Execute(target, ev, ExecuteEvents.initializePotentialDrag);
+            ExecuteEvents.Execute(target, ev, ExecuteEvents.pointerDownHandler);
+            return target;
+        }
+
+        protected static void Drag(GameObject target, Vector2 screen) =>
+            ExecuteEvents.Execute(target, NewEvent(screen), ExecuteEvents.dragHandler);
+
+        protected static void PointerUp(GameObject target, Vector2 screen) =>
+            ExecuteEvents.Execute(target, NewEvent(screen), ExecuteEvents.pointerUpHandler);
+
+        protected static PointerEventData NewEvent(Vector2 screen) =>
+            new PointerEventData(EventSystem.current) { position = screen, pressPosition = screen, button = PointerEventData.InputButton.Left };
+
+        protected Vector2 S(float bx, float by) => Play.BoardToScreen(new Vec2(bx, by));
+
+        protected IEnumerator WaitTurnEnd(float timeout = 10f)
+        {
+            var play = Play;
+            float deadline = Time.realtimeSinceStartup + timeout;
+            while (play != null && play.IsBusy && Time.realtimeSinceStartup < deadline)
+                yield return null;
+            Assert.That(play == null || !play.IsBusy, Is.True, "ターンの演出が終わる");
+            yield return null;
+        }
+
+        /// <summary>盤面のマス (col,row) を押してすぐ離し、ターンの終わりまで待つ。</summary>
+        protected IEnumerator Tap(int col, int row)
+        {
+            var p = S(col + 0.5f, row + 0.5f);
+            var target = PointerDown(p);
+            PointerUp(target, p);
+            yield return WaitTurnEnd();
+        }
+
+        protected static string DifficultyButton(Difficulty d) =>
+            d == Difficulty.Easy ? "Button_Easy" : d == Difficulty.Hard ? "Button_Hard" : "Button_Normal";
+
+        /// <summary>タイトル → モード → 難易度 →「チュートリアルをプレイする？」まで。</summary>
+        protected IEnumerator OpenConfirm(GameMode mode, Difficulty d)
+        {
+            Assert.That(_root.Current, Is.EqualTo(ScreenId.Title));
+            yield return Click(mode == GameMode.Battle ? "Button_Battle" : "Button_ScoreAttack");
+            Assert.That(_root.Current, Is.EqualTo(ScreenId.DifficultySelect));
+            yield return Click(DifficultyButton(d));
+            Assert.That(_root.Current, Is.EqualTo(ScreenId.TutorialConfirm), "モードを始める前に毎回確認を出す");
+        }
+
+        /// <summary>タイトルからバトルを、チュートリアル「しない」で始める。</summary>
+        protected IEnumerator StartBattle(Difficulty d)
+        {
+            yield return OpenConfirm(GameMode.Battle, d);
+            yield return Click("Button_TutorialNo");
+            Assert.That(_root.Current, Is.EqualTo(ScreenId.Battle));
+        }
+
+        /// <summary>タイトルからスコアアタックを、チュートリアル「しない」で始める。</summary>
+        protected IEnumerator StartScoreAttack(Difficulty d)
+        {
+            yield return OpenConfirm(GameMode.ScoreAttack, d);
+            yield return Click("Button_TutorialNo");
+            Assert.That(_root.Current, Is.EqualTo(ScreenId.ScoreAttack));
+        }
+
+        /// <summary>EditMode テストと同じ「2段連鎖が起きる盤面」をバトルの盤面に書き込む。</summary>
+        protected void LoadMultiChainBoard()
+        {
+            var b = Battle.Session.Board;
+            int[] col0 = { 0, 0, 4, 0, 1, 2, 3 };
+            for (int r = 0; r < 7; r++) b[0, r] = col0[r];
+            for (int c = 1; c < 7; c++)
+                for (int r = 0; r < 7; r++)
+                    b[c, r] = (c + r) % 2 == 0 ? 2 : 3;
+            b[1, 0] = 1;
+            b[2, 0] = 1;
+            Battle.RefreshBoardView();
+        }
+
+        protected Image FindImage(string name)
+        {
+            var img = _root.GetComponentsInChildren<Image>(true).FirstOrDefault(i => i.name == name);
+            Assert.That(img, Is.Not.Null, name);
+            return img;
+        }
+
+        protected IEnumerable<Image> FindImages(string name) =>
+            _root.GetComponentsInChildren<Image>(true).Where(i => i.name == name);
+
+        protected static string ScreenshotDir()
+        {
+            var dir = Environment.GetEnvironmentVariable("LBP_SCREENSHOT_DIR");
+            if (string.IsNullOrEmpty(dir)) dir = Path.Combine(Application.dataPath, "..", "Temp");
+            Directory.CreateDirectory(dir);
+            return dir;
+        }
+
+        protected static IEnumerator SaveCapture(Camera cam, RenderTexture rt, string path)
+        {
+            // 動的フォントの文字テクスチャが作り直された直後は文字がにじむので、数フレーム待ってから撮る
+            for (int i = 0; i < 3; i++) yield return null;
+            Canvas.ForceUpdateCanvases();
+            cam.Render();
+            var prev = RenderTexture.active;
+            RenderTexture.active = rt;
+            var tex = new Texture2D(rt.width, rt.height, TextureFormat.RGB24, false);
+            tex.ReadPixels(new Rect(0, 0, rt.width, rt.height), 0, 0);
+            tex.Apply();
+            RenderTexture.active = prev;
+            File.WriteAllBytes(path, tex.EncodeToPNG());
+            Object.Destroy(tex);
+            Debug.Log($"[LineBattle] screenshot saved: {Path.GetFullPath(path)}");
+        }
+    }
+}

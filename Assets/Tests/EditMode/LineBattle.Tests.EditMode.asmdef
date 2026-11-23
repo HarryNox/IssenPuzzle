@@ -3,6 +3,7 @@
     "rootNamespace": "LineBattle.Tests",
     "references": [
         "LineBattle.Core",
+        "LineBattle.Game",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"
     ],

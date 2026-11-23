@@ -1,0 +1,151 @@
+using System;
+using System.Collections.Generic;
+using LineBattle.Core;
+using UnityEngine;
+
+namespace LineBattle.Game
+{
+    /// <summary>端末に保存する値の読み書き先。普段は PlayerPrefs、テストではメモリ上のものに差し替える。</summary>
+    public interface IKeyValueStore
+    {
+        bool HasKey(string key);
+        int GetInt(string key, int fallback);
+        float GetFloat(string key, float fallback);
+        void SetInt(string key, int value);
+        void SetFloat(string key, float value);
+        void DeleteKey(string key);
+        /// <summary>ディスクへ書き出す。</summary>
+        void Save();
+    }
+
+    /// <summary>PlayerPrefs に保存する。キーの頭に prefix を付ける。</summary>
+    public sealed class PlayerPrefsStore : IKeyValueStore
+    {
+        public const string DefaultPrefix = "LineBattle.";
+        private readonly string _prefix;
+
+        public PlayerPrefsStore(string prefix = DefaultPrefix) => _prefix = prefix ?? "";
+
+        public bool HasKey(string key) => PlayerPrefs.HasKey(_prefix + key);
+        public int GetInt(string key, int fallback) => PlayerPrefs.GetInt(_prefix + key, fallback);
+        public float GetFloat(string key, float fallback) => PlayerPrefs.GetFloat(_prefix + key, fallback);
+        public void SetInt(string key, int value) => PlayerPrefs.SetInt(_prefix + key, value);
+        public void SetFloat(string key, float value) => PlayerPrefs.SetFloat(_prefix + key, value);
+        public void DeleteKey(string key) => PlayerPrefs.DeleteKey(_prefix + key);
+        public void Save() => PlayerPrefs.Save();
+    }
+
+    /// <summary>メモリ上だけに持つ（テスト用。同じインスタンスを渡せば「再読込」を再現できる）。</summary>
+    public sealed class MemoryStore : IKeyValueStore
+    {
+        private readonly Dictionary<string, object> _values = new Dictionary<string, object>();
+        public int SaveCount { get; private set; }
+
+        public bool HasKey(string key) => _values.ContainsKey(key);
+        public int GetInt(string key, int fallback) => _values.TryGetValue(key, out var v) && v is int i ? i : fallback;
+        public float GetFloat(string key, float fallback) => _values.TryGetValue(key, out var v) && v is float f ? f : fallback;
+        public void SetInt(string key, int value) => _values[key] = value;
+        public void SetFloat(string key, float value) => _values[key] = value;
+        public void DeleteKey(string key) => _values.Remove(key);
+        public void Save() => SaveCount++;
+    }
+
+    /// <summary>
+    /// 設定画面の値（BGM 音量・SE 音量・ゲーム内カーソルの適用）。変えるとすぐ保存し、Changed で知らせる。
+    /// まだ保存されていない値は既定値（音量は GameConfig の初期値、カーソルは ON）。
+    /// </summary>
+    public sealed class GameSettings
+    {
+        public const string BgmKey = "Settings.BgmVolume";
+        public const string SeKey = "Settings.SeVolume";
+        public const string CursorKey = "Settings.UseGameCursor";
+        public const bool DefaultUseGameCursor = true;
+
+        private readonly IKeyValueStore _store;
+
+        public float BgmVolume { get; private set; }
+        public float SeVolume { get; private set; }
+
+        /// <summary>ゲーム内カーソルを使うか（既定 ON）。見た目・挙動は GameCursor が Skin の画像で行う。</summary>
+        public bool UseGameCursor { get; private set; }
+
+        public event Action Changed;
+
+        public GameSettings(IKeyValueStore store, float defaultBgm = 0.8f, float defaultSe = 0.8f)
+        {
+            _store = store;
+            BgmVolume = Mathf.Clamp01(store.GetFloat(BgmKey, defaultBgm));
+            SeVolume = Mathf.Clamp01(store.GetFloat(SeKey, defaultSe));
+            UseGameCursor = store.GetInt(CursorKey, DefaultUseGameCursor ? 1 : 0) != 0;
+        }
+
+        public void SetBgmVolume(float v)
+        {
+            BgmVolume = Mathf.Clamp01(v);
+            _store.SetFloat(BgmKey, BgmVolume);
+            Commit();
+        }
+
+        public void SetSeVolume(float v)
+        {
+            SeVolume = Mathf.Clamp01(v);
+            _store.SetFloat(SeKey, SeVolume);
+            Commit();
+        }
+
+        public void SetUseGameCursor(bool on)
+        {
+            UseGameCursor = on;
+            _store.SetInt(CursorKey, on ? 1 : 0);
+            Commit();
+        }
+
+        private void Commit()
+        {
+            _store.Save();
+            Changed?.Invoke();
+        }
+    }
+
+    /// <summary>難易度ごとのハイスコア（スコアアタック）。</summary>
+    public sealed class HighScoreStore
+    {
+        private readonly IKeyValueStore _store;
+
+        public HighScoreStore(IKeyValueStore store) => _store = store;
+
+        public static string Key(Difficulty d) => "HighScore." + d;
+
+        /// <summary>未記録なら null。</summary>
+        public int? Get(Difficulty d) => _store.HasKey(Key(d)) ? _store.GetInt(Key(d), 0) : (int?)null;
+
+        /// <summary>スコアを出し、更新したら保存する。</summary>
+        public HighScoreResult Submit(Difficulty d, int score)
+        {
+            var previous = Get(d);
+            bool isNew = HighScoreRule.IsNewRecord(previous, score);
+            if (isNew)
+            {
+                _store.SetInt(Key(d), score);
+                _store.Save();
+            }
+            return new HighScoreResult(score, previous, isNew);
+        }
+    }
+
+    public readonly struct HighScoreResult
+    {
+        public readonly int Score;
+        /// <summary>出す前のハイスコア（未記録なら null）。</summary>
+        public readonly int? Previous;
+        public readonly bool IsNewRecord;
+        public int Best => IsNewRecord ? Score : Previous ?? Score;
+
+        public HighScoreResult(int score, int? previous, bool isNewRecord)
+        {
+            Score = score;
+            Previous = previous;
+            IsNewRecord = isNewRecord;
+        }
+    }
+}
