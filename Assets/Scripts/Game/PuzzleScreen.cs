@@ -17,6 +17,8 @@ namespace LineBattle.Game
         public const float BattleZoneWidth = 480f;
         public const float CellPitch = 134f;
         public const float CellSize = 128f;
+        /// <summary>左ゾーン・キャラ選択・リザルトでキャラを収める大きさ（112x96 の絵なら 3 倍の 336x288）。</summary>
+        public static readonly Vector2 CharacterBox = new Vector2(340f, 300f);
         public static readonly Vector2 BoardCenter = new Vector2(1200f, 540f);
 
         /// <summary>Skin が空の時のブロックの色（色の区別はルールそのものなので単色で出す）。</summary>

@@ -62,6 +62,7 @@ namespace LineBattle.Game
         public const string FullscreenKey = "Settings.Fullscreen";
         public const string CursorStyleKey = "Settings.CursorStyle";
         public const string CursorColorKey = "Settings.CursorColor";
+        public const string CharacterKey = "Settings.Character";
         /// <summary>カーソルの種類の既定（SkinConfig.cursorStyles の先頭＝刀）。</summary>
         public const int DefaultCursorStyleIndex = 0;
         /// <summary>カーソルの色の既定（GameConfig.cursorColors の先頭＝白）。</summary>
@@ -88,6 +89,11 @@ namespace LineBattle.Game
         /// </summary>
         public int CursorColorIndex { get; private set; }
 
+        /// <summary>
+        /// 最後に選んだキャラ（SkinConfig.characters の何番目か。既定 0）。一覧の数より大きい値は先頭として扱う。
+        /// </summary>
+        public int CharacterIndex { get; private set; }
+
         /// <summary>フルスクリーンで表示するか（既定 ON。OFF はウィンドウ）。</summary>
         public bool Fullscreen { get; private set; }
 
@@ -102,6 +108,7 @@ namespace LineBattle.Game
             Fullscreen = store.GetInt(FullscreenKey, DefaultFullscreen ? 1 : 0) != 0;
             CursorStyleIndex = Mathf.Max(0, store.GetInt(CursorStyleKey, DefaultCursorStyleIndex));
             CursorColorIndex = Mathf.Max(0, store.GetInt(CursorColorKey, DefaultCursorColorIndex));
+            CharacterIndex = Mathf.Max(0, store.GetInt(CharacterKey, 0));
         }
 
         public void SetBgmVolume(float v)
@@ -136,6 +143,13 @@ namespace LineBattle.Game
         {
             CursorColorIndex = Mathf.Max(0, index);
             _store.SetInt(CursorColorKey, CursorColorIndex);
+            Commit();
+        }
+
+        public void SetCharacterIndex(int index)
+        {
+            CharacterIndex = Mathf.Max(0, index);
+            _store.SetInt(CharacterKey, CharacterIndex);
             Commit();
         }
 

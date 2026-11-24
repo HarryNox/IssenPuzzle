@@ -11,6 +11,8 @@ namespace LineBattle.Game
         None,
         Title,
         DifficultySelect,
+        /// <summary>キャラ選択（1 人しかいない時は出ない）</summary>
+        CharacterSelect,
         /// <summary>「チュートリアルをプレイする？」</summary>
         TutorialConfirm,
         Tutorial,
@@ -23,7 +25,7 @@ namespace LineBattle.Game
 
     /// <summary>
     /// 画面遷移と UI の土台を作る。
-    /// タイトル（スコアアタック／バトル／クレジット／設定）→ 難易度選択 →「チュートリアルをプレイする？」
+    /// タイトル（スコアアタック／バトル／クレジット／設定）→ 難易度選択 → キャラ選択（1 人なら飛ばす）→「チュートリアルをプレイする？」
     /// →（チュートリアル →）各モード → リザルト。モードを始める時は、リトライも含めて毎回確認を出す。
     /// 画面はすべてコードで組み立て、見た目は SkinConfig、数値は GameConfig、音は SoundConfig、文章は CreditsConfig / TutorialConfig から取る。
     /// </summary>
@@ -56,6 +58,10 @@ namespace LineBattle.Game
         private RectTransform _stage;
         private GameObject _title;
         private GameObject _difficulty;
+        private GameObject _characterSelect;
+        private RectTransform _characterRow;
+        private Toggle[] _characterToggles = new Toggle[0];
+        private CharacterView[] _characterViews = new CharacterView[0];
         private GameObject _confirm;
         private GameObject _result;
         private GameObject _credits;
@@ -75,6 +81,7 @@ namespace LineBattle.Game
         private Toggle[] _cursorColorToggles = new Toggle[0];
         private Toggle _fullscreenToggle;
         private Text _resultStatsText;
+        private CharacterView _resultCharacter;
         private GameObject _pause;
         private readonly Text[] _difficultyHighScores = new Text[3];
         private readonly Image[] _difficultyHighScorePlates = new Image[3];
@@ -172,6 +179,15 @@ namespace LineBattle.Game
         public PlayStats LastStats { get; private set; }
         public event Action<ScreenId> ScreenChanged;
 
+        /// <summary>今選んでいるキャラ（最後に選んだ物を保存。一覧の範囲外なら先頭）。</summary>
+        public CharacterSprites SelectedCharacter => skin.Character(Settings.CharacterIndex);
+
+        /// <summary>キャラ選択の画面の選択肢（SkinConfig.characters の順。画面を開くたびに作り直す）。</summary>
+        public Toggle[] CharacterToggles => _characterToggles;
+        public CharacterView[] CharacterViews => _characterViews;
+        /// <summary>リザルトのキャラの表示（確認用）。</summary>
+        public CharacterView ResultCharacter => _resultCharacter;
+
         public string CreditsLabel => _creditsText.text;
         public Slider BgmSlider => _bgmSlider;
         public Slider SeSlider => _seSlider;
@@ -209,6 +225,7 @@ namespace LineBattle.Game
             BuildCanvas();
             BuildTitle();
             BuildDifficultySelect();
+            BuildCharacterSelect();
             BuildTutorialConfirm();
             BuildResult();
             BuildCredits();
@@ -294,9 +311,9 @@ namespace LineBattle.Game
             _difficulty = CreateScreen("DifficultySelectScreen");
             var t = _difficulty.transform;
             UIFactory.CreateSkinImage("Background", t, skin.titleBackground, 960, 540, 1920, 1080);
-            _ui.CreateButton("Button_Easy", t, skin.easyButton, "かんたん", 960, 700, () => ShowTutorialConfirm(SelectedMode, Difficulty.Easy));
-            _ui.CreateButton("Button_Normal", t, skin.normalButton, "ふつう", 960, 540, () => ShowTutorialConfirm(SelectedMode, Difficulty.Normal));
-            _ui.CreateButton("Button_Hard", t, skin.hardButton, "むずかしい", 960, 380, () => ShowTutorialConfirm(SelectedMode, Difficulty.Hard));
+            _ui.CreateButton("Button_Easy", t, skin.easyButton, "かんたん", 960, 700, () => ShowCharacterSelect(SelectedMode, Difficulty.Easy));
+            _ui.CreateButton("Button_Normal", t, skin.normalButton, "ふつう", 960, 540, () => ShowCharacterSelect(SelectedMode, Difficulty.Normal));
+            _ui.CreateButton("Button_Hard", t, skin.hardButton, "むずかしい", 960, 380, () => ShowCharacterSelect(SelectedMode, Difficulty.Hard));
             _ui.CreateButton("Button_DifficultyBack", t, skin.backButton, "戻る", 960, 160, ShowTitle);
 
             // スコアアタックの時だけ、難易度ごとのハイスコアをボタンの右に出す
@@ -319,6 +336,63 @@ namespace LineBattle.Game
                 _difficultyHighScores[i].gameObject.SetActive(show);
                 _difficultyHighScorePlates[i].gameObject.SetActive(show);
             }
+        }
+
+        private void BuildCharacterSelect()
+        {
+            _characterSelect = CreateScreen("CharacterSelectScreen");
+            var t = _characterSelect.transform;
+            UIFactory.CreateSkinImage("Background", t, skin.characterSelectBackground, 960, 540, 1920, 1080);
+            _ui.CreateText("CharacterSelectText", t, "キャラクターを選ぶ", 56, 960, 900, 1100, 120);
+            _characterRow = UIFactory.CreateRect("Characters", t);
+            UIFactory.Stretch(_characterRow);
+            _ui.CreateButton("Button_CharacterDecide", t, skin.characterDecideButton, "決定", 960, 300, DecideCharacter);
+            _ui.CreateButton("Button_CharacterBack", t, skin.backButton, "戻る", 960, 160, () => ShowDifficultySelect(SelectedMode));
+        }
+
+        /// <summary>選択肢（待機の画像＋名前のトグル。1 つだけ選べる。画像を押しても選べる）を、今の Skin の一覧から作り直す。</summary>
+        private void RebuildCharacterRow()
+        {
+            foreach (var old in _characterToggles)
+            {
+                if (old == null) continue;
+                old.gameObject.SetActive(false); // Destroy は次のフレームまで残るので先に隠す
+                old.name += " (destroyed)";
+                Destroy(old.gameObject);
+            }
+            int n = skin.CharacterCount;
+            _characterToggles = new Toggle[n];
+            _characterViews = new CharacterView[n];
+            var group = _characterRow.gameObject.GetComponent<ToggleGroup>();
+            if (group == null) group = _characterRow.gameObject.AddComponent<ToggleGroup>();
+            group.allowSwitchOff = false;
+
+            const float toggleWidth = 220f, toggleHeight = 48f, toggleY = 450f;
+            float pitch = n > 0 ? Mathf.Min(420f, 1800f / n) : 0f;
+            var box = new Vector2(Mathf.Min(PuzzleScreen.CharacterBox.x, pitch), PuzzleScreen.CharacterBox.y);
+            int selected = Settings.CharacterIndex < n ? Settings.CharacterIndex : 0;
+            for (int i = 0; i < n; i++)
+            {
+                var c = skin.Character(i);
+                float x = Mathf.Round(960f + (i - (n - 1) / 2f) * pitch);
+                string label = string.IsNullOrEmpty(c.displayName) ? $"キャラ{i + 1}" : c.displayName;
+                var toggle = _ui.CreateToggle($"Toggle_Character_{i}", _characterRow, label, x, toggleY, toggleWidth, toggleHeight);
+                // 画像はトグルの子にして、押すとトグルが反応するようにする（トグルの左下が原点）
+                var view = new CharacterView($"Character_{i}", toggle.transform, toggleWidth / 2, 220f, box, raycast: true);
+                view.Show(c, CharacterPose.Idle);
+                toggle.SetIsOnWithoutNotify(i == selected);
+                _characterToggles[i] = toggle;
+                _characterViews[i] = view;
+            }
+            // 全部の ON / OFF を決めてから 1 つだけ選べるようにする
+            foreach (var toggle in _characterToggles) toggle.group = group;
+        }
+
+        private void DecideCharacter()
+        {
+            int index = Array.FindIndex(_characterToggles, x => x.isOn);
+            Settings.SetCharacterIndex(Mathf.Max(0, index));
+            ShowTutorialConfirm(SelectedMode, LastDifficulty);
         }
 
         private void BuildTutorialConfirm()
@@ -344,6 +418,7 @@ namespace LineBattle.Game
             _resultSubImage = UIFactory.CreateSkinImage("ResultSubImage", t, null, 960, 630, 1000, 150);
             _resultSubText = _ui.CreateText("ResultSubText", t, "", 48, 960, 630, 1000, 150);
             _resultStatsText = _ui.CreateText("ResultStatsText", t, "", 40, 960, 490, 1200, 60);
+            _resultCharacter = new CharacterView("ResultCharacter", t, 200, 540, PuzzleScreen.CharacterBox);
             _ui.CreateButton("Button_Retry", t, skin.retryButton, "リトライ", 960, 360, () => ShowTutorialConfirm(LastResultMode, LastDifficulty));
             _ui.CreateButton("Button_Title", t, skin.titleButton, "タイトルへ", 960, 210, ShowTitle);
         }
@@ -521,6 +596,7 @@ namespace LineBattle.Game
             Current = id;
             _title.SetActive(id == ScreenId.Title);
             _difficulty.SetActive(id == ScreenId.DifficultySelect);
+            _characterSelect.SetActive(id == ScreenId.CharacterSelect);
             _confirm.SetActive(id == ScreenId.TutorialConfirm);
             _result.SetActive(id == ScreenId.Result);
             _credits.SetActive(id == ScreenId.Credits);
@@ -571,6 +647,21 @@ namespace LineBattle.Game
         {
             RefreshSettingsWidgets();
             SetScreen(ScreenId.Settings);
+        }
+
+        /// <summary>難易度を選んだ後のキャラ選択。キャラが 1 人以下なら、この画面は出さずに確認へ進む。</summary>
+        public void ShowCharacterSelect(GameMode mode, Difficulty difficulty)
+        {
+            DestroyPlay();
+            SelectedMode = mode;
+            LastDifficulty = difficulty;
+            if (skin.CharacterCount <= 1)
+            {
+                ShowTutorialConfirm(mode, difficulty);
+                return;
+            }
+            RebuildCharacterRow();
+            SetScreen(ScreenId.CharacterSelect);
         }
 
         /// <summary>モードを始める前の「チュートリアルをプレイする？」。毎回出す。</summary>
@@ -645,6 +736,7 @@ namespace LineBattle.Game
             SetResultLine(_resultImage, _resultText, sprite, cleared ? "CLEAR" : "GAME OVER");
             SetResultLine(_resultSubImage, _resultSubText, null, "");
             _resultStatsText.text = StatsLine(LastStats);
+            _resultCharacter.Show(SelectedCharacter, cleared ? CharacterPose.Clear : CharacterPose.GameOver);
             DestroyPlay();
             SetScreen(ScreenId.Result);
         }
@@ -657,6 +749,7 @@ namespace LineBattle.Game
             LastStats = stats ?? (Play != null ? Play.Stats : null) ?? new PlayStats();
             LastScoreResult = HighScores.Submit(LastDifficulty, score);
             _resultStatsText.text = StatsLine(LastStats);
+            _resultCharacter.Show(SelectedCharacter, CharacterPose.Clear);
             SetResultLine(_resultImage, _resultText, null, $"スコア {score}");
             if (LastScoreResult.IsNewRecord)
                 SetResultLine(_resultSubImage, _resultSubText, skin.resultNewRecord, "ハイスコア更新");

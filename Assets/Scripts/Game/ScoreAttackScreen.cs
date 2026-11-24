@@ -16,6 +16,10 @@ namespace LineBattle.Game
         private Text _scoreText;
         private Text _highScoreText;
         private Text _gainText;
+        private CharacterView _player;
+
+        /// <summary>自機のキャラの表示（確認用）。</summary>
+        public CharacterView PlayerView => _player;
 
         public ScoreAttackSession Session { get; private set; }
         public ScoreTurnOutcome LastOutcome { get; private set; }
@@ -53,6 +57,10 @@ namespace LineBattle.Game
             _gainText = UI.CreateText("GainText", t, "", 40, 240, 530, 440, 60);
             _highScoreText = UI.CreateText("HighScoreText", t, "", 36, 240, 340, 440, 60);
 
+            // 選んだキャラ（ルールには関わらないので、画像が空なら何も描かない）
+            _player = new CharacterView("Player", t, 240, 160, CharacterBox);
+            _player.Show(Root.SelectedCharacter, CharacterPose.Idle);
+
             BuildPuzzleZone();
         }
 
@@ -83,9 +91,11 @@ namespace LineBattle.Game
 
             // スコアに足す（バトルの攻撃の代わり。時間は自機の攻撃と同じ）
             Root.Sound.PlaySe(SoundCue.ScoreGain);
+            _player.SetPose(CharacterPose.Attack);
             _gainText.text = $"+{outcome.Gained}";
             _scoreText.text = $"スコア {outcome.ScoreAfter}";
             yield return Wait(Config.playerAttackTime);
+            _player.SetPose(CharacterPose.Idle);
             _gainText.text = "";
             ShowChainText("");
             RefreshHud();

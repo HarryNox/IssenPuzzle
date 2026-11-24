@@ -5,9 +5,9 @@
 - **スコアアタック（本命）**：敵は出さず、決められた本数の線でスコアを稼ぐ。ハイスコアは難易度ごとに保存。
 - **バトル**：敵 3 体と戦う（前からあるモード）。
 
-**タイトル（スコアアタック／バトル／クレジット／設定）→ 難易度選択 →「チュートリアルをプレイする？」→（チュートリアル →）各モード → リザルト** まで通しで遊べます。
+**タイトル（スコアアタック／バトル／クレジット／設定）→ 難易度選択 → キャラ選択 →「チュートリアルをプレイする？」→（チュートリアル →）各モード → リザルト** まで通しで遊べます。
 プレイ中は **一時停止**（画面右上の「ポーズ」か **P** キー）、**Esc** でゲームを終了します（サークル共通の `GameQuitHandler`）。
-見た目の素材はブロック 6 色とカーソルだけ入っています。`Assets/Settings/Skin.asset` のスロットに画像を入れると、その画像で表示されます。
+見た目の素材はブロック 6 色・自機のキャラ 2 人（サクラ・コノハ）・カーソルだけ入っています。`Assets/Settings/Skin.asset` のスロットに画像を入れると、その画像で表示されます。
 スロットが空の間は、遊ぶのに必要な最小限だけを表示します（下の「スロットが空のときの表示」）。
 
 ![スコアアタック（線を引いている最中）](Docs/screenshots/score_attack_drawing_line.png)
@@ -19,6 +19,10 @@
 | ![](Docs/screenshots/score_attack_result_stats.png) | ![](Docs/screenshots/credits.png) | ![](Docs/screenshots/settings.png) |
 | **一時停止** | **難易度選択（ハイスコア）** | **4:3 の画面（1600x1200）** |
 | ![](Docs/screenshots/pause.png) | ![](Docs/screenshots/difficulty_select_high_scores.png) | ![](Docs/screenshots/resolutions/1600x1200_battle.png) |
+
+| キャラ選択 | バトル（コノハ） | リザルト（サクラ） |
+| --- | --- | --- |
+| ![](Docs/screenshots/characters/character_select.png) | ![](Docs/screenshots/characters/konoha_battle_attack.png) | ![](Docs/screenshots/characters/sakura_battle_result_clear.png) |
 
 ほかの画面は `Docs/screenshots/` にあります（バトル、チュートリアルの各ステップ、ハイスコア表示中のスコアアタック、一時停止からの設定など）。解像度・縦横比ちがいは `Docs/screenshots/resolutions/`。
 
@@ -53,13 +57,36 @@
 | 画面 | ボタン |
 | --- | --- |
 | タイトル | スコアアタック／バトル（→ 難易度選択）、クレジット、設定 |
-| 難易度選択 | かんたん／ふつう／むずかしい（→ チュートリアルの確認）、戻る。スコアアタックの時は各ボタンの右にその難易度のハイスコア |
+| 難易度選択 | かんたん／ふつう／むずかしい（→ キャラ選択）、戻る。スコアアタックの時は各ボタンの右にその難易度のハイスコア |
+| キャラ選択 | キャラの画像か名前で選ぶ、決定（→ チュートリアルの確認）、戻る（→ 難易度選択）。キャラが 1 人以下なら出ません |
 | チュートリアルの確認 | 「チュートリアルをプレイする？」**する**（→ チュートリアル → 本編）／**しない**（→ 本編）。モードを始める時は**毎回**出ます（リトライも含む） |
 | チュートリアル | 次へ（説明のステップ）、スキップ（すぐ本編へ） |
-| リザルト | リトライ（同じモード・同じ難易度で、確認から）、タイトルへ |
+| リザルト | リトライ（同じモード・難易度・キャラで、確認から）、タイトルへ |
 | プレイ中（両モード・チュートリアル） | ポーズ（右上。P キーでも） |
 | 一時停止 | 再開、リトライ（確認から）、設定（「戻る」で一時停止に戻る）、タイトルへ |
 | クレジット・設定 | 戻る |
+
+## キャラ選択
+
+- 難易度を選んだ後に、使うキャラを選びます。**決定**すると端末に保存され（`LineBattle.Settings.Character`＝一覧の何番目か）、次からはそのキャラが初めに選ばれています（決定せずに戻ると保存しません）。リトライではキャラを聞き直しません。
+- 選んだキャラは、両モード（チュートリアルも）の左のゾーンとリザルトに出ます。強さなどの違いはありません。
+
+| 場面 | ポーズ |
+| --- | --- |
+| ふだん | 待機 |
+| 自機の攻撃（バトル）／スコアが入る時（スコアアタック） | 攻撃 |
+| 敵の攻撃を受けた時（バトル） | 被ダメージ |
+| リザルト：バトルのクリア・スコアアタックの終了 | クリア |
+| リザルト：バトルのゲームオーバー | ゲームオーバー |
+
+### キャラを増やす・差し替える — `Assets/Settings/Skin.asset` の `characters`
+
+1. 画像を `Assets/Art/Characters/○○/` に置く（自動でドット絵向けの設定になります）。**全ポーズとボールを同じ大きさのキャンバス**で描く（今の 2 人は 112x96）。
+2. `characters` に 1 行足し（または書き換え）、`displayName`（名前）と `idle` / `attack` / `damaged` / `clear` / `gameOver` / `ball` に入れる。減らす時は行を消す。並べた順に画面に出ます（先頭が既定）。
+
+- `idle` 以外のポーズが空なら `idle` を使います。`ball` は任意（キャラの後ろに同じ倍率で重ねる。空なら描かない）。
+- 表示は 340x300（1920x1080 の画面で）に収まる**最大の整数倍**（112x96 なら 3 倍の 336x288）。それより大きい画像は比率を保って縮めます。
+- 保存されていた番号が一覧より大きい時は先頭のキャラになります。並べ替えると、保存済みの人の選択は「同じ番号のキャラ」になります。
 
 ## スコアアタック（ハイスコアを狙うモード）
 
@@ -215,7 +242,7 @@
 
 | BGM（ループ） | 流れる場面 |
 | --- | --- |
-| `titleBgm` | タイトル・難易度選択・チュートリアルの確認・設定（`creditsBgm` が空ならクレジットも） |
+| `titleBgm` | タイトル・難易度選択・キャラ選択・チュートリアルの確認・設定（`creditsBgm` が空ならクレジットも） |
 | `scoreAttackBgm` / `battleBgm` | 各モードのプレイ中（`tutorialBgm` が空なら、そのモードのチュートリアルも） |
 | `tutorialBgm` | チュートリアル |
 | `creditsBgm` | クレジット |
@@ -283,7 +310,7 @@ Inspector で編集するとそのまま反映されます（コードの変更�
 
 ## 素材の差し替え手順 — `Assets/Settings/Skin.asset`
 
-見た目の画像（Sprite）の参照は **すべて `Skin.asset` 1 か所** に集まっています。今入っているのはブロック 6 色（`Assets/Art/Blocks/`）とカーソル（`Assets/Art/Cursor/`）だけで、ほかは空です。
+見た目の画像（Sprite）の参照は **すべて `Skin.asset` 1 か所** に集まっています。今入っているのはブロック 6 色（`Assets/Art/Blocks/`）・自機のキャラ 2 人（`Assets/Art/Characters/`）・カーソル（`Assets/Art/Cursor/`）だけで、ほかは空です。
 
 1. 作った PNG を **`Assets/Art/` の下**（サブフォルダでもよい。例：`Assets/Art/Blocks/`）に置く。
 2. 読み込みの設定は**自動でドット絵向けになります**（下の「Art/ の画像の自動設定」）。`Assets/Art/` の外に置いた時だけ、Inspector で Texture Type を `Sprite (2D and UI)`、Sprite Mode を Single にして Apply。
@@ -316,7 +343,7 @@ Inspector で編集するとそのまま反映されます（コードの変更�
 
 | 部分 | スロットが空のとき |
 | --- | --- |
-| 背景（タイトル・難易度選択・リザルト・確認・クレジット・設定／バトルゾーン／スコアアタックの左ゾーン／パズルゾーン）・盤面の枠・パネル | 何も描かない（カメラの背景は Unity の既定のまま） |
+| 背景（タイトル・難易度選択・キャラ選択・リザルト・確認・クレジット・設定／バトルゾーン／スコアアタックの左ゾーン／パズルゾーン）・盤面の枠・パネル | 何も描かない（カメラの背景は Unity の既定のまま） |
 | タイトルロゴ | 何も描かない |
 | ボタン | Unity 標準 UI のボタン（文字はボタン名） |
 | リザルト文字 | Unity 標準の Text で「CLEAR」「GAME OVER」、スコアアタックは「スコア ○」「ハイスコア更新」／「ハイスコア ○」 |
@@ -324,7 +351,7 @@ Inspector で編集するとそのまま反映されます（コードの変更�
 | マウスカーソル | 同梱の刀・矢印（`cursorStyles`）。`cursorStyles` の画像を外すと OS のカーソル |
 | 一時停止の背景・パネル、リザルトのパネル、難易度選択のハイスコアの札 | 何も描かない（文字とボタンだけ） |
 | ブロック | 6 色の単色の四角（色の区別がルールなので）。今は 6 色とも絵が入っています |
-| 自機・敵 | 白い四角（位置がわかるだけ。状態による変化なし） |
+| 自機・敵 | 白い四角（位置がわかるだけ。状態による変化なし）。自機は今は 2 人とも絵が入っています。スコアアタックの左のゾーン・キャラ選択・リザルトでは、空のキャラは描かない |
 | HP バー | 枠は描かず、中身を灰色の単色で伸び縮み＋数値 |
 | 「あと○」の札 | 札は描かず、数字の文字だけ |
 | 消去予告 / 線 | 薄い黄色の単色の四角 / 黒の単色の帯 |
@@ -336,13 +363,13 @@ Inspector で編集するとそのまま反映されます（コードの変更�
 | スロット | 目安サイズ | 備考 |
 | --- | --- | --- |
 | `blocks[0..5]` | 128x128（今の絵は 256x256） | 赤・青・黄・緑・紫・水色の順。入っているのは `Assets/Art/Blocks/` の `Red_Block` / `Blue_Block` / `Yellow_Block` / `Green_Block` / `Paple_Block`（紫）/ `Water_Block`（水色） |
-| `player.idle / attack / damaged` | 512x512 | 待機／攻撃／被ダメージ（attack・damaged が空なら idle を使う） |
+| `characters[]`（`displayName` / `idle` / `attack` / `damaged` / `clear` / `gameOver` / `ball`） | 112x96 | 自機のキャラの一覧（上の「キャラ選択」）。以前の `player` の 3 スロットはここに移した |
 | `enemies[0..2].idle / attack / damaged / defeated` | 512x512（ボス 768x768） | 雑魚A・雑魚B・ボスの順 |
 | `battleBackground` | 480x1080 | 左のバトルゾーン |
 | `puzzleBackground` / `boardFrame` | 1440x1080 / 940x940 | パズルゾーン背景 / 7x7 の枠 |
 | `titleBackground` | 1920x1080 | タイトル・難易度選択・リザルトの背景 |
 | `scoreZoneBackground` | 480x1080 | スコアアタックの左のゾーン |
-| `tutorialConfirmBackground` / `creditsBackground` / `settingsBackground` | 1920x1080 | 確認・クレジット・設定の背景 |
+| `characterSelectBackground` / `tutorialConfirmBackground` / `creditsBackground` / `settingsBackground` | 1920x1080 | キャラ選択・確認・クレジット・設定の背景 |
 | `tutorialConfirmPanel` / `tutorialMessagePanel` / `creditsPanel` | 1200x600 / 1440x70 / 1400x700 | 確認の文字とボタンの後ろ／チュートリアルの案内文の後ろ（盤面の上の帯）／クレジットの文章の後ろ |
 | `hpBarFrame` / `hpBarFillPlayer` / `hpBarFillEnemy` | 400x40 | 中身は横に伸び縮みする |
 | `countPlate` | 160x64 | 「あと○」の札（数字は文字で表示） |
@@ -350,7 +377,7 @@ Inspector で編集するとそのまま反映されます（コードの変更�
 | `line` | 64x32 | 引いている線（横に伸ばす） |
 | `clearEffect` / `attackProjectile` / `attackHit` | 256x256 | 消える瞬間／攻撃の弾／ヒット |
 | `buttonNormal` / `buttonPressed` | 400x120 | 全ボタン共通。入れるとその画像に文字（ボタン名）を重ねる。`pressed` は押下時 |
-| `startButton` 〜 `titleButton`、`scoreAttackButton` / `battleButton` / `creditsButton` / `settingsButton` / `backButton` / `tutorialYesButton` / `tutorialNoButton` | 400x120（タイトルの 4 つは 400x100） | ボタン個別の画像。`normal` を入れると**文字なしで**その画像だけを表示。`pressed` は押下時（`startButton` は今は使っていません） |
+| `startButton` 〜 `titleButton`、`characterDecideButton`（キャラ選択の「決定」）、`scoreAttackButton` / `battleButton` / `creditsButton` / `settingsButton` / `backButton` / `tutorialYesButton` / `tutorialNoButton` | 400x120（タイトルの 4 つは 400x100） | ボタン個別の画像。`normal` を入れると**文字なしで**その画像だけを表示。`pressed` は押下時（`startButton` は今は使っていません） |
 | `tutorialNextButton` / `tutorialSkipButton` | 220x90 | チュートリアルの「次へ／はじめる」「スキップ」 |
 | `sliderBackground` / `sliderFill` / `sliderHandle`、`toggleBackground` / `toggleCheckmark`、`scrollbarBackground` / `scrollbarHandle` | 600x40 ほか | 設定のスライダー・トグル、クレジットのスクロールバー。空なら Unity 標準 |
 | `titleLogo` | 1200x400 | タイトルのロゴ |
@@ -383,6 +410,7 @@ Assets/
   Settings/         GameConfig.asset（数値）、Skin.asset（画像）、Sound.asset（音）、Credits.asset（クレジットの文章）、
                     Tutorial.asset（チュートリアルの案内文）
   Art/Blocks/       ブロック 6 色の画像（Skin.asset の blocks）
+  Art/Characters/   自機のキャラの画像（キャラごとのフォルダに 5 ポーズ＋ボール。Skin.asset の characters）
   Art/Cursor/       ゲーム内カーソルの画像（刀・矢印の塗り／縁取り）
   Resources/        SlashEffect.asset（斬る演出の画像スロット・時間・ドットの大きさ）
   Scenes/Main.unity 起動シーン（カメラと GameRoot だけ。画面はコードで組み立てる）

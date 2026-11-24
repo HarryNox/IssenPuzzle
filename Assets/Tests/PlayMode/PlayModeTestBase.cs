@@ -129,13 +129,14 @@ namespace LineBattle.Tests
         protected static string DifficultyButton(Difficulty d) =>
             d == Difficulty.Easy ? "Button_Easy" : d == Difficulty.Hard ? "Button_Hard" : "Button_Normal";
 
-        /// <summary>タイトル → モード → 難易度 →「チュートリアルをプレイする？」まで。</summary>
+        /// <summary>タイトル → モード → 難易度 →（キャラ選択が出たら、初期選択のまま決定）→「チュートリアルをプレイする？」まで。</summary>
         protected IEnumerator OpenConfirm(GameMode mode, Difficulty d)
         {
             Assert.That(_root.Current, Is.EqualTo(ScreenId.Title));
             yield return Click(mode == GameMode.Battle ? "Button_Battle" : "Button_ScoreAttack");
             Assert.That(_root.Current, Is.EqualTo(ScreenId.DifficultySelect));
             yield return Click(DifficultyButton(d));
+            if (_root.Current == ScreenId.CharacterSelect) yield return Click("Button_CharacterDecide");
             Assert.That(_root.Current, Is.EqualTo(ScreenId.TutorialConfirm), "モードを始める前に毎回確認を出す");
         }
 

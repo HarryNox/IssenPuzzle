@@ -19,10 +19,21 @@ MonoBehaviour:
   - {fileID: 21300000, guid: 5a86e223ea2274dd9b05f66a76e76d9a, type: 3}
   - {fileID: 21300000, guid: f63aa72bcf0e24a37bf0b4d4e1f28351, type: 3}
   - {fileID: 21300000, guid: 11b0f1ef221c14c18ad155d4ccda3863, type: 3}
-  player:
-    idle: {fileID: 0}
-    attack: {fileID: 0}
-    damaged: {fileID: 0}
+  characters:
+  - displayName: "\u30B5\u30AF\u30E9"
+    idle: {fileID: 21300000, guid: 980b32afeee304087b99fee8351093d4, type: 3}
+    attack: {fileID: 21300000, guid: 187867ff8da9346b4ac0732d9bdec85b, type: 3}
+    damaged: {fileID: 21300000, guid: 957dd76d820d5403cbed683003be365a, type: 3}
+    clear: {fileID: 21300000, guid: 242df6285ab6a45e281db7457e90cde4, type: 3}
+    gameOver: {fileID: 21300000, guid: 81d2adfc139c64860b2673afec082909, type: 3}
+    ball: {fileID: 21300000, guid: a401ca39801924690bfc2b793c233938, type: 3}
+  - displayName: "\u30B3\u30CE\u30CF"
+    idle: {fileID: 21300000, guid: 9c55add8ee84e4926aea677ece34dbf3, type: 3}
+    attack: {fileID: 21300000, guid: b2e262f30567347ed97b27a1adeb09ce, type: 3}
+    damaged: {fileID: 21300000, guid: b41927703c6c3457abb0f87e877cf282, type: 3}
+    clear: {fileID: 21300000, guid: 86e815ecda9384aa1af5042b92a571fb, type: 3}
+    gameOver: {fileID: 21300000, guid: 4304e04349ff4451aab18c40ee3557e7, type: 3}
+    ball: {fileID: 21300000, guid: 721b28b4606184e9fbf6d6a12ea0709f, type: 3}
   enemies:
   - idle: {fileID: 0}
     attack: {fileID: 0}
@@ -41,6 +52,7 @@ MonoBehaviour:
   boardFrame: {fileID: 0}
   titleBackground: {fileID: 0}
   scoreZoneBackground: {fileID: 0}
+  characterSelectBackground: {fileID: 0}
   tutorialConfirmBackground: {fileID: 0}
   creditsBackground: {fileID: 0}
   settingsBackground: {fileID: 0}
@@ -86,6 +98,9 @@ MonoBehaviour:
     normal: {fileID: 0}
     pressed: {fileID: 0}
   settingsButton:
+    normal: {fileID: 0}
+    pressed: {fileID: 0}
+  characterDecideButton:
     normal: {fileID: 0}
     pressed: {fileID: 0}
   backButton:

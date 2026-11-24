@@ -13,7 +13,7 @@ namespace LineBattle.Game
     public sealed class BattleScreen : PuzzleScreen
     {
         private static readonly Vector2 EnemyPos = new Vector2(240f, 740f);
-        private static readonly Vector2 PlayerPos = new Vector2(240f, 300f);
+        private static readonly Vector2 PlayerPos = new Vector2(240f, 320f);
 
         /// <summary>Skin が空の時の敵・自機（位置がわかるだけの四角。Image の既定色のまま）。</summary>
         private static readonly Color FallbackCharacterColor = Color.white;
@@ -25,11 +25,14 @@ namespace LineBattle.Game
         private Text _enemyName;
         private Text _countText;
         private HpBar _enemyHp;
-        private Image _player;
+        private CharacterView _player;
         private HpBar _playerHp;
         private Image _projectile;
         private Image _hit;
         private Text _damageText;
+
+        /// <summary>自機のキャラの表示（確認用）。</summary>
+        public CharacterView PlayerView => _player;
 
         public BattleSession Session { get; private set; }
         public TurnOutcome LastOutcome { get; private set; }
@@ -71,7 +74,8 @@ namespace LineBattle.Game
             _enemy = UIFactory.CreateImage("Enemy", t, null, FallbackCharacterColor, EnemyPos.x, EnemyPos.y, 300, 300);
             _enemyHp = new HpBar(UI, t, "EnemyHpBar", Skin.hpBarFrame, Skin.hpBarFillEnemy, FallbackHpColor, 240, 545);
 
-            _player = UIFactory.CreateImage("Player", t, Skin.player.idle, FallbackCharacterColor, PlayerPos.x, PlayerPos.y, 260, 260);
+            _player = new CharacterView("Player", t, PlayerPos.x, PlayerPos.y, CharacterBox, FallbackCharacterColor, 260);
+            _player.Show(Root.SelectedCharacter, CharacterPose.Idle);
             UI.CreateText("PlayerName", t, "自機", 30, 240, 145, 440, 40);
             _playerHp = new HpBar(UI, t, "PlayerHpBar", Skin.hpBarFrame, Skin.hpBarFillPlayer, FallbackHpColor, 240, 100);
 
@@ -101,7 +105,6 @@ namespace LineBattle.Game
         }
 
         private void SetEnemySprite(Sprite s) => UIFactory.SetSprite(_enemy, s, FallbackCharacterColor);
-        private void SetPlayerSprite(Sprite s) => UIFactory.SetSprite(_player, s, FallbackCharacterColor);
 
         private void RefreshHud()
         {
@@ -180,8 +183,7 @@ namespace LineBattle.Game
         private IEnumerator PlayerAttackAnimation(PlayerAttackResult atk, int enemyMax)
         {
             float t = Config.playerAttackTime;
-            var idle = Skin.player.idle;
-            SetPlayerSprite(Skin.player.attack != null ? Skin.player.attack : idle);
+            _player.SetPose(CharacterPose.Attack);
             Root.Sound.PlaySe(SoundCue.PlayerAttack);
             _projectile.gameObject.SetActive(true);
             yield return Tween(t * 0.5f, k =>
@@ -202,7 +204,7 @@ namespace LineBattle.Game
             _hit.gameObject.SetActive(false);
             _damageText.gameObject.SetActive(false);
             _enemy.rectTransform.anchoredPosition = EnemyPos;
-            SetPlayerSprite(idle);
+            _player.SetPose(CharacterPose.Idle);
             if (!atk.EnemyDefeated) SetEnemySprite(es.idle);
         }
 
@@ -230,7 +232,7 @@ namespace LineBattle.Game
             yield return Tween(t * 0.4f, k =>
                 _enemy.rectTransform.anchoredPosition = EnemyPos + new Vector2(0, -80f * k));
 
-            SetPlayerSprite(Skin.player.damaged != null ? Skin.player.damaged : Skin.player.idle);
+            _player.SetPose(CharacterPose.Damaged);
             Root.Sound.PlaySe(SoundCue.PlayerDamaged);
             int max = Session.State.PlayerMaxHp;
             int before = et.PlayerHpAfter + et.Damage;
@@ -241,13 +243,13 @@ namespace LineBattle.Game
             yield return Tween(t * 0.6f, k =>
             {
                 _enemy.rectTransform.anchoredPosition = EnemyPos + new Vector2(0, -80f * (1f - k));
-                _player.rectTransform.anchoredPosition = PlayerPos + new Vector2(Mathf.Sin(k * Mathf.PI * 6f) * 12f * (1f - k), 0);
+                _player.SetOffset(new Vector2(Mathf.Sin(k * Mathf.PI * 6f) * 12f * (1f - k), 0));
             });
             _enemy.rectTransform.anchoredPosition = EnemyPos;
-            _player.rectTransform.anchoredPosition = PlayerPos;
+            _player.SetOffset(Vector2.zero);
             _damageText.gameObject.SetActive(false);
             SetEnemySprite(es.idle);
-            SetPlayerSprite(Skin.player.idle);
+            _player.SetPose(CharacterPose.Idle);
         }
 
         private void ShowDamage(int amount, Vector2 pos)

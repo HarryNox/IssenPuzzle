@@ -3,12 +3,38 @@ using UnityEngine;
 
 namespace LineBattle.Game
 {
+    /// <summary>
+    /// 自機のキャラ 1 人。ポーズの画像はすべて同じ大きさのキャンバスで描く（ポーズを替えても位置がずれないように）。
+    /// idle 以外が空なら idle を使う。
+    /// </summary>
     [Serializable]
-    public sealed class PlayerSprites
+    public sealed class CharacterSprites
     {
-        public Sprite idle;
-        public Sprite attack;
-        public Sprite damaged;
+        [Tooltip("キャラ選択の画面に出す名前")] public string displayName = "";
+        [Tooltip("待機")] public Sprite idle;
+        [Tooltip("攻撃（空なら待機）")] public Sprite attack;
+        [Tooltip("被ダメージ（空なら待機）")] public Sprite damaged;
+        [Tooltip("クリア・スコアアタックの終了（リザルト。空なら待機）")] public Sprite clear;
+        [Tooltip("ゲームオーバー（リザルト。空なら待機）")] public Sprite gameOver;
+        [Tooltip("キャラの後ろに重ねるボール（任意。空なら描かない）")] public Sprite ball;
+
+        public Sprite PoseSprite(CharacterPose pose)
+        {
+            var s = Slot(pose);
+            return s != null ? s : idle;
+        }
+
+        private Sprite Slot(CharacterPose pose)
+        {
+            switch (pose)
+            {
+                case CharacterPose.Attack: return attack;
+                case CharacterPose.Damaged: return damaged;
+                case CharacterPose.Clear: return clear;
+                case CharacterPose.GameOver: return gameOver;
+                default: return idle;
+            }
+        }
     }
 
     [Serializable]
@@ -61,8 +87,12 @@ namespace LineBattle.Game
         [Header("ブロック（赤・青・黄・緑・紫・水色 の順）128x128")]
         public Sprite[] blocks = new Sprite[6];
 
-        [Header("自機 512x512")]
-        public PlayerSprites player = new PlayerSprites();
+        [Header("自機のキャラ（キャラ選択の画面に並ぶ順。先頭が既定。1 人だけなら選ぶ画面は出ない）ドット絵 112x96 など（340x300 に収まる最大の整数倍で表示）")]
+        public CharacterSprites[] characters =
+        {
+            new CharacterSprites { displayName = "サクラ" },
+            new CharacterSprites { displayName = "コノハ" },
+        };
 
         [Header("敵（雑魚A・雑魚B・ボス の順）512x512 / ボス 768x768")]
         public EnemySprites[] enemies = { new EnemySprites(), new EnemySprites(), new EnemySprites() };
@@ -73,6 +103,7 @@ namespace LineBattle.Game
         [Tooltip("7x7 盤面の枠 940x940")] public Sprite boardFrame;
         [Tooltip("タイトル画面 1920x1080（難易度選択・リザルトも同じ画像）")] public Sprite titleBackground;
         [Tooltip("スコアアタックの左のゾーン 480x1080")] public Sprite scoreZoneBackground;
+        [Tooltip("キャラ選択の画面 1920x1080")] public Sprite characterSelectBackground;
         [Tooltip("「チュートリアルをプレイする？」の画面 1920x1080")] public Sprite tutorialConfirmBackground;
         [Tooltip("クレジット画面 1920x1080")] public Sprite creditsBackground;
         [Tooltip("設定画面 1920x1080")] public Sprite settingsBackground;
@@ -116,7 +147,8 @@ namespace LineBattle.Game
         public ButtonSprites battleButton = new ButtonSprites();
         public ButtonSprites creditsButton = new ButtonSprites();
         public ButtonSprites settingsButton = new ButtonSprites();
-        [Tooltip("難易度選択・クレジット・設定の「戻る」")] public ButtonSprites backButton = new ButtonSprites();
+        [Tooltip("キャラ選択の「決定」")] public ButtonSprites characterDecideButton = new ButtonSprites();
+        [Tooltip("難易度選択・キャラ選択・クレジット・設定の「戻る」")] public ButtonSprites backButton = new ButtonSprites();
         [Tooltip("「チュートリアルをプレイする？」の「する」")] public ButtonSprites tutorialYesButton = new ButtonSprites();
         [Tooltip("「チュートリアルをプレイする？」の「しない」")] public ButtonSprites tutorialNoButton = new ButtonSprites();
         [Tooltip("チュートリアルの「次へ」「はじめる」（220x90）")] public ButtonSprites tutorialNextButton = new ButtonSprites();
@@ -171,6 +203,15 @@ namespace LineBattle.Game
         {
             if (cursorStyles == null || cursorStyles.Length == 0) return null;
             return cursorStyles[index >= 0 && index < cursorStyles.Length ? index : 0];
+        }
+
+        public int CharacterCount => characters != null ? characters.Length : 0;
+
+        /// <summary>index 番目のキャラ（範囲外なら先頭。一覧が空なら画像なしのキャラ）。</summary>
+        public CharacterSprites Character(int index)
+        {
+            if (CharacterCount == 0) return new CharacterSprites();
+            return characters[index >= 0 && index < characters.Length ? index : 0] ?? new CharacterSprites();
         }
 
         public Sprite Block(int colorIndex) =>

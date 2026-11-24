@@ -229,9 +229,9 @@ namespace LineBattle.Tests
             Assert.That(_root.Skin.titleBackground, Is.Null, "初期の Skin は空");
             Assert.That(_root.UICamera.clearFlags, Is.EqualTo(CameraClearFlags.Skybox), "カメラの背景は Unity の既定のまま");
 
-            // 各画面（タイトル・難易度選択・確認・リザルト・クレジット・設定）の背景、ロゴ、パネル、リザルト画像は描かない
+            // 各画面（タイトル・難易度選択・キャラ選択・確認・リザルト・クレジット・設定）の背景、ロゴ、パネル、リザルト画像は描かない
             var screenBgs = FindImages("Background").Where(bg => bg.transform.parent.name.EndsWith("Screen")).ToList();
-            Assert.That(screenBgs.Count, Is.EqualTo(6));
+            Assert.That(screenBgs.Count, Is.EqualTo(7));
             Assert.That(FindImage("PauseBackground").enabled, Is.False, "一時停止の背景も描かない");
             Assert.That(FindImage("ResultPanel").enabled, Is.False);
             foreach (var bg in screenBgs) Assert.That(bg.enabled, Is.False, bg.transform.parent.name + " の背景");
@@ -243,6 +243,7 @@ namespace LineBattle.Tests
                 {
                     "スコアアタック", "バトル", "クレジット", "設定",
                     "かんたん", "ふつう", "むずかしい", "戻る",
+                    "キャラクターを選ぶ", "決定", "戻る",
                     "チュートリアルをプレイする？", "する", "しない",
                     "リトライ", "タイトルへ",
                     "戻る",
@@ -260,7 +261,7 @@ namespace LineBattle.Tests
 
             // ボタンは Unity 標準 UI の見た目
             var buttons = _root.GetComponentsInChildren<Button>(true);
-            Assert.That(buttons.Length, Is.EqualTo(18), "一時停止の 4 つを含む");
+            Assert.That(buttons.Length, Is.EqualTo(20), "一時停止の 4 つを含む");
             foreach (var b in buttons)
             {
                 var img = (Image)b.targetGraphic;
