@@ -6,6 +6,7 @@
 - **バトル**：敵 3 体と戦う（前からあるモード）。
 
 **タイトル（スコアアタック／バトル／クレジット／設定）→ 難易度選択 →「チュートリアルをプレイする？」→（チュートリアル →）各モード → リザルト** まで通しで遊べます。
+プレイ中は **一時停止**（画面右上の「ポーズ」か **P** キー）、**Esc** でゲームを終了します（サークル共通の `GameQuitHandler`）。
 見た目の素材は入っていません。`Assets/Settings/Skin.asset` のスロットに画像を入れると、その画像で表示されます。
 スロットが空の間は、遊ぶのに必要な最小限だけを表示します（下の「スロットが空のときの表示」）。
 
@@ -15,15 +16,24 @@
 | --- | --- | --- |
 | ![](Docs/screenshots/title.png) | ![](Docs/screenshots/tutorial_confirm.png) | ![](Docs/screenshots/tutorial_step3_chain.png) |
 | **スコアアタックのリザルト** | **クレジット** | **設定** |
-| ![](Docs/screenshots/score_attack_result_new_record.png) | ![](Docs/screenshots/credits.png) | ![](Docs/screenshots/settings.png) |
+| ![](Docs/screenshots/score_attack_result_stats.png) | ![](Docs/screenshots/credits.png) | ![](Docs/screenshots/settings.png) |
+| **一時停止** | **難易度選択（ハイスコア）** | **4:3 の画面（1600x1200）** |
+| ![](Docs/screenshots/pause.png) | ![](Docs/screenshots/difficulty_select_high_scores.png) | ![](Docs/screenshots/resolutions/1600x1200_battle.png) |
 
-ほかの画面は `Docs/screenshots/` にあります（バトル、チュートリアルの各ステップ、ハイスコア表示中のスコアアタックなど）。
+ほかの画面は `Docs/screenshots/` にあります（バトル、チュートリアルの各ステップ、ハイスコア表示中のスコアアタック、一時停止からの設定など）。解像度・縦横比ちがいは `Docs/screenshots/resolutions/`。
 
 ## 開き方
 
 1. Unity **6000.5.6f1** を用意する（2D / Built-in レンダーパイプライン。追加パッケージは uGUI と Test Framework のみ）。
 2. Unity Hub の「Add」→ このフォルダ（`LineBattlePuzzle`）を選ぶ。
 3. `Assets/Scenes/Main.unity` を開いて Play。Game ビューは **1920x1080（16:9）** にすると仕様どおりの見た目になります（他の比率でも 1920x1080 の枠が中央に収まります）。
+
+## 操作（キーボード）
+
+| キー | 結果 |
+| --- | --- |
+| **Esc** | ゲームを終了（サークル共通の `Assets/Scripts/Common/GameQuitHandler.cs`。中身は配布されたまま。エディタでは Play を止める）。ゲーム側では Esc を他の用途に使いません |
+| **P** | プレイ中（スコアアタック・バトル・チュートリアル）に一時停止／再開。画面右上の「ポーズ」ボタンでも同じ |
 
 ## 操作（PC・マウス）
 
@@ -43,10 +53,12 @@
 | 画面 | ボタン |
 | --- | --- |
 | タイトル | スコアアタック／バトル（→ 難易度選択）、クレジット、設定 |
-| 難易度選択 | かんたん／ふつう／むずかしい（→ チュートリアルの確認）、戻る |
+| 難易度選択 | かんたん／ふつう／むずかしい（→ チュートリアルの確認）、戻る。スコアアタックの時は各ボタンの右にその難易度のハイスコア |
 | チュートリアルの確認 | 「チュートリアルをプレイする？」**する**（→ チュートリアル → 本編）／**しない**（→ 本編）。モードを始める時は**毎回**出ます（リトライも含む） |
 | チュートリアル | 次へ（説明のステップ）、スキップ（すぐ本編へ） |
 | リザルト | リトライ（同じモード・同じ難易度で、確認から）、タイトルへ |
+| プレイ中（両モード・チュートリアル） | ポーズ（右上。P キーでも） |
+| 一時停止 | 再開、リトライ（確認から）、設定（「戻る」で一時停止に戻る）、タイトルへ |
 | クレジット・設定 | 戻る |
 
 ## スコアアタック（ハイスコアを狙うモード）
@@ -54,8 +66,29 @@
 - 敵は出ません。決められた本数（初期値 20 本、`GameConfig.scoreAttackTurns`）の線を引き終わるまでに、スコアを稼ぎます。
 - 1 本ごとのスコア = バトルのダメージと同じ式 **（線で消した数 ＋ 連鎖で消した数）× 連鎖倍率**。線・消去・落下・連鎖のルールはバトルと同じです。
 - 左のゾーンに **残りの本数・今のスコア・ハイスコア**（未記録なら「ハイスコア ―」）を表示します。
-- 引き終わるとリザルトに「スコア ○」と、**ハイスコア更新**（または今のハイスコア）を出します。
-- ハイスコアは**難易度ごとに**端末に保存され（PlayerPrefs）、次にプレイする時に表示されます。
+- 引き終わるとリザルトに「スコア ○」、**ハイスコア更新**（または今のハイスコア）、**最大連鎖**と**消したブロックの数**を出します（バトルのリザルトにも最大連鎖と消した数を出します）。
+- ハイスコアは**難易度ごとに**端末に保存され（PlayerPrefs）、次にプレイする時と、**難易度選択の画面**（スコアアタックを選んだ時）に表示されます。
+- 残りが `GameConfig.fewTurnsWarning`（初期値 3）本以下になると「残りわずか」の SE を鳴らします。
+
+## 一時停止
+
+- プレイ中（スコアアタック・バトル・チュートリアル）に、画面右上の「ポーズ」か **P** キーで止まります。消える・落ちる・攻撃の演出の途中でも、その場で時間ごと止まります（`Time.timeScale = 0`）。
+- 止まっている間は盤面を隠し（透明にするだけで、プレイの状態はそのまま）、「再開」「リトライ」「設定」「タイトルへ」を出します。もう一度 P でも再開します。
+- 「設定」は一時停止したまま開き、「戻る」で一時停止に戻ります。「リトライ」は同じモード・難易度で「チュートリアルをプレイする？」から始め直します。
+- 背景・パネル・ボタンの画像は `Skin.asset` の `pauseBackground` / `pausePanel` / `pause○○Button`（空なら描かない／Unity 標準のボタン）。
+
+## 演出の動き（素材なしでも動く範囲）
+
+| 場面 | 動きとタイミング |
+| --- | --- |
+| 消える | 消えるマスが縮んで消え、`clearEffect` の画像（空なら描かない）が広がる（`clearTime`） |
+| 落下・補充 | 落ちるブロックは元の高さから、補充は盤面の上から落ちてくる（`fallTime`）。連鎖ごとにくり返し、間に `chainPause` |
+| 連鎖数・獲得 | 盤面の中央に「○連鎖！」→ 最後に「○個 × 倍率」。スコアアタックは左に「+○」、バトルはダメージ「-○」 |
+| 自機の攻撃 | 自機が攻撃の画像に、弾が敵へ飛び、ヒット・敵が揺れて HP が減る（`playerAttackTime`） |
+| 被ダメージ | 敵が前に出て、自機が揺れて HP が減る（`enemyAttackTime`） |
+| 敵撃破 | 敵が撃破の画像になって消え、次の敵が出る（`enemyChangeTime`） |
+
+- 演出の間は線を受け付けません（押しても何も起きない）。演出が終わった時の盤面・スコア・HP は、ロジックの結果と同じです（テストで確認）。
 
 ## チュートリアル
 
@@ -80,10 +113,58 @@
 | BGM | スライダー（0〜100） | 80（`GameConfig.defaultBgmVolume`） |
 | SE | スライダー（0〜100） | 80（`GameConfig.defaultSeVolume`） |
 | ゲーム内カーソルの適用 | ON / OFF | **ON** |
+| フルスクリーン | ON（画面の解像度のままのボーダーレス全画面）／ OFF（16:9 のウィンドウ。画面に収まる 1920x1080 / 1600x900 / 1280x720 / 960x540） | **ON**（展示用ランチャーからの起動を想定） |
 
 - 変えるとすぐ端末に保存され（PlayerPrefs、キーは `LineBattle.Settings.*`）、次に起動しても残ります。
-- 音量は BGM 用・SE 用の AudioSource に掛かります。音源は **`Assets/Settings/Sound.asset`** のスロット（タイトル／バトル／スコアアタック／リザルトの BGM、ボタン・線で消えた・連鎖の SE）に入れると鳴ります。初期状態は空なので何も鳴りません。
-- ゲーム内カーソルは、ON かつ `Skin.asset` の `cursor` に画像が入っている時だけ、その画像をマウスカーソルにします（空なら OS のカーソルのまま）。見た目・挙動の作り込みはこれからで、今は「設定の値を保存して読める」「画像があれば差し替える」所までです。コードからは `GameRoot.Settings.UseGameCursor` で今の値を読めます。
+- 音量は BGM 用・SE 用の AudioSource に掛かります。音源は **`Assets/Settings/Sound.asset`** のスロットに入れると鳴ります（下の「音の鳴らし所」）。初期状態は空なので何も鳴りません。
+- フルスクリーンの切り替えはすぐ反映され、次に起動した時もその表示で始まります（エディタでは Game ビューを変えません）。ウィンドウは大きさを変えられ、どの大きさ・比率でも 1920x1080 の枠が中央に収まります（足りない側は帯）。
+
+## ゲーム内カーソル（ソフトウェアカーソル）
+
+設定が ON で `Skin.asset` の **`cursorNormal`** に画像が入っている時、OS のカーソルを隠して、その画像を**画面の最前面**（すべての UI より前）に**マウスの位置**で描きます。全画面（タイトル・プレイ中・一時停止など）で有効です。
+
+| スロット | 内容 |
+| --- | --- |
+| `cursorNormal` | ふだんの画像（Texture Type は `Sprite (2D and UI)`。32x32〜64x64 など） |
+| `cursorPressed` | マウスのボタンを押している間の画像（空なら `cursorNormal` のまま） |
+| `cursorHotspot` | クリック位置。画像の**左上からのピクセル**（例：矢印の先が左上なら 0,0、32x32 の十字の中心なら 16,16） |
+| `cursorSize` | 1920x1080 の画面での表示の大きさ。0,0 なら画像そのままの大きさ |
+| `cursorScalesWithScreen` | ON（初期値）：画面の解像度に合わせて拡大縮小（ゲームの画面と同じ倍率）。OFF：常に同じピクセル数 |
+
+- 設定を OFF にする、または `cursorNormal` が空なら OS のカーソルのままです。設定の切り替えはすぐ反映されます。
+- カーソルの画像はクリックを奪いません（ボタンや盤面はカーソルの下にあっても押せます）。
+- コードからは `GameRoot.GameCursor`（`IsApplied` = 使っている、`ShowingPressed` = 押下中の画像）で状態を読めます。
+
+## 音の鳴らし所 — `Assets/Settings/Sound.asset`
+
+すべて空でも動きます（空のスロットは鳴らさない）。AudioClip をドラッグするだけで、その瞬間に鳴ります。
+
+| BGM（ループ） | 流れる場面 |
+| --- | --- |
+| `titleBgm` | タイトル・難易度選択・チュートリアルの確認・設定（`creditsBgm` が空ならクレジットも） |
+| `scoreAttackBgm` / `battleBgm` | 各モードのプレイ中（`tutorialBgm` が空なら、そのモードのチュートリアルも） |
+| `tutorialBgm` | チュートリアル |
+| `creditsBgm` | クレジット |
+| `resultBgm` | リザルト（下の 3 つが空の時の代わり） |
+| `scoreResultBgm` / `resultClearBgm` / `resultGameOverBgm` | スコアアタックのリザルト／バトルのクリア／ゲームオーバー |
+
+一時停止中も BGM は流したままです。
+
+| SE | 鳴る瞬間 |
+| --- | --- |
+| `buttonSe` | ボタンを押した時 |
+| `lineStartSe` | 盤面を押して線を引き始めた時 |
+| `lineClearSe` / `chainSe` | 線でブロックが消えた時／連鎖で消えた時（1 連鎖ごと） |
+| `pauseSe` / `resumeSe` | 一時停止した時／再開した時 |
+| `playerAttackSe` / `enemyHitSe` | 自機が攻撃した時（弾が出る）／攻撃が敵に当たった時 |
+| `enemyAttackSe` / `playerDamagedSe` | 敵が攻撃した時／自機がダメージを受けた時 |
+| `hpLowSe` | 自機の HP が `GameConfig.lowHpRatio`（初期値 3 割）以下に下がった時（下がった瞬間に 1 回） |
+| `enemyDefeatedSe` | 敵を倒した時 |
+| `clearSe` / `gameOverSe` | バトルのクリア／ゲームオーバーが決まった時（リザルトへ移る直前） |
+| `scoreGainSe` | スコアアタックでスコアが入った時 |
+| `turnsLowSe` | スコアアタックで残りが `GameConfig.fewTurnsWarning`（初期値 3）本以下になった時（その線ごと） |
+| `scoreFinishSe` | スコアアタックで最後の線を引き終えた時 |
+| `newRecordSe` | リザルトでハイスコアを更新した時 |
 
 ## バトルの流れ
 
@@ -122,6 +203,8 @@ Inspector で編集するとそのまま反映されます（コードの変更�
 | `clearTime` ほか | 0.25 秒など | 演出の時間 |
 | `randomSeed` | 0 | 0 なら毎回ちがう盤面。0 以外にすると毎回同じ盤面 |
 | `scoreAttackTurns` | 20 | スコアアタックで引ける線の本数 |
+| `fewTurnsWarning` | 3 | スコアアタックで「残りわずか」の SE を鳴らす本数（0 で鳴らさない） |
+| `lowHpRatio` | 0.3 | 自機の HP がこの割合以下に下がったら SE を鳴らす（0 で鳴らさない） |
 | `defaultBgmVolume` / `defaultSeVolume` | 0.8 / 0.8 | 設定画面の音量の初期値（まだ一度も変えていない時） |
 
 ## 素材の差し替え手順 — `Assets/Settings/Skin.asset`
@@ -145,6 +228,7 @@ Inspector で編集するとそのまま反映されます（コードの変更�
 | リザルト文字 | Unity 標準の Text で「CLEAR」「GAME OVER」、スコアアタックは「スコア ○」「ハイスコア更新」／「ハイスコア ○」 |
 | 設定のスライダー・トグル、クレジットのスクロールバー | Unity 標準 UI（GameObject → UI → Slider / Toggle / Scroll View）の見た目。Scroll View 標準の薄い白の下地は描かない |
 | マウスカーソル | OS のカーソルのまま |
+| 一時停止の背景・パネル、リザルトのパネル、難易度選択のハイスコアの札 | 何も描かない（文字とボタンだけ） |
 | ブロック | 6 色の単色の四角（色の区別がルールなので） |
 | 自機・敵 | 白い四角（位置がわかるだけ。状態による変化なし） |
 | HP バー | 枠は描かず、中身を灰色の単色で伸び縮み＋数値 |
@@ -178,7 +262,12 @@ Inspector で編集するとそのまま反映されます（コードの変更�
 | `titleLogo` | 1200x400 | タイトルのロゴ |
 | `resultClear` / `resultGameOver` | 1000x300 | 入れると「CLEAR」「GAME OVER」の文字の代わりに表示 |
 | `resultNewRecord` | 1000x150 | 入れると「ハイスコア更新」の文字の代わりに表示 |
-| `cursor` / `cursorHotspot` | 32x32 など | ゲーム内カーソル（Texture Type を **Cursor** にした画像）とクリック位置。設定が ON の時だけ使う |
+| `cursorNormal` / `cursorPressed` / `cursorHotspot` / `cursorSize` / `cursorScalesWithScreen` | 32x32〜64x64 など | ゲーム内カーソル（上の「ゲーム内カーソル」）。設定が ON の時だけ使う |
+| `pauseButton` | 220x90 | プレイ中の右上の「ポーズ」 |
+| `pauseBackground` / `pausePanel` | 1920x1080 / 700x700 | 一時停止中の背景／ボタンの後ろ |
+| `pauseResumeButton` / `pauseRetryButton` / `pauseSettingsButton` / `pauseTitleButton` | 400x120 | 一時停止の「再開」「リトライ」「設定」「タイトルへ」 |
+| `resultPanel` | 1200x560 | リザルトの文字（スコア・最大連鎖など）の後ろ |
+| `highScorePlate` | 360x80 | 難易度選択のハイスコア表示の後ろ（1 行ごと） |
 | `font` | — | 空なら OS の標準フォント（ヒラギノ／游ゴシック等） |
 
 音源は `Assets/Settings/Sound.asset` に同じ手順で AudioClip をドラッグします。
@@ -194,7 +283,8 @@ Assets/
   Scripts/Game/     画面と演出（MonoBehaviour / uGUI）。PuzzleScreen（盤面の表示と入力）を BattleScreen と
                     ScoreAttackScreen が使う。設定・ハイスコアの保存（SaveData）、音（SoundPlayer）、カーソル（GameCursor）、
                     GameConfig・SkinConfig・SoundConfig・CreditsConfig・TutorialConfig の定義
-  Scripts/Editor/   設定アセット・シーンを作るエディタ用スクリプト
+  Scripts/Common/   サークル共通の GameQuitHandler（Esc で終了。配布されたままの中身）
+  Scripts/Editor/   設定アセット・シーンを作るエディタ用スクリプト、ビルド（BuildScript）
   Settings/         GameConfig.asset（数値）、Skin.asset（画像）、Sound.asset（音）、Credits.asset（クレジットの文章）、
                     Tutorial.asset（チュートリアルの案内文）
   Scenes/Main.unity 起動シーン（カメラと GameRoot だけ。画面はコードで組み立てる）
@@ -216,5 +306,21 @@ UNITY=/Applications/Unity/Hub/Editor/6000.5.6f1/Unity.app/Contents/MacOS/Unity
 LBP_SCREENSHOT_DIR="$PWD/Docs/screenshots" "$UNITY" -batchmode -projectPath . -runTests -testPlatform PlayMode -testResults TestResults/playmode.xml
 ```
 
+解像度違いのキャプチャ（1280x720・1920x1080・2560x1440・1600x1200・2560x1080）は `Docs/screenshots/resolutions/` に保存されます（16:9 の枠が画面に収まり、はみ出さないこともテストで確かめています）。
+
 PlayMode テストは PlayerPrefs の代わりにメモリ上の保存先を使うので、遊んで保存したハイスコアや設定は消えません（EditMode の PlayerPrefs のテストは専用のキーを使い、最後に消します）。
 エディタでこのプロジェクトを開いたままコマンドラインで実行するとロックで失敗するので、その時はエディタの Test Runner を使うか、フォルダをコピーして実行してください。
+
+## ビルド（Windows / Mac）
+
+メニュー **LineBattle → ビルド → Windows (x64) / Mac / Windows と Mac**。成果物はプロジェクト直下の **`Build/`**（git には入れません）。
+
+```sh
+"$UNITY" -batchmode -quit -projectPath . -buildTarget Win64 -executeMethod LineBattle.EditorTools.BuildScript.BuildWindows   # Build/Windows/LineBattlePuzzle.exe
+"$UNITY" -batchmode -quit -projectPath . -buildTarget OSXUniversal -executeMethod LineBattle.EditorTools.BuildScript.BuildMac   # Build/Mac/LineBattlePuzzle.app
+```
+
+- シーンは `Assets/Scenes/Main.unity` だけ。製品名 `LineBattlePuzzle`（仮）、会社名などは今のままです。
+- 起動はフルスクリーン（設定で切り替え）。Esc で終了します。
+- 起動確認用に、引数 `-lbp-smoke` を付けて起動すると、タイトル → スコアアタックで 1 本引く → 一時停止 → 再開 → タイトル と自動で進めて終了します（ふだんの起動には影響しません）。
+  例：`Build/Mac/LineBattlePuzzle.app/Contents/MacOS/LineBattlePuzzle -batchmode -nographics -lbp-smoke -logFile smoke.log`
