@@ -16,7 +16,7 @@ namespace LineBattle.Tests
     public class BlockSkinTests : PlayModeTestBase
     {
         private static readonly string[] ExpectedSpriteNames =
-            { "Red_Block", "Blue_Block", "Yellow_Block", "Green_Block", "Paple_Block", "Water_Block" };
+            { "RedBlock", "Blue_Block", "Yellow_Block", "Green_Block", "Paple_Block", "Water_Block" };
 
         [Test]
         public void Skin_blocks_are_the_drawn_images_in_color_order()

@@ -404,7 +404,7 @@ Inspector で編集するとそのまま反映されます（コードの変更�
 
 | スロット | 目安サイズ | 備考 |
 | --- | --- | --- |
-| `blocks[0..5]` | 128x128（今の絵は 256x256） | 赤・青・黄・緑・紫・水色の順。入っているのは `Assets/Art/Blocks/` の `Red_Block` / `Blue_Block` / `Yellow_Block` / `Green_Block` / `Paple_Block`（紫）/ `Water_Block`（水色） |
+| `blocks[0..5]` | 128x128（今の絵は 256x256） | 赤・青・黄・緑・紫・水色の順。入っているのは `Assets/Art/Blocks/` の `RedBlock` / `Blue_Block` / `Yellow_Block` / `Green_Block` / `Paple_Block`（紫）/ `Water_Block`（水色） |
 | `characters[]`（`displayName` / `idle` / `attack` / `damaged` / `clear` / `gameOver` / `ball`） | 112x96 | 自機のキャラの一覧（上の「キャラ選択」）。以前の `player` の 3 スロットはここに移した |
 | `enemies[0..5].idle / attack / damaged / defeated`、`enemyPixelScale` | 80x80 / 120x120 | ちょうちん・しずく・ひとだま・かべくん・おに・うらおにの順（上の「敵 6 体」） |
 | `battleBackground` | 480x1080 | 左のバトルゾーン |
