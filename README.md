@@ -7,7 +7,7 @@
 
 **タイトル（スコアアタック／バトル／クレジット／設定）→ 難易度選択 →「チュートリアルをプレイする？」→（チュートリアル →）各モード → リザルト** まで通しで遊べます。
 プレイ中は **一時停止**（画面右上の「ポーズ」か **P** キー）、**Esc** でゲームを終了します（サークル共通の `GameQuitHandler`）。
-見た目の素材は入っていません。`Assets/Settings/Skin.asset` のスロットに画像を入れると、その画像で表示されます。
+見た目の素材はブロック 6 色とカーソルだけ入っています。`Assets/Settings/Skin.asset` のスロットに画像を入れると、その画像で表示されます。
 スロットが空の間は、遊ぶのに必要な最小限だけを表示します（下の「スロットが空のときの表示」）。
 
 ![スコアアタック（線を引いている最中）](Docs/screenshots/score_attack_drawing_line.png)
@@ -243,12 +243,32 @@ Inspector で編集するとそのまま反映されます（コードの変更�
 
 ## 素材の差し替え手順 — `Assets/Settings/Skin.asset`
 
-見た目の画像（Sprite）の参照は **すべて `Skin.asset` 1 か所** に集まっています。初期状態ではすべて空です。
+見た目の画像（Sprite）の参照は **すべて `Skin.asset` 1 か所** に集まっています。今入っているのはブロック 6 色（`Assets/Art/Blocks/`）とカーソル（`Assets/Art/Cursor/`）だけで、ほかは空です。
 
-1. 作った PNG を `Assets/` の下（例：`Assets/Art/`）に置く。
-2. その PNG を選び、Inspector で **Texture Type を `Sprite (2D and UI)`**、Sprite Mode を **Single** にして Apply。
+1. 作った PNG を **`Assets/Art/` の下**（サブフォルダでもよい。例：`Assets/Art/Blocks/`）に置く。
+2. 読み込みの設定は**自動でドット絵向けになります**（下の「Art/ の画像の自動設定」）。`Assets/Art/` の外に置いた時だけ、Inspector で Texture Type を `Sprite (2D and UI)`、Sprite Mode を Single にして Apply。
 3. `Assets/Settings/Skin.asset` を選び、入れたいスロットに PNG をドラッグする。
 4. Play すると、その画像で表示される。
+
+### Art/ の画像の自動設定（ドット絵向け）
+
+![ブロック 6 色（左から 赤・青・黄・緑・紫・水色・赤）](Docs/screenshots/score_attack_block_skin.png)
+
+`Assets/Art/` の下に**新しく置いた PNG**（.meta がまだ無い物）には、読み込む時に次の設定が自動でかかります（`Assets/Scripts/Editor/PixelArtImporter.cs`）。
+
+| 項目 | 値 |
+| --- | --- |
+| Texture Type / Sprite Mode | Sprite (2D and UI) / Single |
+| Filter Mode | Point (no filter)（拡大してもドットがにじまない） |
+| Compression | None（色が変わらない） |
+| Generate Mip Maps | OFF |
+| Alpha Is Transparency | ON（透明部分はそのまま透明） |
+| Mesh Type | Full Rect |
+
+- 一度読み込んだ後に Inspector で変えた設定は、そのまま残ります（自動で上書きしません）。
+- 自動設定を入れる前から置いてあった画像や、設定を戻したい画像は、メニュー **LineBattle → Art の画像にドット絵の設定をかける** で、`Assets/Art/` の下の PNG のうち上の設定になっていない物にまとめてかけ直せます（Console に変えたファイルが出ます）。
+- 画像そのもの（ピクセル・大きさ）は変えません。ブロックは 256x256 の絵を 128x128 のマスに縮めて表示しています（32x32 のドット絵を 8 倍で書き出した物なので、1920x1080 の画面では 1 ドット = 4 px でそろって表示されます。1280x720 など倍率が割り切れない画面では、にじみはしませんが 1 ドットの幅が 1 px ほど不ぞろいになることがあります）。
+- .meta を git から取り込んだ時など、エディタに「ファイルが外で変わった」旨の確認（Reload）が出たら **Reload** を選んでください。
 
 ### スロットが空のときの表示
 
@@ -263,7 +283,7 @@ Inspector で編集するとそのまま反映されます（コードの変更�
 | 設定のスライダー・トグル、クレジットのスクロールバー | Unity 標準 UI（GameObject → UI → Slider / Toggle / Scroll View）の見た目。Scroll View 標準の薄い白の下地は描かない |
 | マウスカーソル | 同梱の刀・矢印（`cursorStyles`）。`cursorStyles` の画像を外すと OS のカーソル |
 | 一時停止の背景・パネル、リザルトのパネル、難易度選択のハイスコアの札 | 何も描かない（文字とボタンだけ） |
-| ブロック | 6 色の単色の四角（色の区別がルールなので） |
+| ブロック | 6 色の単色の四角（色の区別がルールなので）。今は 6 色とも絵が入っています |
 | 自機・敵 | 白い四角（位置がわかるだけ。状態による変化なし） |
 | HP バー | 枠は描かず、中身を灰色の単色で伸び縮み＋数値 |
 | 「あと○」の札 | 札は描かず、数字の文字だけ |
@@ -275,7 +295,7 @@ Inspector で編集するとそのまま反映されます（コードの変更�
 
 | スロット | 目安サイズ | 備考 |
 | --- | --- | --- |
-| `blocks[0..5]` | 128x128 | 赤・青・黄・緑・紫・水色の順 |
+| `blocks[0..5]` | 128x128（今の絵は 256x256） | 赤・青・黄・緑・紫・水色の順。入っているのは `Assets/Art/Blocks/` の `Red_Block` / `Blue_Block` / `Yellow_Block` / `Green_Block` / `Paple_Block`（紫）/ `Water_Block`（水色） |
 | `player.idle / attack / damaged` | 512x512 | 待機／攻撃／被ダメージ（attack・damaged が空なら idle を使う） |
 | `enemies[0..2].idle / attack / damaged / defeated` | 512x512（ボス 768x768） | 雑魚A・雑魚B・ボスの順 |
 | `battleBackground` | 480x1080 | 左のバトルゾーン |
@@ -319,9 +339,10 @@ Assets/
                     ScoreAttackScreen が使う。設定・ハイスコアの保存（SaveData）、音（SoundPlayer）、カーソル（GameCursor）、
                     GameConfig・SkinConfig・SoundConfig・CreditsConfig・TutorialConfig の定義
   Scripts/Common/   サークル共通の GameQuitHandler（Esc で終了。配布されたままの中身）
-  Scripts/Editor/   設定アセット・シーンを作るエディタ用スクリプト、ビルド（BuildScript）
+  Scripts/Editor/   設定アセット・シーンを作るエディタ用スクリプト、ビルド（BuildScript）、Art/ の画像のドット絵向け読み込み設定（PixelArtImporter）
   Settings/         GameConfig.asset（数値）、Skin.asset（画像）、Sound.asset（音）、Credits.asset（クレジットの文章）、
                     Tutorial.asset（チュートリアルの案内文）
+  Art/Blocks/       ブロック 6 色の画像（Skin.asset の blocks）
   Art/Cursor/       ゲーム内カーソルの画像（刀・矢印の塗り／縁取り）
   Scenes/Main.unity 起動シーン（カメラと GameRoot だけ。画面はコードで組み立てる）
   Tests/EditMode/   ルールのテスト

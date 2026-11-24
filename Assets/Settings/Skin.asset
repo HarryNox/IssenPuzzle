@@ -13,12 +13,12 @@ MonoBehaviour:
   m_Name: Skin
   m_EditorClassIdentifier: LineBattle.Game::LineBattle.Game.SkinConfig
   blocks:
-  - {fileID: 0}
-  - {fileID: 0}
-  - {fileID: 0}
-  - {fileID: 0}
-  - {fileID: 0}
-  - {fileID: 0}
+  - {fileID: 21300000, guid: 4b11f5637921f49759217b86f537c8a1, type: 3}
+  - {fileID: 21300000, guid: cc18228aca22a46d5aa2b291e2ed181f, type: 3}
+  - {fileID: 21300000, guid: cb072d9cc7fe848e0b206757762f7635, type: 3}
+  - {fileID: 21300000, guid: 5a86e223ea2274dd9b05f66a76e76d9a, type: 3}
+  - {fileID: 21300000, guid: f63aa72bcf0e24a37bf0b4d4e1f28351, type: 3}
+  - {fileID: 21300000, guid: 11b0f1ef221c14c18ad155d4ccda3863, type: 3}
   player:
     idle: {fileID: 0}
     attack: {fileID: 0}

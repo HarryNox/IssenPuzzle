@@ -4,6 +4,7 @@
     "references": [
         "LineBattle.Core",
         "LineBattle.Game",
+        "LineBattle.Editor",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"
     ],
