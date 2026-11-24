@@ -67,6 +67,16 @@ namespace LineBattle.Game
         [Range(0f, 1f)] public float defaultBgmVolume = 0.8f;
         [Range(0f, 1f)] public float defaultSeVolume = 0.8f;
 
+        [Header("設定画面の「カーソルの色」の候補（先頭が既定。ゲーム内カーソルの塗りの画像にこの色を掛ける。縁取りには掛けない）")]
+        [Tooltip("並べた順に設定画面へ色見本を出す。初期値は 白・赤・水色・黄")]
+        public Color[] cursorColors =
+        {
+            new Color32(245, 245, 245, 255), // 白
+            new Color32(233, 72, 63, 255), // 赤
+            new Color32(79, 208, 232, 255), // 水色
+            new Color32(247, 220, 110, 255), // 黄
+        };
+
         [Header("線")]
         [Tooltip("線の太さ（マス単位）。仕様は 1/3")]
         [Range(0.05f, 1f)] public float lineThickness = 1f / 3f;
@@ -92,6 +102,13 @@ namespace LineBattle.Game
 
         [Header("乱数（0 なら毎回ちがう盤面）")]
         public int randomSeed;
+
+        /// <summary>カーソルの色の候補の index 番目（範囲外・候補が空なら先頭、それも無ければ白）。</summary>
+        public Color CursorColor(int index)
+        {
+            if (cursorColors == null || cursorColors.Length == 0) return Color.white;
+            return cursorColors[index >= 0 && index < cursorColors.Length ? index : 0];
+        }
 
         public int ColorCount(Difficulty d)
         {

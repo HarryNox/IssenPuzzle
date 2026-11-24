@@ -233,6 +233,44 @@ namespace LineBattle.Game
         }
 
         /// <summary>
+        /// 色見本（Unity 標準 UI のトグルから文字を外したもの）。枠（Background）に color を掛けて色見本にし、
+        /// 選んでいる時は標準のチェックを重ねる。group に入れると 1 つだけ選べる。
+        /// 画像は Skin の cursorColorSwatch / cursorColorCheckmark（空なら Unity 標準の Background / Checkmark）。
+        /// </summary>
+        public Toggle CreateColorSwatch(string name, Transform parent, Color color, float x, float y, float size, ToggleGroup group)
+        {
+            var go = DefaultControls.CreateToggle(StandardResources);
+            go.name = name;
+            var rt = (RectTransform)go.transform;
+            rt.SetParent(parent, false);
+            SetLayerRecursive(go, parent.gameObject.layer);
+            Place(rt, x, y, size, size);
+            var label = rt.Find("Label");
+            if (label != null) UnityEngine.Object.DestroyImmediate(label.gameObject);
+            var bg = (RectTransform)rt.Find("Background");
+            UIFactory.Stretch(bg);
+            var check = (RectTransform)bg.Find("Checkmark");
+            UIFactory.Stretch(check);
+            if (_skin != null)
+            {
+                OverrideSprite(bg, _skin.cursorColorSwatch);
+                OverrideSprite(check, _skin.cursorColorCheckmark);
+            }
+            bg.GetComponent<Image>().color = color;
+            var toggle = go.GetComponent<Toggle>();
+            toggle.isOn = false;
+            toggle.group = group;
+            return toggle;
+        }
+
+        /// <summary>色見本の色を変える（GameConfig の候補を書き換えた時など）。</summary>
+        public static void SetSwatchColor(Toggle swatch, Color color)
+        {
+            var bg = swatch.transform.Find("Background");
+            if (bg != null) bg.GetComponent<Image>().color = color;
+        }
+
+        /// <summary>
         /// 縦にスクロールする複数行の文字（Unity 標準 UI の Scroll View ＋ 標準の Text）。
         /// 文字の後ろのパネルは panel が空なら描かない。横スクロールは無し。
         /// </summary>

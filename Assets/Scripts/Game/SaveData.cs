@@ -51,8 +51,8 @@ namespace LineBattle.Game
     }
 
     /// <summary>
-    /// 設定画面の値（BGM 音量・SE 音量・ゲーム内カーソルの適用・フルスクリーン）。変えるとすぐ保存し、Changed で知らせる。
-    /// まだ保存されていない値は既定値（音量は GameConfig の初期値、カーソルは ON）。
+    /// 設定画面の値（BGM 音量・SE 音量・ゲーム内カーソルの適用・カーソルの種類と色・フルスクリーン）。変えるとすぐ保存し、Changed で知らせる。
+    /// まだ保存されていない値は既定値（音量は GameConfig の初期値、カーソルは ON、カーソルの種類・色は候補の先頭＝刀・白）。
     /// </summary>
     public sealed class GameSettings
     {
@@ -60,6 +60,12 @@ namespace LineBattle.Game
         public const string SeKey = "Settings.SeVolume";
         public const string CursorKey = "Settings.UseGameCursor";
         public const string FullscreenKey = "Settings.Fullscreen";
+        public const string CursorStyleKey = "Settings.CursorStyle";
+        public const string CursorColorKey = "Settings.CursorColor";
+        /// <summary>カーソルの種類の既定（SkinConfig.cursorStyles の先頭＝刀）。</summary>
+        public const int DefaultCursorStyleIndex = 0;
+        /// <summary>カーソルの色の既定（GameConfig.cursorColors の先頭＝白）。</summary>
+        public const int DefaultCursorColorIndex = 0;
         public const bool DefaultUseGameCursor = true;
         /// <summary>展示用ランチャーから起動する前提なので、既定はフルスクリーン。</summary>
         public const bool DefaultFullscreen = true;
@@ -71,6 +77,16 @@ namespace LineBattle.Game
 
         /// <summary>ゲーム内カーソルを使うか（既定 ON）。見た目・挙動は GameCursor が Skin の画像で行う。</summary>
         public bool UseGameCursor { get; private set; }
+
+        /// <summary>
+        /// カーソルの種類（SkinConfig.cursorStyles の何番目か。既定 0）。一覧の数より大きい値は SkinConfig.CursorStyle が先頭として扱う。
+        /// </summary>
+        public int CursorStyleIndex { get; private set; }
+
+        /// <summary>
+        /// カーソルの色（GameConfig.cursorColors の何番目か。既定 0）。候補の数より大きい値は GameConfig.CursorColor が先頭として扱う。
+        /// </summary>
+        public int CursorColorIndex { get; private set; }
 
         /// <summary>フルスクリーンで表示するか（既定 ON。OFF はウィンドウ）。</summary>
         public bool Fullscreen { get; private set; }
@@ -84,6 +100,8 @@ namespace LineBattle.Game
             SeVolume = Mathf.Clamp01(store.GetFloat(SeKey, defaultSe));
             UseGameCursor = store.GetInt(CursorKey, DefaultUseGameCursor ? 1 : 0) != 0;
             Fullscreen = store.GetInt(FullscreenKey, DefaultFullscreen ? 1 : 0) != 0;
+            CursorStyleIndex = Mathf.Max(0, store.GetInt(CursorStyleKey, DefaultCursorStyleIndex));
+            CursorColorIndex = Mathf.Max(0, store.GetInt(CursorColorKey, DefaultCursorColorIndex));
         }
 
         public void SetBgmVolume(float v)
@@ -104,6 +122,20 @@ namespace LineBattle.Game
         {
             UseGameCursor = on;
             _store.SetInt(CursorKey, on ? 1 : 0);
+            Commit();
+        }
+
+        public void SetCursorStyleIndex(int index)
+        {
+            CursorStyleIndex = Mathf.Max(0, index);
+            _store.SetInt(CursorStyleKey, CursorStyleIndex);
+            Commit();
+        }
+
+        public void SetCursorColorIndex(int index)
+        {
+            CursorColorIndex = Mathf.Max(0, index);
+            _store.SetInt(CursorColorKey, CursorColorIndex);
             Commit();
         }
 

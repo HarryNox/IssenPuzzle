@@ -138,6 +138,74 @@ namespace LineBattle.Tests
         }
 
         [Test]
+        public void Cursor_color_defaults_to_first_and_is_saved()
+        {
+            var mem = new MemoryStore();
+            var s = new GameSettings(mem);
+            Assert.That(s.CursorColorIndex, Is.EqualTo(GameSettings.DefaultCursorColorIndex).And.EqualTo(0), "既定は候補の先頭（白）");
+            int changed = 0;
+            s.Changed += () => changed++;
+            s.SetCursorColorIndex(3);
+            Assert.That(changed, Is.EqualTo(1), "変えたら知らせる（カーソルにすぐ反映するため）");
+            Assert.That(mem.SaveCount, Is.EqualTo(1));
+            Assert.That(mem.GetInt(GameSettings.CursorColorKey, -1), Is.EqualTo(3));
+            Assert.That(new GameSettings(mem).CursorColorIndex, Is.EqualTo(3), "読み直しても残る");
+            s.SetCursorColorIndex(-5);
+            Assert.That(s.CursorColorIndex, Is.EqualTo(0), "負の値は 0");
+        }
+
+        [Test]
+        public void Cursor_color_candidates_are_white_red_cyan_yellow()
+        {
+            var cfg = ScriptableObject.CreateInstance<GameConfig>();
+            try
+            {
+                var expected = new[]
+                {
+                    new Color32(245, 245, 245, 255), new Color32(233, 72, 63, 255),
+                    new Color32(79, 208, 232, 255), new Color32(247, 220, 110, 255),
+                };
+                Assert.That(cfg.cursorColors.Length, Is.EqualTo(expected.Length));
+                for (int i = 0; i < expected.Length; i++)
+                    Assert.That((Color32)cfg.CursorColor(i), Is.EqualTo(expected[i]), $"{i} 番目");
+                Assert.That(cfg.CursorColor(99), Is.EqualTo(cfg.cursorColors[0]), "範囲外は先頭（白）");
+                cfg.cursorColors = new Color[0];
+                Assert.That(cfg.CursorColor(0), Is.EqualTo(Color.white), "候補が空なら白");
+            }
+            finally
+            {
+                Object.DestroyImmediate(cfg);
+            }
+        }
+
+        [Test]
+        public void Cursor_style_defaults_to_first_and_is_saved()
+        {
+            var mem = new MemoryStore();
+            var s = new GameSettings(mem);
+            Assert.That(s.CursorStyleIndex, Is.EqualTo(GameSettings.DefaultCursorStyleIndex).And.EqualTo(0), "既定は先頭（刀）");
+            s.SetCursorStyleIndex(1);
+            Assert.That(new GameSettings(mem).CursorStyleIndex, Is.EqualTo(1), "読み直しても残る");
+
+            var skin = ScriptableObject.CreateInstance<SkinConfig>();
+            try
+            {
+                Assert.That(skin.cursorStyles.Length, Is.EqualTo(2));
+                Assert.That(skin.CursorStyle(0).displayName, Is.EqualTo("刀"));
+                Assert.That(skin.CursorStyle(1).displayName, Is.EqualTo("矢印"));
+                Assert.That(skin.CursorStyle(0).size, Is.EqualTo(new Vector2(40, 40)), "刀は 20x20 の 2 倍");
+                Assert.That(skin.CursorStyle(1).size, Is.EqualTo(new Vector2(32, 32)), "矢印は 16x16 の 2 倍");
+                Assert.That(skin.CursorStyle(5), Is.SameAs(skin.cursorStyles[0]), "範囲外は先頭");
+                skin.cursorStyles = new CursorStyle[0];
+                Assert.That(skin.CursorStyle(0), Is.Null);
+            }
+            finally
+            {
+                Object.DestroyImmediate(skin);
+            }
+        }
+
+        [Test]
         public void PlayerPrefs_store_round_trip()
         {
             // 本物の PlayerPrefs。テスト専用の頭文字を付け、最後に消す
@@ -149,7 +217,11 @@ namespace LineBattle.Tests
                 s.SetBgmVolume(0.3f);
                 s.SetSeVolume(0.7f);
                 s.SetUseGameCursor(false);
+                s.SetCursorColorIndex(2);
+                s.SetCursorStyleIndex(1);
                 var reloaded = new GameSettings(new PlayerPrefsStore(prefix));
+                Assert.That(reloaded.CursorColorIndex, Is.EqualTo(2));
+                Assert.That(reloaded.CursorStyleIndex, Is.EqualTo(1));
                 Assert.That(reloaded.BgmVolume, Is.EqualTo(0.3f).Within(1e-6));
                 Assert.That(reloaded.SeVolume, Is.EqualTo(0.7f).Within(1e-6));
                 Assert.That(reloaded.UseGameCursor, Is.False);
@@ -157,7 +229,7 @@ namespace LineBattle.Tests
             }
             finally
             {
-                foreach (var k in new[] { GameSettings.BgmKey, GameSettings.SeKey, GameSettings.CursorKey }) store.DeleteKey(k);
+                foreach (var k in new[] { GameSettings.BgmKey, GameSettings.SeKey, GameSettings.CursorKey, GameSettings.CursorColorKey, GameSettings.CursorStyleKey }) store.DeleteKey(k);
                 PlayerPrefs.Save();
             }
             Assert.That(PlayerPrefs.HasKey(prefix + GameSettings.BgmKey), Is.False, "後片付け");

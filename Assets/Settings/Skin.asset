@@ -114,11 +114,24 @@ MonoBehaviour:
   resultClear: {fileID: 0}
   resultGameOver: {fileID: 0}
   resultNewRecord: {fileID: 0}
-  cursorNormal: {fileID: 0}
-  cursorPressed: {fileID: 0}
-  cursorHotspot: {x: 0, y: 0}
-  cursorSize: {x: 0, y: 0}
+  cursorStyles:
+  - displayName: "\u5200"
+    fill: {fileID: 21300000, guid: 1a39dcfdccd0414fb4287ea492ad7459, type: 3}
+    outline: {fileID: 21300000, guid: 65930f4f30234f75b66e64e78d3ce1f9, type: 3}
+    fillPressed: {fileID: 0}
+    outlinePressed: {fileID: 0}
+    hotspot: {x: 0, y: 0}
+    size: {x: 40, y: 40}
+  - displayName: "\u77E2\u5370"
+    fill: {fileID: 21300000, guid: 6561ee24f64b4460a43ba2137393a84b, type: 3}
+    outline: {fileID: 21300000, guid: c477ab7f40ca4266af5cdfeb3d4709b0, type: 3}
+    fillPressed: {fileID: 0}
+    outlinePressed: {fileID: 0}
+    hotspot: {x: 0, y: 0}
+    size: {x: 32, y: 32}
   cursorScalesWithScreen: 1
+  cursorColorSwatch: {fileID: 0}
+  cursorColorCheckmark: {fileID: 0}
   pauseButton:
     normal: {fileID: 0}
     pressed: {fileID: 0}

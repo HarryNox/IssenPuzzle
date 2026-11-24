@@ -41,15 +41,17 @@ namespace LineBattle.Tests
         {
             var gc = _root.GameCursor;
             Assert.That(gc.Enabled, Is.True, "設定の既定は ON");
-            Assert.That(gc.IsApplied, Is.False, "Skin のカーソルが空なら OS のカーソルのまま");
+            var blank = CloneSkin();
+            blank.cursorStyles = new[] { new CursorStyle() };
+            _root.Skin = blank;
+            Assert.That(gc.IsApplied, Is.False, "種類の画像が空なら OS のカーソルのまま");
             Assert.That(gc.Image.gameObject.activeSelf, Is.False);
 
             var normal = NewSprite(32, 32);
             var pressed = NewSprite(32, 32);
             var skin = CloneSkin();
-            skin.cursorNormal = normal;
-            skin.cursorPressed = pressed;
-            skin.cursorHotspot = new Vector2(8, 4);
+            var style = new CursorStyle { outline = normal, outlinePressed = pressed, hotspot = new Vector2(8, 4) };
+            skin.cursorStyles = new[] { style };
             var mouse = new Vector2(300, 200);
             bool down = false;
             gc.PointerPosition = () => mouse;
@@ -85,12 +87,12 @@ namespace LineBattle.Tests
             Assert.That(gc.Image.sprite, Is.SameAs(normal));
 
             // 表示の大きさを変えても、ホットスポットはマウスの位置のまま
-            skin.cursorSize = new Vector2(64, 64);
+            style.size = new Vector2(64, 64);
             yield return null;
             Assert.That(Vector2.Distance(gc.HotspotScreenPosition, mouse), Is.LessThan(0.5f));
 
             // 押下中の画像が空なら、押しても通常の画像
-            skin.cursorPressed = null;
+            style.outlinePressed = null;
             down = true;
             yield return null;
             Assert.That(gc.Image.sprite, Is.SameAs(normal));
@@ -118,7 +120,7 @@ namespace LineBattle.Tests
 
             // スロットが空になれば OS のカーソル
             var empty = CloneSkin();
-            empty.cursorNormal = null;
+            empty.cursorStyles = new[] { new CursorStyle() };
             _root.Skin = empty;
             Assert.That(gc.IsApplied, Is.False);
             Assert.That(Cursor.visible, Is.True);

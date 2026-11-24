@@ -20,6 +20,29 @@ namespace LineBattle.Game
         public Sprite defeated;
     }
 
+    /// <summary>
+    /// ゲーム内カーソルの 1 種類。下に塗り（fill：設定の「カーソルの色」を掛ける。白で描く）、上に縁取り（outline：色を掛けない）を
+    /// 同じ大きさで重ねて描く。fill が空なら outline の 1 枚だけを色なしで描く。fill と outline は同じ大きさ・同じクリック位置にそろえる。
+    /// </summary>
+    [Serializable]
+    public sealed class CursorStyle
+    {
+        [Tooltip("設定画面に出す名前")] public string displayName = "";
+        [Tooltip("塗り（白で描く。選んだ色を掛ける）。Sprite (2D and UI)・ドット絵なら Filter Mode = Point / Compression = None")]
+        public Sprite fill;
+        [Tooltip("縁取り（色を変えない。塗りの上に描く）。塗りが空ならこの 1 枚がカーソル全体")]
+        public Sprite outline;
+        [Tooltip("マウスのボタンを押している間の塗り（空なら fill のまま）")] public Sprite fillPressed;
+        [Tooltip("マウスのボタンを押している間の縁取り（空なら outline のまま）")] public Sprite outlinePressed;
+        [Tooltip("クリック位置（画像の左上からのピクセル。画像の大きさに対する位置で合わせるので、表示の大きさを変えてもずれない）")]
+        public Vector2 hotspot;
+        [Tooltip("表示の大きさ（1920x1080 の画面でのピクセル）。0 なら画像そのままの大きさ")]
+        public Vector2 size;
+
+        /// <summary>大きさ・クリック位置の基準の画像（縁取りがあれば縁取り、無ければ塗り）。両方空なら null。</summary>
+        public Sprite Reference => outline != null ? outline : fill;
+    }
+
     [Serializable]
     public sealed class ButtonSprites
     {
@@ -114,17 +137,18 @@ namespace LineBattle.Game
         [Tooltip("GAME OVER 1000x300")] public Sprite resultGameOver;
         [Tooltip("スコアアタックのリザルトの「ハイスコア更新」1000x150")] public Sprite resultNewRecord;
 
-        [Header("ゲーム内カーソル（設定の「ゲーム内カーソルの適用」が ON で cursorNormal が入っている時だけ使う。空なら OS のカーソルのまま）")]
-        [Tooltip("ふだんのカーソル画像（Sprite (2D and UI)。32x32〜64x64 など）。OS のカーソルを隠し、この画像を画面の最前面でマウスの位置に描く")]
-        public Sprite cursorNormal;
-        [Tooltip("マウスのボタンを押している間の画像（空なら cursorNormal のまま）")]
-        public Sprite cursorPressed;
-        [Tooltip("クリック位置（画像の左上からのピクセル。画像の大きさに対する位置で合わせるので、表示の大きさを変えてもずれない）")]
-        public Vector2 cursorHotspot;
-        [Tooltip("表示の大きさ（1920x1080 の画面でのピクセル）。0 なら画像そのままの大きさ")]
-        public Vector2 cursorSize;
-        [Tooltip("ON：画面の解像度に合わせて拡大縮小（1920x1080 の時に cursorSize）。OFF：解像度に関係なく常に同じピクセル数")]
+        [Header("ゲーム内カーソルの種類（設定画面で選ぶ。先頭が既定。設定の「ゲーム内カーソルの適用」が ON で、選んだ種類の fill か outline が入っている時だけ使う。両方空なら OS のカーソルのまま）")]
+        public CursorStyle[] cursorStyles =
+        {
+            new CursorStyle { displayName = "刀", size = new Vector2(40, 40) },
+            new CursorStyle { displayName = "矢印", size = new Vector2(32, 32) },
+        };
+        [Tooltip("ON：画面の解像度に合わせて拡大縮小（1920x1080 の時に種類ごとの size）。OFF：解像度に関係なく常に同じピクセル数")]
         public bool cursorScalesWithScreen = true;
+
+        [Header("設定画面の「カーソルの色」の色見本（空なら Unity 標準 UI の Background / Checkmark。色見本には候補の色を掛けるので白で描く）")]
+        [Tooltip("色見本の四角 56x56")] public Sprite cursorColorSwatch;
+        [Tooltip("選んでいる色見本に重ねる印 56x56")] public Sprite cursorColorCheckmark;
 
         [Header("一時停止（空なら描かない／Unity 標準のボタン）")]
         [Tooltip("プレイ中の「ポーズ」ボタン（220x90）")] public ButtonSprites pauseButton = new ButtonSprites();
@@ -141,6 +165,13 @@ namespace LineBattle.Game
 
         [Header("フォント（空なら OS の標準フォント）")]
         public Font font;
+
+        /// <summary>カーソルの種類の index 番目（範囲外なら先頭。一覧が空なら null）。</summary>
+        public CursorStyle CursorStyle(int index)
+        {
+            if (cursorStyles == null || cursorStyles.Length == 0) return null;
+            return cursorStyles[index >= 0 && index < cursorStyles.Length ? index : 0];
+        }
 
         public Sprite Block(int colorIndex) =>
             blocks != null && colorIndex >= 0 && colorIndex < blocks.Length ? blocks[colorIndex] : null;

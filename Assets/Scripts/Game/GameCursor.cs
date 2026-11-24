@@ -5,10 +5,13 @@ using UnityEngine.UI;
 namespace LineBattle.Game
 {
     /// <summary>
-    /// ゲーム内カーソル（ソフトウェアカーソル）。設定の「ゲーム内カーソルの適用」が ON で、Skin の cursorNormal に
-    /// 画像が入っている時だけ、OS のカーソルを隠して、その画像を画面の最前面（専用の Overlay キャンバス）に
-    /// マウスの位置で描く。ボタンを押している間は cursorPressed（空なら cursorNormal のまま）。
-    /// クリック位置は cursorHotspot（画像の左上からのピクセル）。設定 OFF・画像が空なら OS のカーソルのまま。
+    /// ゲーム内カーソル（ソフトウェアカーソル）。設定の「ゲーム内カーソルの適用」が ON で、設定で選んだ種類
+    /// （Skin の cursorStyles）の outline（縁取り）か fill（塗り）に画像が入っている時だけ、OS のカーソルを隠して、
+    /// 画面の最前面（専用の Overlay キャンバス）にマウスの位置で描く。
+    /// 2 層：下に塗り（設定の「カーソルの色」＝ GameConfig.cursorColors の色を掛ける）、上に縁取り（色を掛けない）。
+    /// 塗りが空なら、outline の 1 枚だけを色なしで描く。
+    /// ボタンを押している間は outlinePressed / fillPressed（空ならふだんの画像のまま。色は同じ）。
+    /// クリック位置は種類ごとの hotspot（画像の左上からのピクセル）。設定 OFF・画像が両方空なら OS のカーソルのまま。
     /// 設定を切り替えるとすぐ反映する。全画面で有効（GameRoot に 1 つだけ置く）。
     /// </summary>
     public sealed class GameCursor : MonoBehaviour
@@ -18,7 +21,10 @@ namespace LineBattle.Game
 
         private GameSettings _settings;
         private SkinConfig _skin;
+        private GameConfig _config;
         private Canvas _canvas;
+        private RectTransform _root;
+        private Image _fill;
         private Image _image;
 
         /// <summary>マウスの位置（画面のピクセル）。テストで差し替える。</summary>
@@ -30,24 +36,36 @@ namespace LineBattle.Game
         /// <summary>今ゲーム内カーソルの画像を出しているか（OS のカーソルは隠している）。</summary>
         public bool IsApplied { get; private set; }
 
-        /// <summary>押下中の画像を出しているか。</summary>
+        /// <summary>押下中の画像を出しているか（塗り・縁取りのどちらかが押下中の画像に切り替わっている）。</summary>
         public bool ShowingPressed { get; private set; }
 
         /// <summary>設定が ON か（画像の有無に関係なく、設定の値そのもの）。</summary>
         public bool Enabled => _settings != null && _settings.UseGameCursor;
 
         public Canvas Canvas => _canvas;
+
+        /// <summary>縁取りの層（塗りが無い時はカーソル全体）。色は掛けない（常に白＝画像そのままの色）。</summary>
         public Image Image => _image;
+
+        /// <summary>塗りの層（縁取りの下）。設定で選んだ色を掛ける。</summary>
+        public Image FillImage => _fill;
+
+        /// <summary>設定で選んでいる種類（Skin に種類が無ければ null）。</summary>
+        public CursorStyle Style => _skin != null ? _skin.CursorStyle(_settings != null ? _settings.CursorStyleIndex : 0) : null;
+
+        /// <summary>塗りに掛ける色（設定の「カーソルの色」）。</summary>
+        public Color FillColor => _config != null && _settings != null ? _config.CursorColor(_settings.CursorColorIndex) : Color.white;
 
         /// <summary>今ホットスポットがある画面上の位置（ピクセル）。</summary>
         public Vector2 HotspotScreenPosition
         {
             get
             {
-                var rt = _image.rectTransform;
+                var rt = _root;
                 var size = rt.rect.size;
-                var native = _image.sprite != null ? _image.sprite.rect.size : size;
-                var hot = _skin != null ? _skin.cursorHotspot : Vector2.zero;
+                var sprite = ReferenceSprite();
+                var native = sprite != null ? sprite.rect.size : size;
+                var hot = Style != null ? Style.hotspot : Vector2.zero;
                 // 画像の左上（キャンバス上）からホットスポットまでずらす
                 var topLeft = rt.anchoredPosition - new Vector2(rt.pivot.x * size.x, (rt.pivot.y - 1f) * size.y);
                 var local = topLeft + new Vector2(hot.x * size.x / native.x, -hot.y * size.y / native.y);
@@ -68,11 +86,12 @@ namespace LineBattle.Game
             }
         }
 
-        public void Init(GameSettings settings, SkinConfig skin)
+        public void Init(GameSettings settings, SkinConfig skin, GameConfig config = null)
         {
             if (_settings != null) _settings.Changed -= Apply;
             _settings = settings;
             _skin = skin;
+            _config = config;
             _settings.Changed += Apply;
             Build();
             Apply();
@@ -82,6 +101,13 @@ namespace LineBattle.Game
         public void SetSkin(SkinConfig skin)
         {
             _skin = skin;
+            Apply();
+        }
+
+        /// <summary>色の候補（GameConfig）を差し替える（すぐ反映）。</summary>
+        public void SetConfig(GameConfig config)
+        {
+            _config = config;
             Apply();
         }
 
@@ -98,11 +124,21 @@ namespace LineBattle.Game
             _canvas.sortingOrder = SortingOrder;
             // GraphicRaycaster は付けない（カーソルがクリックを奪わない）
 
-            var rt = UIFactory.CreateRect("GameCursorImage", go.transform);
-            rt.anchorMin = rt.anchorMax = Vector2.zero;
-            _image = rt.gameObject.AddComponent<Image>();
-            _image.raycastTarget = false;
-            _image.gameObject.SetActive(false);
+            // 位置・大きさを決める入れ物。中に塗り（下）と縁取り（上）を同じ大きさで重ねる
+            _root = UIFactory.CreateRect("GameCursor", go.transform);
+            _root.anchorMin = _root.anchorMax = Vector2.zero;
+            _fill = CreateLayer("GameCursorFill");
+            _image = CreateLayer("GameCursorImage");
+        }
+
+        private Image CreateLayer(string name)
+        {
+            var rt = UIFactory.CreateRect(name, _root);
+            UIFactory.Stretch(rt);
+            var img = rt.gameObject.AddComponent<Image>();
+            img.raycastTarget = false;
+            img.gameObject.SetActive(false);
+            return img;
         }
 
         private void OnDestroy()
@@ -117,14 +153,15 @@ namespace LineBattle.Game
             if (focused && IsApplied) Cursor.visible = false;
         }
 
+        /// <summary>大きさ・クリック位置の基準にする画像（選んだ種類の縁取りがあれば縁取り、無ければ塗り）。</summary>
+        private Sprite ReferenceSprite() => Style?.Reference;
+
         public void Apply()
         {
-            var normal = _skin != null ? _skin.cursorNormal : null;
-            if (Enabled && normal != null)
+            if (Enabled && ReferenceSprite() != null)
             {
                 IsApplied = true;
                 Cursor.visible = false;
-                _image.gameObject.SetActive(true);
                 Refresh();
             }
             else
@@ -133,6 +170,7 @@ namespace LineBattle.Game
                 IsApplied = false;
                 ShowingPressed = false;
                 if (_image != null) _image.gameObject.SetActive(false);
+                if (_fill != null) _fill.gameObject.SetActive(false);
             }
         }
 
@@ -141,32 +179,44 @@ namespace LineBattle.Game
             if (IsApplied) Refresh();
         }
 
-        /// <summary>画像・大きさ・位置をマウスに合わせる（毎フレーム呼ばれる）。</summary>
+        /// <summary>画像・色・大きさ・位置をマウスに合わせる（毎フレーム呼ばれる）。</summary>
         public void Refresh()
         {
             if (!IsApplied) return;
-            if (_skin == null || _skin.cursorNormal == null)
+            var reference = ReferenceSprite();
+            if (reference == null)
             {
                 // 画像が外された・破棄された
                 Apply();
                 return;
             }
+            var style = Style;
             bool pressed = PointerPressed();
-            bool usePressed = pressed && _skin.cursorPressed != null;
-            var sprite = usePressed ? _skin.cursorPressed : _skin.cursorNormal;
-            ShowingPressed = usePressed;
-            if (_image.sprite != sprite) _image.sprite = sprite;
+            bool outlinePressed = pressed && style.outline != null && style.outlinePressed != null;
+            bool fillPressed = pressed && style.fill != null && style.fillPressed != null;
+            ShowingPressed = outlinePressed || fillPressed;
+            SetLayer(_image, outlinePressed ? style.outlinePressed : style.outline, Color.white);
+            SetLayer(_fill, fillPressed ? style.fillPressed : style.fill, FillColor);
 
-            var native = sprite.rect.size;
-            var size = _skin.cursorSize.x > 0f && _skin.cursorSize.y > 0f ? _skin.cursorSize : native;
-            var rt = _image.rectTransform;
+            var native = reference.rect.size;
+            var size = style.size.x > 0f && style.size.y > 0f ? style.size : native;
+            var rt = _root;
             rt.sizeDelta = size * ScreenScale;
             // ホットスポット（左上からのピクセル）を基準点にして、基準点をマウスの位置に置く
-            var hot = _skin.cursorHotspot;
+            var hot = style.hotspot;
             rt.pivot = new Vector2(
                 native.x > 0f ? hot.x / native.x : 0f,
                 native.y > 0f ? 1f - hot.y / native.y : 1f);
             rt.anchoredPosition = PointerPosition(); // キャンバスの左下 = 画面の左下、1 単位 = 1 ピクセル
+        }
+
+        private static void SetLayer(Image img, Sprite sprite, Color color)
+        {
+            bool on = sprite != null;
+            if (img.gameObject.activeSelf != on) img.gameObject.SetActive(on);
+            if (!on) return;
+            if (img.sprite != sprite) img.sprite = sprite;
+            if (img.color != color) img.color = color;
         }
     }
 }

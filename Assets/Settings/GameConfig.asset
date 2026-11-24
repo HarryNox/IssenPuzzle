@@ -31,6 +31,11 @@ MonoBehaviour:
   lowHpRatio: 0.3
   defaultBgmVolume: 0.8
   defaultSeVolume: 0.8
+  cursorColors:
+  - {r: 0.960784314, g: 0.960784314, b: 0.960784314, a: 1}
+  - {r: 0.91372549, g: 0.282352941, b: 0.247058824, a: 1}
+  - {r: 0.309803922, g: 0.815686275, b: 0.909803922, a: 1}
+  - {r: 0.968627451, g: 0.862745098, b: 0.431372549, a: 1}
   lineThickness: 0.33333334
   tapThreshold: 0.1
   chainBaseMultiplier: 1

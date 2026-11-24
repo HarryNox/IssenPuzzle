@@ -71,6 +71,8 @@ namespace LineBattle.Game
         private Text _bgmValue;
         private Text _seValue;
         private Toggle _cursorToggle;
+        private Toggle[] _cursorStyleToggles = new Toggle[0];
+        private Toggle[] _cursorColorToggles = new Toggle[0];
         private Toggle _fullscreenToggle;
         private Text _resultStatsText;
         private GameObject _pause;
@@ -81,7 +83,11 @@ namespace LineBattle.Game
         public GameConfig Config
         {
             get => config;
-            set => config = value;
+            set
+            {
+                config = value;
+                if (GameCursor != null) GameCursor.SetConfig(config);
+            }
         }
 
         /// <summary>素材。差し替えると、次に作る画面（バトル・スコアアタック）から反映される。</summary>
@@ -170,6 +176,10 @@ namespace LineBattle.Game
         public Slider BgmSlider => _bgmSlider;
         public Slider SeSlider => _seSlider;
         public Toggle CursorToggle => _cursorToggle;
+        /// <summary>設定画面の「カーソルの種類」（SkinConfig.cursorStyles の順）。</summary>
+        public Toggle[] CursorStyleToggles => _cursorStyleToggles;
+        /// <summary>設定画面の「カーソルの色」の色見本（GameConfig.cursorColors の順）。</summary>
+        public Toggle[] CursorColorToggles => _cursorColorToggles;
         public Toggle FullscreenToggle => _fullscreenToggle;
         public string ResultStatsLabel => _resultStatsText.text;
         public string DifficultyHighScoreLabel(Difficulty d) => _difficultyHighScores[(int)d].text;
@@ -191,7 +201,7 @@ namespace LineBattle.Game
             Sound = gameObject.AddComponent<SoundPlayer>();
             Sound.Init(sound, Settings);
             GameCursor = gameObject.AddComponent<GameCursor>();
-            GameCursor.Init(Settings, skin);
+            GameCursor.Init(Settings, skin, config);
             DisplayMode = gameObject.AddComponent<DisplayModeController>();
             DisplayMode.Init(Settings);
 
@@ -353,31 +363,94 @@ namespace LineBattle.Game
             var t = _settings.transform;
             UIFactory.CreateSkinImage("Background", t, skin.settingsBackground, 960, 540, 1920, 1080);
 
-            _ui.CreateText("BgmLabel", t, "BGM", 40, 530, 760, 300, 60, TextAnchor.MiddleRight);
-            _bgmSlider = _ui.CreateSlider("Slider_Bgm", t, 1010, 760);
-            _bgmValue = _ui.CreateText("BgmValue", t, "", 40, 1420, 760, 160, 60, TextAnchor.MiddleLeft);
+            _ui.CreateText("BgmLabel", t, "BGM", 40, 530, 800, 300, 60, TextAnchor.MiddleRight);
+            _bgmSlider = _ui.CreateSlider("Slider_Bgm", t, 1010, 800);
+            _bgmValue = _ui.CreateText("BgmValue", t, "", 40, 1420, 800, 160, 60, TextAnchor.MiddleLeft);
             _bgmSlider.onValueChanged.AddListener(v =>
             {
                 Settings.SetBgmVolume(v);
                 RefreshSettingsLabels();
             });
 
-            _ui.CreateText("SeLabel", t, "SE", 40, 530, 620, 300, 60, TextAnchor.MiddleRight);
-            _seSlider = _ui.CreateSlider("Slider_Se", t, 1010, 620);
-            _seValue = _ui.CreateText("SeValue", t, "", 40, 1420, 620, 160, 60, TextAnchor.MiddleLeft);
+            _ui.CreateText("SeLabel", t, "SE", 40, 530, 680, 300, 60, TextAnchor.MiddleRight);
+            _seSlider = _ui.CreateSlider("Slider_Se", t, 1010, 680);
+            _seValue = _ui.CreateText("SeValue", t, "", 40, 1420, 680, 160, 60, TextAnchor.MiddleLeft);
             _seSlider.onValueChanged.AddListener(v =>
             {
                 Settings.SetSeVolume(v);
                 RefreshSettingsLabels();
             });
 
-            _cursorToggle = _ui.CreateToggle("Toggle_GameCursor", t, "ゲーム内カーソルの適用", 1010, 480);
+            _cursorToggle = _ui.CreateToggle("Toggle_GameCursor", t, "ゲーム内カーソルの適用", 1010, 560);
             _cursorToggle.onValueChanged.AddListener(on => Settings.SetUseGameCursor(on));
 
-            _fullscreenToggle = _ui.CreateToggle("Toggle_Fullscreen", t, "フルスクリーン", 1010, 390);
+            BuildCursorStyleToggles(t, 480);
+            BuildCursorColorSwatches(t, 400);
+
+            _fullscreenToggle = _ui.CreateToggle("Toggle_Fullscreen", t, "フルスクリーン", 1010, 320);
             _fullscreenToggle.onValueChanged.AddListener(on => Settings.SetFullscreen(on));
 
             _ui.CreateButton("Button_SettingsBack", t, skin.backButton, "戻る", 960, 200, SettingsBack);
+        }
+
+        /// <summary>
+        /// 「カーソルの種類」を SkinConfig.cursorStyles の順に 1 列に並べる（Unity 標準のトグル。1 つだけ選べる）。
+        /// 選ぶとすぐ保存し、ゲーム内カーソルに反映される。
+        /// </summary>
+        private void BuildCursorStyleToggles(Transform t, float y)
+        {
+            const float w = 200f, gap = 20f, left = 710f; // 左端をトグル（中心 1010・幅 600）にそろえる
+            _ui.CreateText("CursorStyleLabel", t, "カーソルの種類", 40, 430, y, 500, 60, TextAnchor.MiddleRight);
+            var row = UIFactory.CreateRect("CursorStyles", t);
+            UIFactory.Stretch(row);
+            var group = row.gameObject.AddComponent<ToggleGroup>();
+            group.allowSwitchOff = false;
+            var styles = skin.cursorStyles ?? new CursorStyle[0];
+            _cursorStyleToggles = new Toggle[styles.Length];
+            for (int i = 0; i < styles.Length; i++)
+            {
+                int index = i;
+                var toggle = _ui.CreateToggle($"Toggle_CursorStyle_{i}", row, CursorStyleName(i), left + w / 2 + i * (w + gap), y, w);
+                toggle.isOn = false;
+                toggle.group = group;
+                toggle.onValueChanged.AddListener(on =>
+                {
+                    if (on) Settings.SetCursorStyleIndex(index);
+                });
+                _cursorStyleToggles[i] = toggle;
+            }
+        }
+
+        private string CursorStyleName(int i)
+        {
+            var style = skin != null && skin.cursorStyles != null && i < skin.cursorStyles.Length ? skin.cursorStyles[i] : null;
+            return style != null && !string.IsNullOrEmpty(style.displayName) ? style.displayName : $"種類{i + 1}";
+        }
+
+        /// <summary>
+        /// 「カーソルの色」の色見本を GameConfig.cursorColors の順に 1 列に並べる（Unity 標準のトグル。1 つだけ選べる）。
+        /// 選ぶとすぐ保存し、ゲーム内カーソルの塗りに反映される。
+        /// </summary>
+        private void BuildCursorColorSwatches(Transform t, float y)
+        {
+            const float size = 56f, gap = 24f, left = 710f; // 左端をトグル（中心 1010・幅 600）にそろえる
+            _ui.CreateText("CursorColorLabel", t, "カーソルの色", 40, 430, y, 500, 60, TextAnchor.MiddleRight);
+            var row = UIFactory.CreateRect("CursorColors", t);
+            UIFactory.Stretch(row);
+            var group = row.gameObject.AddComponent<ToggleGroup>();
+            group.allowSwitchOff = false;
+            var colors = config.cursorColors ?? new Color[0];
+            _cursorColorToggles = new Toggle[colors.Length];
+            for (int i = 0; i < colors.Length; i++)
+            {
+                int index = i;
+                var toggle = _ui.CreateColorSwatch($"Toggle_CursorColor_{i}", row, colors[i], left + size / 2 + i * (size + gap), y, size, group);
+                toggle.onValueChanged.AddListener(on =>
+                {
+                    if (on) Settings.SetCursorColorIndex(index);
+                });
+                _cursorColorToggles[i] = toggle;
+            }
         }
 
         /// <summary>設定の「戻る」。一時停止から開いた時は一時停止に戻り、それ以外はタイトルへ。</summary>
@@ -418,6 +491,18 @@ namespace LineBattle.Game
             _bgmSlider.SetValueWithoutNotify(Settings.BgmVolume);
             _seSlider.SetValueWithoutNotify(Settings.SeVolume);
             _cursorToggle.SetIsOnWithoutNotify(Settings.UseGameCursor);
+            int selectedStyle = Settings.CursorStyleIndex < _cursorStyleToggles.Length ? Settings.CursorStyleIndex : 0;
+            for (int i = 0; i < _cursorStyleToggles.Length; i++)
+            {
+                _cursorStyleToggles[i].GetComponentInChildren<Text>().text = CursorStyleName(i);
+                _cursorStyleToggles[i].SetIsOnWithoutNotify(i == selectedStyle);
+            }
+            int selected = Settings.CursorColorIndex < _cursorColorToggles.Length ? Settings.CursorColorIndex : 0;
+            for (int i = 0; i < _cursorColorToggles.Length; i++)
+            {
+                UIFactory.SetSwatchColor(_cursorColorToggles[i], config.CursorColor(i));
+                _cursorColorToggles[i].SetIsOnWithoutNotify(i == selected);
+            }
             _fullscreenToggle.SetIsOnWithoutNotify(Settings.Fullscreen);
             RefreshSettingsLabels();
         }

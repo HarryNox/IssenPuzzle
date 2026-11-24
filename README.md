@@ -113,6 +113,8 @@
 | BGM | スライダー（0〜100） | 80（`GameConfig.defaultBgmVolume`） |
 | SE | スライダー（0〜100） | 80（`GameConfig.defaultSeVolume`） |
 | ゲーム内カーソルの適用 | ON / OFF | **ON** |
+| カーソルの種類 | 刀 / 矢印（`Skin.asset` の `cursorStyles` の順） | **刀** |
+| カーソルの色 | 白 / 赤 / 水色 / 黄 の色見本（`GameConfig.asset` の `cursorColors` の順） | **白** |
 | フルスクリーン | ON（画面の解像度のままのボーダーレス全画面）／ OFF（16:9 のウィンドウ。画面に収まる 1920x1080 / 1600x900 / 1280x720 / 960x540） | **ON**（展示用ランチャーからの起動を想定） |
 
 - 変えるとすぐ端末に保存され（PlayerPrefs、キーは `LineBattle.Settings.*`）、次に起動しても残ります。
@@ -121,19 +123,51 @@
 
 ## ゲーム内カーソル（ソフトウェアカーソル）
 
-設定が ON で `Skin.asset` の **`cursorNormal`** に画像が入っている時、OS のカーソルを隠して、その画像を**画面の最前面**（すべての UI より前）に**マウスの位置**で描きます。全画面（タイトル・プレイ中・一時停止など）で有効です。
+設定の「ゲーム内カーソルの適用」が ON の時、OS のカーソルを隠して、設定で選んだ**種類**のカーソルを**画面の最前面**（すべての UI より前）に**マウスの位置**で描きます。全画面（タイトル・プレイ中・一時停止など）で有効です。
 
-| スロット | 内容 |
+![設定画面（刀・赤）](Docs/screenshots/settings_cursor_katana_red.png)
+
+| 刀・白 | 刀・黄 | 矢印・赤 | 矢印・水色 |
+| --- | --- | --- | --- |
+| ![](Docs/screenshots/cursor_play_katana_white.png) | ![](Docs/screenshots/cursor_play_katana_yellow.png) | ![](Docs/screenshots/cursor_play_arrow_red.png) | ![](Docs/screenshots/cursor_play_arrow_cyan.png) |
+
+カーソルは **2 層**です。下に**塗り（fill）**、上に**縁取り（outline）**を同じ大きさで重ね、設定で選んだ色を**塗りにだけ**掛けます（縁取りは画像そのままの色）。
+
+### 種類 — `Assets/Settings/Skin.asset` の `cursorStyles`
+
+一覧の 1 つが 1 種類で、並べた順に設定画面に出ます（先頭が既定）。同梱は次の 2 種類です（画像は `Assets/Art/Cursor/`）。
+
+| 種類 | fill / outline | 画像の大きさ | 表示の大きさ（`size`） | クリック位置（`hotspot`） |
+| --- | --- | --- | --- | --- |
+| 刀 | `cursor_katana_fill.png` / `cursor_katana_outline.png` | 20x20 | 40x40（2 倍） | 0,0（左上） |
+| 矢印 | `cursor_arrow_fill.png` / `cursor_arrow_outline.png` | 16x16 | 32x32（2 倍） | 0,0（左上） |
+
+| 項目 | 内容 |
 | --- | --- |
-| `cursorNormal` | ふだんの画像（Texture Type は `Sprite (2D and UI)`。32x32〜64x64 など） |
-| `cursorPressed` | マウスのボタンを押している間の画像（空なら `cursorNormal` のまま） |
-| `cursorHotspot` | クリック位置。画像の**左上からのピクセル**（例：矢印の先が左上なら 0,0、32x32 の十字の中心なら 16,16） |
-| `cursorSize` | 1920x1080 の画面での表示の大きさ。0,0 なら画像そのままの大きさ |
-| `cursorScalesWithScreen` | ON（初期値）：画面の解像度に合わせて拡大縮小（ゲームの画面と同じ倍率）。OFF：常に同じピクセル数 |
+| `displayName` | 設定画面に出す名前 |
+| `fill` | 塗り。**白で描く**（白 × 選んだ色 = 選んだ色。灰色で描けば暗めの色になる） |
+| `outline` | 縁取り（色を変えない部分）。塗りの上に描く |
+| `fillPressed` / `outlinePressed` | マウスのボタンを押している間の画像（空ならふだんの画像のまま。色は同じ） |
+| `hotspot` | クリック位置。画像の**左上からのピクセル**（例：矢印の先が左上なら 0,0、32x32 の十字の中心なら 16,16） |
+| `size` | 1920x1080 の画面での表示の大きさ。0,0 なら画像そのままの大きさ |
 
-- 設定を OFF にする、または `cursorNormal` が空なら OS のカーソルのままです。設定の切り替えはすぐ反映されます。
+`cursorScalesWithScreen`（種類の一覧の下）は、ON（初期値）：画面の解像度に合わせて拡大縮小（ゲームの画面と同じ倍率）、OFF：常に同じピクセル数。
+
+### 2 層のカーソルの作り方
+
+1. **塗り**と**縁取り**を**別のファイル**にする（例 `cursor_xxx_fill.png` / `cursor_xxx_outline.png`）。
+2. 2 枚は**同じ大きさ**のキャンバスで、**同じ位置**に描く（重ねると 1 つのカーソルになるように）。クリック位置も同じ 1 つ（`hotspot`）。
+3. 塗りは**白**で描く（色を変えたい部分だけ）。色を変えない部分（縁・刃など）は縁取りの方に描く。
+4. Unity に入れたら Inspector で **Texture Type = Sprite (2D and UI)**、ドット絵なら **Filter Mode = Point (no filter)**、**Compression = None**。
+5. `Skin.asset` の `cursorStyles` に 1 行足して（または既存の行を書き換えて）`fill` / `outline` に入れ、`hotspot` と `size` を合わせる。
+
+- 塗りが空で縁取りだけなら、その 1 枚をカーソル全体として**色を掛けずに**描きます（1 枚絵のカーソル）。縁取りが空で塗りだけなら、塗りだけを色付きで描きます。
+- 設定を OFF にする、または選んだ種類の `fill` も `outline` も空なら、OS のカーソルのままです。
+- 色の候補は **`GameConfig.asset` の `cursorColors`**（初期値 白 (245,245,245)・赤 (233,72,63)・水色 (79,208,232)・黄 (247,220,110)。先頭が既定）。増やす・減らすと設定画面の色見本の数も変わります。保存されていた番号が候補より多くなった時は先頭の色になります。
+- 種類・色・ON/OFF の切り替えはすぐ反映され、保存されて次に起動しても残ります（`LineBattle.Settings.CursorStyle` / `CursorColor` / `UseGameCursor`）。
+- 設定画面の色見本は Unity 標準のトグル（枠に候補の色を掛けた四角＋選んでいる物にチェック）。画像は `Skin.asset` の `cursorColorSwatch` / `cursorColorCheckmark` で差し替えられます（候補の色を掛けるので白で描く）。
 - カーソルの画像はクリックを奪いません（ボタンや盤面はカーソルの下にあっても押せます）。
-- コードからは `GameRoot.GameCursor`（`IsApplied` = 使っている、`ShowingPressed` = 押下中の画像）で状態を読めます。
+- コードからは `GameRoot.GameCursor`（`IsApplied` = 使っている、`ShowingPressed` = 押下中の画像、`Style` = 選んでいる種類、`FillColor` = 塗りの色、`Image` / `FillImage` = 縁取り／塗りの層）で状態を読めます。
 
 ## 音の鳴らし所 — `Assets/Settings/Sound.asset`
 
@@ -227,7 +261,7 @@ Inspector で編集するとそのまま反映されます（コードの変更�
 | ボタン | Unity 標準 UI のボタン（文字はボタン名） |
 | リザルト文字 | Unity 標準の Text で「CLEAR」「GAME OVER」、スコアアタックは「スコア ○」「ハイスコア更新」／「ハイスコア ○」 |
 | 設定のスライダー・トグル、クレジットのスクロールバー | Unity 標準 UI（GameObject → UI → Slider / Toggle / Scroll View）の見た目。Scroll View 標準の薄い白の下地は描かない |
-| マウスカーソル | OS のカーソルのまま |
+| マウスカーソル | 同梱の刀・矢印（`cursorStyles`）。`cursorStyles` の画像を外すと OS のカーソル |
 | 一時停止の背景・パネル、リザルトのパネル、難易度選択のハイスコアの札 | 何も描かない（文字とボタンだけ） |
 | ブロック | 6 色の単色の四角（色の区別がルールなので） |
 | 自機・敵 | 白い四角（位置がわかるだけ。状態による変化なし） |
@@ -262,7 +296,8 @@ Inspector で編集するとそのまま反映されます（コードの変更�
 | `titleLogo` | 1200x400 | タイトルのロゴ |
 | `resultClear` / `resultGameOver` | 1000x300 | 入れると「CLEAR」「GAME OVER」の文字の代わりに表示 |
 | `resultNewRecord` | 1000x150 | 入れると「ハイスコア更新」の文字の代わりに表示 |
-| `cursorNormal` / `cursorPressed` / `cursorHotspot` / `cursorSize` / `cursorScalesWithScreen` | 32x32〜64x64 など | ゲーム内カーソル（上の「ゲーム内カーソル」）。設定が ON の時だけ使う |
+| `cursorStyles[]`（`fill` / `outline` / `fillPressed` / `outlinePressed` / `hotspot` / `size`）、`cursorScalesWithScreen` | 16x16〜64x64 など | ゲーム内カーソルの種類（上の「ゲーム内カーソル」）。設定が ON の時だけ使う。初期値は同梱の刀・矢印 |
+| `cursorColorSwatch` / `cursorColorCheckmark` | 56x56 | 設定画面の「カーソルの色」の色見本／選んでいる印。空なら Unity 標準（Background / Checkmark） |
 | `pauseButton` | 220x90 | プレイ中の右上の「ポーズ」 |
 | `pauseBackground` / `pausePanel` | 1920x1080 / 700x700 | 一時停止中の背景／ボタンの後ろ |
 | `pauseResumeButton` / `pauseRetryButton` / `pauseSettingsButton` / `pauseTitleButton` | 400x120 | 一時停止の「再開」「リトライ」「設定」「タイトルへ」 |
@@ -272,7 +307,7 @@ Inspector で編集するとそのまま反映されます（コードの変更�
 
 音源は `Assets/Settings/Sound.asset` に同じ手順で AudioClip をドラッグします。
 
-設定アセットやシーンを消してしまった場合は、メニュー **LineBattle → 設定アセットとシーンを作成（足りない物だけ）** で作り直せます（既にあるファイルは上書きしません。作り直した `Skin.asset` / `Sound.asset` は空、`Credits.asset` / `Tutorial.asset` は初期の文章です）。
+設定アセットやシーンを消してしまった場合は、メニュー **LineBattle → 設定アセットとシーンを作成（足りない物だけ）** で作り直せます（既にあるファイルは上書きしません。作り直した `Skin.asset` / `Sound.asset` は空（カーソルの種類は名前と大きさだけで画像は空）、`Credits.asset` / `Tutorial.asset` は初期の文章です）。
 
 ## フォルダ構成
 
@@ -287,6 +322,7 @@ Assets/
   Scripts/Editor/   設定アセット・シーンを作るエディタ用スクリプト、ビルド（BuildScript）
   Settings/         GameConfig.asset（数値）、Skin.asset（画像）、Sound.asset（音）、Credits.asset（クレジットの文章）、
                     Tutorial.asset（チュートリアルの案内文）
+  Art/Cursor/       ゲーム内カーソルの画像（刀・矢印の塗り／縁取り）
   Scenes/Main.unity 起動シーン（カメラと GameRoot だけ。画面はコードで組み立てる）
   Tests/EditMode/   ルールのテスト
   Tests/PlayMode/   画面を動かすテスト（線を引く操作の模擬、遷移、チュートリアル、ハイスコア、設定の保存、スクリーンショット）
