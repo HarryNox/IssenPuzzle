@@ -168,8 +168,8 @@ namespace LineBattle.Game
             int w = PuzzleBoard.Width, h = PuzzleBoard.Height;
             _shown = new int[w * h];
 
-            UIFactory.CreateSkinImage("PuzzleBackground", t, Skin.puzzleBackground,
-                BattleZoneWidth + (1920 - BattleZoneWidth) / 2, 540, 1920 - BattleZoneWidth, 1080);
+            UIFactory.CreateBackground("PuzzleBackground", t, Skin.puzzleBackground,
+                BattleZoneWidth + (1920 - BattleZoneWidth) / 2, 540, 1920 - BattleZoneWidth, 1080, extendLeft: false);
             UIFactory.CreateSkinImage("BoardFrame", t, Skin.boardFrame, BoardCenter.x, BoardCenter.y, 940, 940);
 
             float boardSize = CellPitch * w;

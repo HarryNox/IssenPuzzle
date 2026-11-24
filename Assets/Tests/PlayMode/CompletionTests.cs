@@ -160,7 +160,8 @@ namespace LineBattle.Tests
             Assert.That(play.GetComponent<CanvasGroup>().alpha, Is.EqualTo(0f), "盤面は隠す");
             foreach (var n in new[] { "Button_PauseResume", "Button_PauseRetry", "Button_PauseSettings", "Button_PauseTitle" })
                 Assert.That(_root.FindButton(n).gameObject.activeInHierarchy, Is.True, n);
-            Assert.That(FindImage("PauseBackground").enabled, Is.False, "背景は Skin が空なら描かない");
+            Assert.That(FindImage("PauseBackground").sprite, Is.SameAs(_root.Skin.pauseBackground));
+            Assert.That(FindImage("PauseBackground").enabled, Is.EqualTo(_root.Skin.pauseBackground != null), "背景は Skin が空なら描かない");
             Assert.That(FindImage("PausePanel").sprite, Is.SameAs(_root.Skin.pausePanel));
             Assert.That(FindImage("PausePanel").enabled, Is.EqualTo(_root.Skin.pausePanel != null), "パネルも Skin が空なら描かない");
             yield return Click("Button_PauseResume");

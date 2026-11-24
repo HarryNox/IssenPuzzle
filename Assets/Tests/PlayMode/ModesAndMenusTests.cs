@@ -195,7 +195,8 @@ namespace LineBattle.Tests
             Assert.That(Score.TurnsLabel, Is.EqualTo("残り 3 本"));
             Assert.That(Score.ScoreLabel, Is.EqualTo("スコア 0"));
             Assert.That(Score.HighScoreLabel, Is.EqualTo("ハイスコア ―"), "未記録の初回");
-            Assert.That(FindImage("ScoreZoneBackground").enabled, Is.False, "背景は Skin が空なら描かない");
+            Assert.That(FindImage("ScoreZoneBackground").sprite, Is.SameAs(_root.Skin.scoreZoneBackground));
+            Assert.That(FindImage("ScoreZoneBackground").enabled, Is.EqualTo(_root.Skin.scoreZoneBackground != null), "背景は Skin が空なら描かない");
             Assert.That(_root.GetComponentsInChildren<Image>(true).Any(i => i.name == "Enemy"), Is.False, "敵は出さない");
 
             int sum = 0;

@@ -282,6 +282,7 @@ namespace LineBattle.Tests
             yield return StartBattle(Difficulty.Normal);
             foreach (var name in new[] { "BattleBackground", "PuzzleBackground", "BoardFrame", "CountPlate", "EnemyHpBar", "PlayerHpBar" })
                 Assert.That(FindImage(name).enabled, Is.False, name);
+            Assert.That(_root.GetComponentsInChildren<RawImage>(true).Any(i => i.name.EndsWith("BackgroundEdge")), Is.False, "背景の外側も描かない");
             Assert.That(_root.GetComponentsInChildren<Shadow>(true), Is.Empty, "Outline / Shadow を付けない");
             Assert.That(_root.GetComponentsInChildren<Text>(true).All(t => t.fontStyle == FontStyle.Normal), Is.True, "太字にしない");
 
@@ -315,6 +316,7 @@ namespace LineBattle.Tests
             var skin = Object.Instantiate(_root.Skin);
             _disposables.AddRange(new Object[] { tex, sprite, skin });
             skin.battleBackground = sprite;
+            skin.puzzleBackground = null;
             _root.Skin = skin;
 
             yield return StartBattle(Difficulty.Normal);

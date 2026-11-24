@@ -79,7 +79,7 @@ namespace LineBattle.Game
             // 左：バトルゾーン
             // 背景・枠・札は Skin のスロットが空なら描かない。
             // 空の時に単色で残すのは遊ぶのに必要な物だけ（ブロックの色、敵／自機の位置、HP の量、消去予告、線）。
-            UIFactory.CreateSkinImage("BattleBackground", t, Skin.battleBackground, BattleZoneWidth / 2, 540, BattleZoneWidth, 1080);
+            UIFactory.CreateBackground("BattleBackground", t, Skin.battleBackground, BattleZoneWidth / 2, 540, BattleZoneWidth, 1080, extendRight: false);
             float enemyY = EnemyPos.y;
             _enemyName = UI.CreateText("EnemyName", t, "", 34, 240, enemyY + (IsTutorial ? 270 : 300), 440, 50);
             var plate = UIFactory.CreateSkinImage("CountPlate", t, Skin.countPlate, 240, enemyY + (IsTutorial ? 215 : 235), 160, 64);

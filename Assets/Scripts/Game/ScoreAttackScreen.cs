@@ -49,7 +49,7 @@ namespace LineBattle.Game
         {
             var t = transform;
             // 左のゾーン：背景は Skin が空なら描かない。文字は遊ぶのに必要な数値だけ。
-            UIFactory.CreateSkinImage("ScoreZoneBackground", t, Skin.scoreZoneBackground, BattleZoneWidth / 2, 540, BattleZoneWidth, 1080);
+            UIFactory.CreateBackground("ScoreZoneBackground", t, Skin.scoreZoneBackground, BattleZoneWidth / 2, 540, BattleZoneWidth, 1080, extendRight: false);
             // チュートリアルでは上がキャラと吹き出しになるので、残りの本数を下げる。
             _turnsText = UI.CreateText("TurnsText", t, "", 44, 240, IsTutorial ? 700 : 860, 440, 60);
             _scoreText = UI.CreateText("ScoreText", t, "", 44, 240, IsTutorial ? 520 : 600, 440, 60);

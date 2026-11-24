@@ -7,7 +7,7 @@
 
 **タイトル（スコアアタック／バトル／クレジット／設定）→ 難易度選択 → キャラ選択 →「チュートリアルをプレイする？」→（チュートリアル →）各モード → リザルト** まで通しで遊べます。
 プレイ中は **一時停止**（画面右上の「ポーズ」か **P** キー）、**Esc** でゲームを終了します（サークル共通の `GameQuitHandler`）。
-見た目の素材は、タイトルロゴと背景のほかはすべてドット絵が入っています（ブロック・自機のキャラ・敵・カーソル・UI・アプリアイコンと、日本語のドットフォント）。`Assets/Settings/Skin.asset` のスロットに別の画像を入れると、その画像で表示されます。
+見た目の素材は、タイトルロゴのほかはすべてドット絵が入っています（ブロック・自機のキャラ・敵・カーソル・UI・背景・アプリアイコンと、日本語のドットフォント）。`Assets/Settings/Skin.asset` のスロットに別の画像を入れると、その画像で表示されます。
 スロットが空の間は、遊ぶのに必要な最小限だけを表示します（下の「スロットが空のときの表示」）。
 
 ![スコアアタック（線を引いている最中）](Docs/screenshots/score_attack_drawing_line.png)
@@ -30,7 +30,7 @@
 
 1. Unity **6000.5.6f1** を用意する（2D / Built-in レンダーパイプライン。追加パッケージは uGUI と Test Framework のみ）。
 2. Unity Hub の「Add」→ このフォルダ（`LineBattlePuzzle`）を選ぶ。
-3. `Assets/Scenes/Main.unity` を開いて Play。Game ビューは **1920x1080（16:9）** にすると仕様どおりの見た目になります（他の比率でも 1920x1080 の枠が中央に収まります）。
+3. `Assets/Scenes/Main.unity` を開いて Play。Game ビューは **1920x1080（16:9）** にすると仕様どおりの見た目になります（他の比率でも 1920x1080 の枠が中央に収まり、余る所には背景の端の色が伸びます）。
 
 ## 操作（キーボード）
 
@@ -199,7 +199,7 @@
 
 - 変えるとすぐ端末に保存され（PlayerPrefs、キーは `LineBattle.Settings.*`）、次に起動しても残ります。
 - 音量は BGM 用・SE 用の AudioSource に掛かります。音源は **`Assets/Settings/Sound.asset`** のスロットに入れると鳴ります（下の「音の鳴らし所」）。今は BGM 6 曲と SE 18 種が入っています（チュートリアルとクレジットの BGM は空）。
-- フルスクリーンの切り替えはすぐ反映され、次に起動した時もその表示で始まります（エディタでは Game ビューを変えません）。ウィンドウは大きさを変えられ、どの大きさ・比率でも 1920x1080 の枠が中央に収まります（足りない側は帯）。
+- フルスクリーンの切り替えはすぐ反映され、次に起動した時もその表示で始まります（エディタでは Game ビューを変えません）。ウィンドウは大きさを変えられ、どの大きさ・比率でも 1920x1080 の枠が中央に収まります（余る所には背景の端の色が伸びます）。
 
 ## ゲーム内カーソル（ソフトウェアカーソル）
 
@@ -398,7 +398,7 @@ Inspector で編集するとそのまま反映されます（コードの変更�
 
 ## 素材の差し替え手順 — `Assets/Settings/Skin.asset`
 
-見た目の画像（Sprite）の参照は **すべて `Skin.asset` 1 か所** に集まっています。今入っているのはブロック 6 色（`Assets/Art/Blocks/`）・自機のキャラ 2 人（`Assets/Art/Characters/`）・敵 6 体（`Assets/Art/Enemies/`）・カーソル（`Assets/Art/Cursor/`）・UI（`Assets/Art/UI/`）で、空なのは `titleLogo` と背景（`○○Background`）だけです。
+見た目の画像（Sprite）の参照は **すべて `Skin.asset` 1 か所** に集まっています。今入っているのはブロック 6 色（`Assets/Art/Blocks/`）・自機のキャラ 2 人（`Assets/Art/Characters/`）・敵 6 体（`Assets/Art/Enemies/`）・カーソル（`Assets/Art/Cursor/`）・UI（`Assets/Art/UI/`）・背景（`Assets/Art/Backgrounds/`）で、空なのは `titleLogo` だけです。
 
 1. 作った PNG を **`Assets/Art/` の下**（サブフォルダでもよい。例：`Assets/Art/Blocks/`）に置く。
 2. 読み込みの設定は**自動でドット絵向けになります**（下の「Art/ の画像の自動設定」）。`Assets/Art/` の外に置いた時だけ、Inspector で Texture Type を `Sprite (2D and UI)`、Sprite Mode を Single にして Apply。
@@ -458,9 +458,28 @@ Inspector で編集するとそのまま反映されます（コードの変更�
 | **クレジット（長い文章）** | **ゲームオーバー** | **ハイスコア更新** |
 | ![](Docs/screenshots/ui/credits_long_middle.png) | ![](Docs/screenshots/ui/result_game_over.png) | ![](Docs/screenshots/ui/result_new_record.png) |
 
+### 背景のドット絵 — `Assets/Art/Backgrounds/`
+
+![背景 9 枚](Docs/screenshots/backgrounds/contact_sheet.png)
+
+| スロット | 画像 | 絵 |
+| --- | --- | --- |
+| `titleBackground` | `title_background.png` | 夜空と月、遠い山なみ（月はロゴ・パネルにかからない右上） |
+| `puzzleBackground` | `puzzle_background.png` | 道場の板壁。左端の柱が左のゾーンとの境目 |
+| `scoreZoneBackground` / `battleBackground` | `score_zone_background.png` / `battle_background.png` | 夜の竹／夜の山なみ（足元の高さは同じ） |
+| `characterSelectBackground` | `character_select_background.png` | 左右に開いた障子 |
+| `tutorialConfirmBackground` | `tutorial_confirm_background.png` | 道場の柱と床 |
+| `creditsBackground` | `credits_background.png` | 夜空と霞 |
+| `settingsBackground` | `settings_background.png` | 足元だけ青海波 |
+| `pauseBackground` | `pause_background.png` | 大きな円 1 つ（一時停止中は盤面を隠すので不透明） |
+
+- **1 ドット = 画面の 4px**（UI と同じ）、1 枚 3〜6 色の藍と木の色。文字の後ろは平らで、白い文字とのコントラスト比は 4.5 以上です。
+- 16:9 でない画面で余る所には、画像の端の 1 列の色がそのまま外へ伸びます（`UIFactory.CreateBackground`。画像の Wrap Mode が Clamp の時）。端の近くには細かい物を置かないときれいに伸びます。
+- `python3 Tools/make_backgrounds.py`（Pillow）で作り直せます（何度作っても同じ画像）。`python3 Tools/check_backgrounds.py`（Pillow・numpy）で、大きさ・ドットの大きさ・色数・割り当て・コントラスト比を測ります。
+
 ### スロットが空のときの表示
 
-今は空なのはロゴと背景だけです。画像を外した時は次の表示になります。
+今は空なのはロゴだけです。画像を外した時は次の表示になります。
 
 | 部分 | スロットが空のとき |
 | --- | --- |
@@ -535,6 +554,7 @@ Assets/
   Art/Characters/   自機のキャラの画像（キャラごとのフォルダに 5 ポーズ＋ボール。Skin.asset の characters）
   Art/Enemies/      敵の画像（敵ごとのフォルダに 4 ポーズ。Skin.asset の enemies）
   Art/Cursor/       ゲーム内カーソルの画像（刀・矢印の塗り／縁取り）
+  Art/Backgrounds/  背景のドット絵 9 枚（Skin.asset の ○○Background。Tools/make_backgrounds.py で描く）
   Art/UI/           UI のドット絵（盤面・HP バー・パネル・ボタン・スライダーなど・リザルトの文字・押している間のカーソル・アプリアイコン）とドットフォント
   Audio/BGM/        BGM 6 曲（Sound.asset の BGM。リザルトの 3 曲は Tools/make_result_bgm.py で合成）
   Audio/SE/         SE 18 種（Sound.asset の SE。Tools/make_se.py で合成）
@@ -544,6 +564,7 @@ Assets/
   Tests/PlayMode/   画面を動かすテスト（線を引く操作の模擬、遷移、チュートリアル、ハイスコア、設定の保存、BGM の切り替え、SE、スクリーンショット）
 Tools/
   make_se.py        SE 18 種を合成するスクリプト（check_se.py は長さ・音量・同時発音などの測定）
+  make_backgrounds.py  背景 9 枚を描くスクリプト（check_backgrounds.py は大きさ・色数・コントラスト比などの測定）
   make_result_bgm.py  リザルトの BGM 3 曲を合成するスクリプト（check_result_bgm.py は長さ・継ぎ目・音量などの測定）
 Docs/
   spec_v0_6.*       仕様

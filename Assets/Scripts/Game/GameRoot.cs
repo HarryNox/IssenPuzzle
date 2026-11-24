@@ -305,7 +305,7 @@ namespace LineBattle.Game
         {
             _title = CreateScreen("TitleScreen");
             var t = _title.transform;
-            UIFactory.CreateSkinImage("Background", t, skin.titleBackground, 960, 540, 1920, 1080);
+            UIFactory.CreateBackground("Background", t, skin.titleBackground, 960, 540, 1920, 1080);
             UIFactory.CreateSkinImage("Logo", t, skin.titleLogo, 960, 760, 1200, 400);
             _ui.CreateButton("Button_ScoreAttack", t, skin.scoreAttackButton, "スコアアタック", 960, 450, () => ShowDifficultySelect(GameMode.ScoreAttack), 400, 100);
             _ui.CreateButton("Button_Battle", t, skin.battleButton, "バトル", 960, 330, () => ShowDifficultySelect(GameMode.Battle), 400, 100);
@@ -317,7 +317,7 @@ namespace LineBattle.Game
         {
             _difficulty = CreateScreen("DifficultySelectScreen");
             var t = _difficulty.transform;
-            UIFactory.CreateSkinImage("Background", t, skin.titleBackground, 960, 540, 1920, 1080);
+            UIFactory.CreateBackground("Background", t, skin.titleBackground, 960, 540, 1920, 1080);
             _ui.CreateButton("Button_Easy", t, skin.easyButton, "かんたん", 960, 620, () => ShowCharacterSelect(SelectedMode, Difficulty.Easy));
             _ui.CreateButton("Button_Normal", t, skin.normalButton, "ふつう", 960, 460, () => ShowCharacterSelect(SelectedMode, Difficulty.Normal));
             _ui.CreateButton("Button_DifficultyBack", t, skin.backButton, "戻る", 960, 160, ShowTitle);
@@ -348,7 +348,7 @@ namespace LineBattle.Game
         {
             _characterSelect = CreateScreen("CharacterSelectScreen");
             var t = _characterSelect.transform;
-            UIFactory.CreateSkinImage("Background", t, skin.characterSelectBackground, 960, 540, 1920, 1080);
+            UIFactory.CreateBackground("Background", t, skin.characterSelectBackground, 960, 540, 1920, 1080);
             _ui.CreateText("CharacterSelectText", t, "キャラクターを選ぶ", 56, 960, 900, 1100, 120);
             _characterRow = UIFactory.CreateRect("Characters", t);
             UIFactory.Stretch(_characterRow);
@@ -405,7 +405,7 @@ namespace LineBattle.Game
         {
             _confirm = CreateScreen("TutorialConfirmScreen");
             var t = _confirm.transform;
-            UIFactory.CreateSkinImage("Background", t, skin.tutorialConfirmBackground, 960, 540, 1920, 1080);
+            UIFactory.CreateBackground("Background", t, skin.tutorialConfirmBackground, 960, 540, 1920, 1080);
             UIFactory.CreateSkinImage("TutorialConfirmPanel", t, skin.tutorialConfirmPanel, 960, 540, 1200, 600);
             _ui.CreateText("TutorialConfirmText", t, "チュートリアルをプレイする？", 56, 960, 640, 1100, 120);
             _ui.CreateButton("Button_TutorialYes", t, skin.tutorialYesButton, "する", 740, 420, StartTutorial);
@@ -416,7 +416,7 @@ namespace LineBattle.Game
         {
             _result = CreateScreen("ResultScreen");
             var t = _result.transform;
-            UIFactory.CreateSkinImage("Background", t, skin.titleBackground, 960, 540, 1920, 1080);
+            UIFactory.CreateBackground("Background", t, skin.titleBackground, 960, 540, 1920, 1080);
             UIFactory.CreateSkinImage("ResultPanel", t, skin.resultPanel, 960, 660, 1200, 560);
             _resultImage = UIFactory.CreateSkinImage("ResultImage", t, null, 960, 800, 1000, 300);
             // 結果の区別は遊ぶのに必要なので、画像が無い時だけ標準の文字で出す
@@ -433,7 +433,7 @@ namespace LineBattle.Game
         {
             _credits = CreateScreen("CreditsScreen");
             var t = _credits.transform;
-            UIFactory.CreateSkinImage("Background", t, skin.creditsBackground, 960, 540, 1920, 1080);
+            UIFactory.CreateBackground("Background", t, skin.creditsBackground, 960, 540, 1920, 1080);
             _creditsText = _ui.CreateScrollText("CreditsScroll", t, skin.creditsPanel, 36, 960, 600, 1400, 700, out _creditsScroll);
             _ui.CreateButton("Button_CreditsBack", t, skin.backButton, "戻る", 960, 140, ShowTitle);
         }
@@ -442,7 +442,7 @@ namespace LineBattle.Game
         {
             _settings = CreateScreen("SettingsScreen");
             var t = _settings.transform;
-            UIFactory.CreateSkinImage("Background", t, skin.settingsBackground, 960, 540, 1920, 1080);
+            UIFactory.CreateBackground("Background", t, skin.settingsBackground, 960, 540, 1920, 1080);
 
             _ui.CreateText("BgmLabel", t, "BGM", 40, 530, 880, 300, 60, TextAnchor.MiddleRight);
             _bgmSlider = _ui.CreateSlider("Slider_Bgm", t, 1010, 880);
@@ -591,7 +591,7 @@ namespace LineBattle.Game
         {
             _pause = CreateScreen("PauseScreen");
             var t = _pause.transform;
-            UIFactory.CreateSkinImage("PauseBackground", t, skin.pauseBackground, 960, 540, 1920, 1080);
+            UIFactory.CreateBackground("PauseBackground", t, skin.pauseBackground, 960, 540, 1920, 1080);
             UIFactory.CreateImage("PauseBlocker", t, null, Color.clear, 960, 540, 1920, 1080, raycast: true);
             UIFactory.CreateSkinImage("PausePanel", t, skin.pausePanel, 960, 500, 700, 760);
             _ui.CreateText("PauseText", t, "一時停止", 56, 960, 800, 700, 100);

@@ -60,15 +60,15 @@ MonoBehaviour:
     damaged: {fileID: 21300000, guid: 7c7479777925749b6b7167826729b412, type: 3}
     defeated: {fileID: 21300000, guid: b58b4e0a23e4745adac36f2a02408a82, type: 3}
   enemyPixelScale: 3
-  battleBackground: {fileID: 0}
-  puzzleBackground: {fileID: 0}
+  battleBackground: {fileID: 21300000, guid: 530eaf2c86b3cb1c9c69a3ff0dac8ab0, type: 3}
+  puzzleBackground: {fileID: 21300000, guid: 5406335e42c9fddd75c713b8d39dcf7c, type: 3}
   boardFrame: {fileID: 21300000, guid: 3a22b153272beedc12f42cd1a5e3017f, type: 3}
-  titleBackground: {fileID: 0}
-  scoreZoneBackground: {fileID: 0}
-  characterSelectBackground: {fileID: 0}
-  tutorialConfirmBackground: {fileID: 0}
-  creditsBackground: {fileID: 0}
-  settingsBackground: {fileID: 0}
+  titleBackground: {fileID: 21300000, guid: a2124e1bc2f47a31738393e4ce092ba7, type: 3}
+  scoreZoneBackground: {fileID: 21300000, guid: 5a57d118d1276b380fabf7843ba23bc7, type: 3}
+  characterSelectBackground: {fileID: 21300000, guid: ce5f638d16d8252860877a185000bbbb, type: 3}
+  tutorialConfirmBackground: {fileID: 21300000, guid: ae9974322493ba231d9b4730798d6cf9, type: 3}
+  creditsBackground: {fileID: 21300000, guid: b18b68f461615ec27b64d5c46d987290, type: 3}
+  settingsBackground: {fileID: 21300000, guid: c6fcf53eb732842f7410eb35d968a54d, type: 3}
   tutorialConfirmPanel: {fileID: 21300000, guid: 12387680225b8c3a8f1e5c1e4dd18d67, type: 3}
   tutorialBubble: {fileID: 21300000, guid: 3a09f42e01f2086437ad666c5ce3f625, type: 3}
   tutorialBubbleTail: {fileID: 21300000, guid: c2db0eb08888e4a504e0a8c18247b366, type: 3}
@@ -164,7 +164,7 @@ MonoBehaviour:
   pauseButton:
     normal: {fileID: 21300000, guid: fdf2da3a8152c3d4d672f9b4c48d2005, type: 3}
     pressed: {fileID: 21300000, guid: b29c044be7de58892012621acab2b8f3, type: 3}
-  pauseBackground: {fileID: 0}
+  pauseBackground: {fileID: 21300000, guid: 9a11c3cb824f4c6953bd9a9900608efd, type: 3}
   pausePanel: {fileID: 21300000, guid: 0653a5af164943c02f33b1b906ee4fb3, type: 3}
   pauseResumeButton:
     normal: {fileID: 21300000, guid: bc13d840cac6f3bbc2bbc9f76a9046e4, type: 3}

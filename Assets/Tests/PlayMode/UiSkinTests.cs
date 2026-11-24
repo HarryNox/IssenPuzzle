@@ -199,17 +199,11 @@ namespace LineBattle.Tests
         }
 
         [UnityTest]
-        public IEnumerator Capture_every_screen([Values("", "light_", "dark_", "720p_")] string variant)
+        public IEnumerator Capture_every_screen([Values("", "720p_", "4x3_")] string variant)
         {
             _prefix = variant;
-            var cam = _root.UICamera;
-            if (variant == "light_" || variant == "dark_")
-            {
-                // ユーザーの背景が入った時の見え方（明るい／暗い背景）
-                cam.clearFlags = CameraClearFlags.SolidColor;
-                cam.backgroundColor = variant == "light_" ? new Color32(236, 228, 206, 255) : new Color32(16, 14, 22, 255);
-            }
-            var rt = variant == "720p_" ? new RenderTexture(1280, 720, 24) : new RenderTexture(1920, 1080, 24);
+            var size = variant == "720p_" ? new Vector2Int(1280, 720) : variant == "4x3_" ? new Vector2Int(1600, 1200) : new Vector2Int(1920, 1080);
+            var rt = new RenderTexture(size.x, size.y, 24);
             yield return Attach(rt);
             _store.SetInt(HighScoreStore.Key(Difficulty.Easy), 999999);
             _store.SetInt(HighScoreStore.Key(Difficulty.Normal), 321);

@@ -14,12 +14,8 @@ namespace LineBattle.Tests
     {
         private const string UiDir = "Assets/Art/UI";
 
-        /// <summary>まだ空のスロット（ロゴと背景はユーザーが作る）。</summary>
-        private static readonly string[] EmptySlots =
-        {
-            "titleLogo", "battleBackground", "puzzleBackground", "titleBackground", "scoreZoneBackground", "characterSelectBackground",
-            "tutorialConfirmBackground", "creditsBackground", "settingsBackground", "pauseBackground",
-        };
+        /// <summary>まだ空のスロット（ロゴはユーザーが作る）。</summary>
+        private static readonly string[] EmptySlots = { "titleLogo" };
 
         private static SkinConfig Skin => AssetDatabase.LoadAssetAtPath<SkinConfig>("Assets/Settings/Skin.asset");
 
@@ -43,14 +39,14 @@ namespace LineBattle.Tests
         }
 
         [Test]
-        public void Every_ui_slot_is_filled_except_logo_and_backgrounds()
+        public void Every_ui_slot_is_filled_except_logo()
         {
             var empty = Slots().Where(s => s.sprite == null).Select(s => s.name).ToList();
             Debug.Log($"[UiArt] 入っているスロット {Slots().Count(s => s.sprite != null)}：\n" +
                       string.Join("\n", Slots().Where(s => s.sprite != null).Select(s => $"{s.name} = {AssetDatabase.GetAssetPath(s.sprite)}")) +
                       $"\n空のスロット {empty.Count}：" + string.Join(", ", empty));
             Assert.That(empty, Is.EquivalentTo(EmptySlots));
-            foreach (var s in Slots().Where(s => s.sprite != null))
+            foreach (var s in Slots().Where(s => s.sprite != null && !BackgroundArtTests.Files.ContainsKey(s.name)))
                 Assert.That(AssetDatabase.GetAssetPath(s.sprite), Does.StartWith(UiDir + "/"), s.name);
 
             // 斬る演出はコードで描いたまま

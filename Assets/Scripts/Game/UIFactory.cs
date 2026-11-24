@@ -27,6 +27,9 @@ namespace LineBattle.Game
         /// <summary>スクロールする文章のパネルの縁から文字までの間（px）。</summary>
         private const float ScrollPanelPadding = 56f;
 
+        /// <summary>背景の端の色を画面の外側へ伸ばす長さ（px）。</summary>
+        private const float BackgroundExtension = 1920f;
+
         private readonly SkinConfig _skin;
         private readonly Sprite _defaultButtonSprite;
         private readonly StandardUISprites _standard;
@@ -142,6 +145,27 @@ namespace LineBattle.Game
             var img = CreateImage(name, parent, sprite, Color.white, x, y, w, h);
             img.enabled = sprite != null;
             return img;
+        }
+
+        /// <summary>
+        /// 背景用。16:9 でない画面で余る所に、画像の端の色をそのまま伸ばして敷く（画像の Wrap Mode が Clamp の時）。
+        /// 横に並ぶ背景がある側には伸ばさない。
+        /// </summary>
+        public static Image CreateBackground(string name, Transform parent, Sprite sprite, float x, float y, float w, float h,
+            bool extendLeft = true, bool extendRight = true)
+        {
+            if (sprite != null && sprite.texture.wrapMode == TextureWrapMode.Clamp
+                && sprite.rect.size == new Vector2(sprite.texture.width, sprite.texture.height))
+            {
+                float left = extendLeft ? BackgroundExtension : 0f, right = extendRight ? BackgroundExtension : 0f;
+                var rt = CreateRect(name + "Edge", parent);
+                Place(rt, x + (right - left) / 2, y, w + left + right, h + BackgroundExtension * 2);
+                var edge = rt.gameObject.AddComponent<RawImage>();
+                edge.texture = sprite.texture;
+                edge.uvRect = Rect.MinMaxRect(-left / w, -BackgroundExtension / h, 1f + right / w, 1f + BackgroundExtension / h);
+                edge.raycastTarget = false;
+            }
+            return CreateSkinImage(name, parent, sprite, x, y, w, h);
         }
 
         /// <summary>Unity 標準の Text。色は付けない（Text の既定＝白のまま）。outline なら、Skin に縁取りの色がある時だけ 1 ドットの縁を付ける。</summary>
