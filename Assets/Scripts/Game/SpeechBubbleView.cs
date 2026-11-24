@@ -23,6 +23,7 @@ namespace LineBattle.Game
         private RectTransform _rect;
         private Image _tail;
         private Text _text;
+        private int _maxFontSize;
         private float _left, _top, _width, _minHeight, _maxHeight, _tailY, _scale;
 
         /// <summary>表示中の案内文（行を分ける前の文章）。</summary>
@@ -54,7 +55,8 @@ namespace LineBattle.Game
             view._tail = UIFactory.CreateImage("TutorialBubbleTail", body.transform, tail, Color.white,
                 0, 0, tail.rect.width * Dot, tail.rect.height * Dot);
 
-            view._text = ui.CreateText("TutorialMessage", body.transform, "", MaxFontSize, 0, 0, width, minHeight, TextAnchor.MiddleLeft);
+            view._text = ui.CreateText("TutorialMessage", body.transform, "", MaxFontSize, 0, 0, width, minHeight, TextAnchor.MiddleLeft, outline: false);
+            view._maxFontSize = view._text.fontSize; // ドットフォントなら丸めた大きさ
             view._text.horizontalOverflow = HorizontalWrapMode.Wrap;
             view._text.color = UIFactory.StandardButtonTextColor;
             view.Layout();
@@ -83,7 +85,7 @@ namespace LineBattle.Game
 
             float textWidth = _width - Padding * 2;
             _text.rectTransform.sizeDelta = new Vector2(textWidth, _maxHeight - Padding * 2);
-            int size = MaxFontSize;
+            int size = _maxFontSize;
             SetText(size, textWidth);
             while (size > MinFontSize && _text.preferredHeight > _maxHeight - Padding * 2) SetText(--size, textWidth);
 

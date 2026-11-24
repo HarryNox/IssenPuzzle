@@ -7,7 +7,7 @@
 
 **タイトル（スコアアタック／バトル／クレジット／設定）→ 難易度選択 → キャラ選択 →「チュートリアルをプレイする？」→（チュートリアル →）各モード → リザルト** まで通しで遊べます。
 プレイ中は **一時停止**（画面右上の「ポーズ」か **P** キー）、**Esc** でゲームを終了します（サークル共通の `GameQuitHandler`）。
-見た目の素材はブロック 6 色・自機のキャラ 2 人（サクラ・ワカバ）・敵 6 体・カーソルだけ入っています。`Assets/Settings/Skin.asset` のスロットに画像を入れると、その画像で表示されます。
+見た目の素材は、タイトルロゴと背景のほかはすべてドット絵が入っています（ブロック・自機のキャラ・敵・カーソル・UI・アプリアイコンと、日本語のドットフォント）。`Assets/Settings/Skin.asset` のスロットに別の画像を入れると、その画像で表示されます。
 スロットが空の間は、遊ぶのに必要な最小限だけを表示します（下の「スロットが空のときの表示」）。
 
 ![スコアアタック（線を引いている最中）](Docs/screenshots/score_attack_drawing_line.png)
@@ -393,7 +393,7 @@ Inspector で編集するとそのまま反映されます（コードの変更�
 
 ## 素材の差し替え手順 — `Assets/Settings/Skin.asset`
 
-見た目の画像（Sprite）の参照は **すべて `Skin.asset` 1 か所** に集まっています。今入っているのはブロック 6 色（`Assets/Art/Blocks/`）・自機のキャラ 2 人（`Assets/Art/Characters/`）・敵 6 体（`Assets/Art/Enemies/`）・カーソル（`Assets/Art/Cursor/`）だけで、ほかは空です。
+見た目の画像（Sprite）の参照は **すべて `Skin.asset` 1 か所** に集まっています。今入っているのはブロック 6 色（`Assets/Art/Blocks/`）・自機のキャラ 2 人（`Assets/Art/Characters/`）・敵 6 体（`Assets/Art/Enemies/`）・カーソル（`Assets/Art/Cursor/`）・UI（`Assets/Art/UI/`）で、空なのは `titleLogo` と背景（`○○Background`）だけです。
 
 1. 作った PNG を **`Assets/Art/` の下**（サブフォルダでもよい。例：`Assets/Art/Blocks/`）に置く。
 2. 読み込みの設定は**自動でドット絵向けになります**（下の「Art/ の画像の自動設定」）。`Assets/Art/` の外に置いた時だけ、Inspector で Texture Type を `Sprite (2D and UI)`、Sprite Mode を Single にして Apply。
@@ -420,9 +420,42 @@ Inspector で編集するとそのまま反映されます（コードの変更�
 - 画像そのもの（ピクセル・大きさ）は変えません。ブロックは 256x256 の絵を 128x128 のマスに縮めて表示しています（32x32 のドット絵を 8 倍で書き出した物なので、1920x1080 の画面では 1 ドット = 4 px でそろって表示されます。1280x720 など倍率が割り切れない画面では、にじみはしませんが 1 ドットの幅が 1 px ほど不ぞろいになることがあります）。
 - .meta を git から取り込んだ時など、エディタに「ファイルが外で変わった」旨の確認（Reload）が出たら **Reload** を選んでください。
 
+### UI のドット絵 — `Assets/Art/UI/`
+
+![UI の素材一覧](Docs/screenshots/ui/contact_sheet.png)
+
+- **1 ドット = 画面の 4px**（1920x1080）。縁は墨色、地は生成り（ボタン・吹き出し）か藍（パネル・札）で、明るい背景でも暗い背景でも見えるように縁取りを付けています。アルファは 0 か 255 だけ（にじみなし）。
+- 4px でない物：
+
+| 画像 | 1 ドット | 理由 |
+| --- | --- | --- |
+| ボタンの文字 | 3px（48px の字） | 4px だと一番長い「スコアアタック」が 400px に入らない（枠は 4px） |
+| `Board/board_frame` | 2px | マスの間隔 134px・間 6px が 4 で割り切れない |
+| `Hud/hp_bar_frame` | 2px | 見える縁が 4px しかなく、墨と金の 2 本を入れるため |
+| `Controls/scrollbar_○○` | 3px | 幅 30px が 4 で割り切れない |
+| `Cursor/` | 2px（標準の時） | 今までのカーソルと同じ |
+| `Panels/tutorial_bubble(_tail)` | 画像は 1px | ゲームが 4 倍にして出す |
+
+- 高さ 90px のボタンと 150px の「ハイスコア更新」は、4 で割り切れない分だけ上下に 1px の透明の余白があります。
+- 伸び縮みする画像は **9 スライス**です（Sprite Editor で Border を付けた画像は自動で 9 スライス、付けない画像はそのまま伸ばします）：`buttonNormal` / `buttonPressed`、`hpBarFrame`、スライダーの溝と中身、スクロールバー、吹き出し。HP バーの中身・線は横にどこでも同じ絵なので、そのまま伸ばします。
+- `resultPanel` は、下の 60px を透明にして「リトライ」ボタンと重ならないようにしています。
+- クレジットの文章は、`creditsPanel` が入っている時はパネルの縁から 56px 内側に出します。
+- 文字入りのボタンの文言は、ゲーム内のボタン名と同じです（文言を変える時は画像も描き直す。個別の画像を外すと `buttonNormal` ＋文字になります）。
+- 描いたスクリプト（Python / Pillow）は `~/Desktop/UI素材/scripts/` にあります（`make_ui.py` で全部描き、`install.py` でこのフォルダに入れる）。
+
+**ドットフォント**：`Assets/Art/UI/Font/DotGothic16-Regular.ttf`（[DotGothic16](https://github.com/google/fonts/tree/main/ofl/dotgothic16)、SIL Open Font License 1.1。`OFL.txt` を同梱）。1 文字 16 ドットなので、`Skin.asset` の `fontDotSize`（16）の倍数に文字の大きさを丸めて表示します（40 → 48、36 → 32 など。`fontDotSize` を 0 にするか `font` を空にすると元の大きさ）。読み込みは Hinted Raster（にじまない）です。白い文字には `fontOutlineColor`（墨色）で 1 ドットの縁を付けています（背景が明るくても読めるように。透明にすると付けない）。ボタン・吹き出しの黒い文字とクレジットの文章には付きません。
+
+**アプリアイコン**：`Assets/Art/UI/Icon/app_icon.png`（1024x1024、1 ドット = 16px）。Project Settings → Player の Default Icon に設定しています。
+
+| ボタン | 一時停止 | バトル |
+| --- | --- | --- |
+| ![](Docs/screenshots/ui/difficulty_score_attack.png) | ![](Docs/screenshots/ui/pause.png) | ![](Docs/screenshots/ui/battle_effects.png) |
+| **クレジット（長い文章）** | **ゲームオーバー** | **ハイスコア更新** |
+| ![](Docs/screenshots/ui/credits_long_middle.png) | ![](Docs/screenshots/ui/result_game_over.png) | ![](Docs/screenshots/ui/result_new_record.png) |
+
 ### スロットが空のときの表示
 
-こちらで背景色・配色・飾り・ゲーム名などの見た目は付けていません。
+今は空なのはロゴと背景だけです。画像を外した時は次の表示になります。
 
 | 部分 | スロットが空のとき |
 | --- | --- |
@@ -455,14 +488,14 @@ Inspector で編集するとそのまま反映されます（コードの変更�
 | `characterSelectBackground` / `tutorialConfirmBackground` / `creditsBackground` / `settingsBackground` | 1920x1080 | キャラ選択・確認・クレジット・設定の背景 |
 | `tutorialConfirmPanel` / `creditsPanel` | 1200x600 / 1400x700 | 確認の文字とボタンの後ろ／クレジットの文章の後ろ |
 | `tutorialBubble` / `tutorialBubbleTail` | 12x12 / 6x9 など（1 ドット = 4px） | チュートリアルの吹き出しの枠（9 スライス）／しっぽ。空ならコードで描いたドット調（上の「チュートリアル」）。以前の `tutorialMessagePanel`（盤面の上の帯）は無くなりました |
-| `hpBarFrame` / `hpBarFillPlayer` / `hpBarFillEnemy` | 400x40 | 中身は横に伸び縮みする |
+| `hpBarFrame` / `hpBarFillPlayer` / `hpBarFillEnemy` | 400x40 | 中身は横に伸び縮みする。枠はチュートリアルで 220x40 でも使う（Border を付けると 9 スライス） |
 | `countPlate` | 160x64 | 「あと○」の札（数字は文字で表示） |
 | `previewFrame` | 128x128 | 消えるマスに重ねる予告枠 |
 | `line` | 64x32 | 引いている線（横に伸ばす） |
-| `clearEffect` / `attackProjectile` / `attackHit` | 256x256 | 消える瞬間／攻撃の弾／ヒット |
+| `clearEffect` / `attackProjectile` / `attackHit` | 256x256 / 80x80 / 256x256 | 消える瞬間（128px で出て広がる）／攻撃の弾（80px で出る）／ヒット（256px の 0.6〜1.2 倍） |
 | `buttonNormal` / `buttonPressed` | 400x120 | 全ボタン共通。入れるとその画像に文字（ボタン名）を重ねる。`pressed` は押下時 |
 | `startButton` 〜 `titleButton`、`characterDecideButton`（キャラ選択の「決定」）、`scoreAttackButton` / `battleButton` / `creditsButton` / `settingsButton` / `backButton` / `tutorialYesButton` / `tutorialNoButton` | 400x120（タイトルの 4 つは 400x100） | ボタン個別の画像。`normal` を入れると**文字なしで**その画像だけを表示。`pressed` は押下時（`startButton` は今は使っていません） |
-| `tutorialNextButton` / `tutorialSkipButton` | 220x90 | チュートリアルの「次へ／はじめる」「スキップ」 |
+| `tutorialNextButton` / `tutorialStartButton` / `tutorialSkipButton` | 220x90 | チュートリアルの「次へ」／最後のステップの「はじめる」（空なら「次へ」の画像のまま）／「スキップ」 |
 | `sliderBackground` / `sliderFill` / `sliderHandle`、`toggleBackground` / `toggleCheckmark`、`scrollbarBackground` / `scrollbarHandle` | 600x40 ほか | 設定のスライダー・トグル、クレジットのスクロールバー。空なら Unity 標準 |
 | `titleLogo` | 1200x400 | タイトルのロゴ |
 | `resultClear` / `resultGameOver` | 1000x300 | 入れると「CLEAR」「GAME OVER」の文字の代わりに表示 |
@@ -470,11 +503,11 @@ Inspector で編集するとそのまま反映されます（コードの変更�
 | `cursorStyles[]`（`fill` / `outline` / `fillPressed` / `outlinePressed` / `hotspot` / `size`）、`cursorScalesWithScreen` | 16x16〜64x64 など | ゲーム内カーソルの種類（上の「ゲーム内カーソル」）。設定が ON の時だけ使う。初期値は同梱の刀・矢印 |
 | `cursorColorSwatch` / `cursorColorCheckmark` | 56x56 | 設定画面の「カーソルの色」の色見本／選んでいる印。空なら Unity 標準（Background / Checkmark） |
 | `pauseButton` | 220x90 | プレイ中の右上の「ポーズ」 |
-| `pauseBackground` / `pausePanel` | 1920x1080 / 700x700 | 一時停止中の背景／ボタンの後ろ |
+| `pauseBackground` / `pausePanel` | 1920x1080 / 700x760 | 一時停止中の背景／ボタンの後ろ |
 | `pauseResumeButton` / `pauseRetryButton` / `pauseSettingsButton` / `pauseTitleButton` | 400x120 | 一時停止の「再開」「リトライ」「設定」「タイトルへ」 |
 | `resultPanel` | 1200x560 | リザルトの文字（スコア・最大連鎖など）の後ろ |
 | `highScorePlate` | 360x80 | 難易度選択のハイスコア表示の後ろ（1 行ごと） |
-| `font` | — | 空なら OS の標準フォント（ヒラギノ／游ゴシック等） |
+| `font` / `fontDotSize` | — | 空なら OS の標準フォント（ヒラギノ／游ゴシック等）。`fontDotSize` はドットフォントの 1 文字のドット数（上の「ドットフォント」） |
 
 音源は `Assets/Settings/Sound.asset` に同じ手順で AudioClip をドラッグします。
 
@@ -497,6 +530,7 @@ Assets/
   Art/Characters/   自機のキャラの画像（キャラごとのフォルダに 5 ポーズ＋ボール。Skin.asset の characters）
   Art/Enemies/      敵の画像（敵ごとのフォルダに 4 ポーズ。Skin.asset の enemies）
   Art/Cursor/       ゲーム内カーソルの画像（刀・矢印の塗り／縁取り）
+  Art/UI/           UI のドット絵（盤面・HP バー・パネル・ボタン・スライダーなど・リザルトの文字・押している間のカーソル・アプリアイコン）とドットフォント
   Audio/BGM/        BGM 3 曲（Sound.asset の BGM）
   Audio/SE/         SE 18 種（Sound.asset の SE。Tools/make_se.py で合成）
   Resources/        SlashEffect.asset（斬る演出の画像スロット・時間・ドットの大きさ）

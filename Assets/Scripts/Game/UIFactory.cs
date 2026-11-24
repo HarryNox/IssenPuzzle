@@ -24,6 +24,9 @@ namespace LineBattle.Game
         /// <summary>Unity 標準のボタン（GameObject → UI → Button）の文字色。</summary>
         public static readonly Color StandardButtonTextColor = new Color(0.196f, 0.196f, 0.196f, 1f);
 
+        /// <summary>スクロールする文章のパネルの縁から文字までの間（px）。</summary>
+        private const float ScrollPanelPadding = 56f;
+
         private readonly SkinConfig _skin;
         private readonly Sprite _defaultButtonSprite;
         private readonly StandardUISprites _standard;
@@ -56,8 +59,19 @@ namespace LineBattle.Game
             var img = t.GetComponent<Image>();
             if (img == null) return;
             img.sprite = sprite;
-            img.type = Image.Type.Simple;
+            img.type = TypeFor(sprite);
             img.color = Color.white;
+        }
+
+        /// <summary>Sprite Editor で Border を付けた画像は 9 スライス（伸ばしても縁の太さが変わらない）、無ければそのまま伸ばす。</summary>
+        private static Image.Type TypeFor(Sprite sprite) =>
+            sprite != null && sprite.border != Vector4.zero ? Image.Type.Sliced : Image.Type.Simple;
+
+        /// <summary>Skin の fontDotSize（ドットフォントの 1 文字のドット数）の倍数に丸めた文字の大きさ。フォントが空か 0 なら size のまま。</summary>
+        public int FontSize(int size)
+        {
+            int dot = _skin != null && _skin.font != null ? _skin.fontDotSize : 0;
+            return dot > 0 ? Mathf.Max(1, Mathf.FloorToInt((float)size / dot + 0.5f)) * dot : size;
         }
 
         public Font Font
@@ -116,6 +130,7 @@ namespace LineBattle.Game
         {
             img.sprite = sprite;
             img.color = sprite != null ? Color.white : fallbackColor;
+            img.type = TypeFor(sprite);
             img.preserveAspect = false;
         }
 
@@ -129,21 +144,31 @@ namespace LineBattle.Game
             return img;
         }
 
-        /// <summary>Unity 標準の Text。色は付けない（Text の既定のまま）。</summary>
+        /// <summary>Unity 標準の Text。色は付けない（Text の既定＝白のまま）。outline なら、Skin に縁取りの色がある時だけ 1 ドットの縁を付ける。</summary>
         public Text CreateText(string name, Transform parent, string text, int size,
-            float x, float y, float w, float h, TextAnchor anchor = TextAnchor.MiddleCenter)
+            float x, float y, float w, float h, TextAnchor anchor = TextAnchor.MiddleCenter, bool outline = true)
         {
             var rt = CreateRect(name, parent);
             Place(rt, x, y, w, h);
             var t = rt.gameObject.AddComponent<Text>();
             t.font = Font;
             t.text = text;
-            t.fontSize = size;
+            t.fontSize = FontSize(size);
             t.alignment = anchor;
             t.horizontalOverflow = HorizontalWrapMode.Overflow;
             t.verticalOverflow = VerticalWrapMode.Overflow;
             t.raycastTarget = false;
+            if (outline) AddOutline(t);
             return t;
+        }
+
+        private void AddOutline(Text t)
+        {
+            if (_skin == null || _skin.font == null || _skin.fontDotSize <= 0 || _skin.fontOutlineColor.a <= 0f) return;
+            float dot = (float)t.fontSize / _skin.fontDotSize;
+            var o = t.gameObject.AddComponent<Outline>();
+            o.effectColor = _skin.fontOutlineColor;
+            o.effectDistance = new Vector2(dot, dot);
         }
 
         /// <summary>
@@ -161,23 +186,35 @@ namespace LineBattle.Game
             if (normal == null && _defaultButtonSprite != null) img.type = Image.Type.Sliced;
             var button = img.gameObject.AddComponent<Button>();
             button.targetGraphic = img;
-            if (normal != null && pressed != null)
-            {
-                button.transition = Selectable.Transition.SpriteSwap;
-                var state = button.spriteState;
-                state.pressedSprite = pressed;
-                state.selectedSprite = normal;
-                button.spriteState = state;
-            }
+            if (normal != null && pressed != null) SetSpriteSwap(button, normal, pressed);
             button.onClick.AddListener(() => ButtonClicked?.Invoke());
             button.onClick.AddListener(onClick);
 
             if (!custom)
             {
-                var t = CreateText("Label", img.transform, label, 40, w / 2, h / 2, w, h);
+                var t = CreateText("Label", img.transform, label, 40, w / 2, h / 2, w, h, outline: false);
                 t.color = StandardButtonTextColor;
             }
             return button;
+        }
+
+        private static void SetSpriteSwap(Button button, Sprite normal, Sprite pressed)
+        {
+            button.transition = Selectable.Transition.SpriteSwap;
+            var state = button.spriteState;
+            state.pressedSprite = pressed;
+            state.selectedSprite = normal;
+            button.spriteState = state;
+        }
+
+        /// <summary>
+        /// 作った後のボタンの画像を替える（「次へ」→「はじめる」）。文字の付いたボタン（個別画像が無い）と、替える画像が空の時は何もしない。
+        /// </summary>
+        public static void SetButtonSprites(Button button, ButtonSprites sprites)
+        {
+            if (sprites == null || sprites.normal == null || button.GetComponentInChildren<Text>(true) != null) return;
+            SetSprite((Image)button.targetGraphic, sprites.normal, Color.white);
+            if (sprites.pressed != null) SetSpriteSwap(button, sprites.normal, sprites.pressed);
         }
 
         /// <summary>Unity 標準 UI のスライダー（GameObject → UI → Slider）を、ステージ座標で中心 (x, y)・大きさ (w, h) に置く。</summary>
@@ -217,10 +254,12 @@ namespace LineBattle.Game
             var text = rt.Find("Label").GetComponent<Text>();
             text.font = Font;
             text.text = label;
-            text.fontSize = 40;
+            text.fontSize = FontSize(40);
             text.color = Color.white; // 他の文字（Text の既定色）とそろえる
             text.alignment = TextAnchor.MiddleLeft;
             text.horizontalOverflow = HorizontalWrapMode.Overflow;
+            text.verticalOverflow = VerticalWrapMode.Overflow; // 行の高さが欄より少し高いフォントでも消えないように
+            AddOutline(text);
             var lrt = text.rectTransform;
             lrt.offsetMin = new Vector2(h + 16, 0);
             lrt.offsetMax = Vector2.zero;
@@ -272,28 +311,24 @@ namespace LineBattle.Game
 
         /// <summary>
         /// 縦にスクロールする複数行の文字（Unity 標準 UI の Scroll View ＋ 標準の Text）。
-        /// 文字の後ろのパネルは panel が空なら描かない。横スクロールは無し。
+        /// 文字の後ろのパネルは panel が空なら描かない（ある時は、文字がパネルの縁にかからないよう内側に置く）。横スクロールは無し。
         /// </summary>
         public Text CreateScrollText(string name, Transform parent, Sprite panel, int fontSize,
             float x, float y, float w, float h, out ScrollRect scroll)
         {
+            CreateSkinImage(name + "Panel", parent, panel, x, y, w, h);
+            if (panel != null)
+            {
+                w -= ScrollPanelPadding * 2;
+                h -= ScrollPanelPadding * 2;
+            }
             var go = DefaultControls.CreateScrollView(StandardResources);
             go.name = name;
             var rt = (RectTransform)go.transform;
             rt.SetParent(parent, false);
             SetLayerRecursive(go, parent.gameObject.layer);
             Place(rt, x, y, w, h);
-            var rootImg = go.GetComponent<Image>();
-            if (panel != null)
-            {
-                rootImg.sprite = panel;
-                rootImg.type = Image.Type.Simple;
-                rootImg.color = Color.white;
-            }
-            else
-            {
-                rootImg.enabled = false; // Scroll View 標準の薄い白の下地は描かない
-            }
+            go.GetComponent<Image>().enabled = false; // Scroll View 標準の薄い白の下地は描かない
 
             scroll = go.GetComponent<ScrollRect>();
             scroll.horizontal = false;
@@ -324,7 +359,7 @@ namespace LineBattle.Game
             var fitter = content.gameObject.AddComponent<ContentSizeFitter>();
             fitter.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
 
-            var text = CreateText("Text", content, "", fontSize, 0, 0, w, h, TextAnchor.UpperLeft);
+            var text = CreateText("Text", content, "", fontSize, 0, 0, w, h, TextAnchor.UpperLeft, outline: false); // パネルの上なので縁は付けない
             text.horizontalOverflow = HorizontalWrapMode.Wrap;
             text.verticalOverflow = VerticalWrapMode.Overflow;
             return text;

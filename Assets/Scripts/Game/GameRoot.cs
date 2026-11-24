@@ -37,6 +37,9 @@ namespace LineBattle.Game
         /// <summary>テスト用：null 以外なら PlayerPrefs の代わりにこれへ保存する（シーンを読む前に入れる）。</summary>
         public static IKeyValueStore StoreOverride;
 
+        /// <summary>テスト用：null 以外なら Skin.asset の代わりにこれで画面を組み立てる（シーンを読む前に入れる）。</summary>
+        public static SkinConfig SkinOverride;
+
         [SerializeField] private GameConfig config;
         [SerializeField] private SkinConfig skin;
         [SerializeField] private SoundConfig sound;
@@ -207,6 +210,7 @@ namespace LineBattle.Game
         private void Awake()
         {
             if (config == null) config = ScriptableObject.CreateInstance<GameConfig>();
+            if (SkinOverride != null) skin = SkinOverride;
             if (skin == null) skin = ScriptableObject.CreateInstance<SkinConfig>();
             if (sound == null) sound = ScriptableObject.CreateInstance<SoundConfig>();
             if (credits == null) credits = ScriptableObject.CreateInstance<CreditsConfig>();
@@ -590,7 +594,7 @@ namespace LineBattle.Game
             var t = _pause.transform;
             UIFactory.CreateSkinImage("PauseBackground", t, skin.pauseBackground, 960, 540, 1920, 1080);
             UIFactory.CreateImage("PauseBlocker", t, null, Color.clear, 960, 540, 1920, 1080, raycast: true);
-            UIFactory.CreateSkinImage("PausePanel", t, skin.pausePanel, 960, 520, 700, 700);
+            UIFactory.CreateSkinImage("PausePanel", t, skin.pausePanel, 960, 500, 700, 760);
             _ui.CreateText("PauseText", t, "一時停止", 56, 960, 800, 700, 100);
             _ui.CreateButton("Button_PauseResume", t, skin.pauseResumeButton, "再開", 960, 650, Resume);
             _ui.CreateButton("Button_PauseRetry", t, skin.pauseRetryButton, "リトライ", 960, 510, PauseRetry);

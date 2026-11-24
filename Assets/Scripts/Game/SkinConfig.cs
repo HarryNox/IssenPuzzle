@@ -120,7 +120,7 @@ namespace LineBattle.Game
         [Tooltip("吹き出しのしっぽ（左向き。右端の 1 ドットが枠に重なる。1 ドット = 画面の 4px。空ならコードで描いたしっぽ）6x9 など")] public Sprite tutorialBubbleTail;
         [Tooltip("クレジットの文章の後ろ 1400x700")] public Sprite creditsPanel;
 
-        [Header("HP バー 400x40（中身は横に伸び縮みする）")]
+        [Header("HP バー 400x40（中身は横に伸び縮みする。枠は 220x40 でも使うので、Sprite Editor で Border を付けると 9 スライスになる）")]
         public Sprite hpBarFrame;
         public Sprite hpBarFillPlayer;
         public Sprite hpBarFillEnemy;
@@ -158,7 +158,8 @@ namespace LineBattle.Game
         [Tooltip("難易度選択・キャラ選択・クレジット・設定の「戻る」")] public ButtonSprites backButton = new ButtonSprites();
         [Tooltip("「チュートリアルをプレイする？」の「する」")] public ButtonSprites tutorialYesButton = new ButtonSprites();
         [Tooltip("「チュートリアルをプレイする？」の「しない」")] public ButtonSprites tutorialNoButton = new ButtonSprites();
-        [Tooltip("チュートリアルの「次へ」「はじめる」（220x90）")] public ButtonSprites tutorialNextButton = new ButtonSprites();
+        [Tooltip("チュートリアルの「次へ」（220x90）")] public ButtonSprites tutorialNextButton = new ButtonSprites();
+        [Tooltip("チュートリアルの最後のステップの「はじめる」（220x90。空なら「次へ」の画像のまま）")] public ButtonSprites tutorialStartButton = new ButtonSprites();
         [Tooltip("チュートリアルの「スキップ」（220x90）")] public ButtonSprites tutorialSkipButton = new ButtonSprites();
 
         [Header("設定画面のスライダー・トグル／クレジットのスクロールバー（空なら Unity 標準 UI の見た目）")]
@@ -192,7 +193,7 @@ namespace LineBattle.Game
         [Header("一時停止（空なら描かない／Unity 標準のボタン）")]
         [Tooltip("プレイ中の「ポーズ」ボタン（220x90）")] public ButtonSprites pauseButton = new ButtonSprites();
         [Tooltip("一時停止中の背景 1920x1080")] public Sprite pauseBackground;
-        [Tooltip("一時停止のボタンの後ろ 700x700")] public Sprite pausePanel;
+        [Tooltip("一時停止のボタンの後ろ 700x760")] public Sprite pausePanel;
         [Tooltip("「再開」")] public ButtonSprites pauseResumeButton = new ButtonSprites();
         [Tooltip("「リトライ」")] public ButtonSprites pauseRetryButton = new ButtonSprites();
         [Tooltip("「タイトルへ」")] public ButtonSprites pauseTitleButton = new ButtonSprites();
@@ -204,6 +205,10 @@ namespace LineBattle.Game
 
         [Header("フォント（空なら OS の標準フォント）")]
         public Font font;
+        [Tooltip("ドットフォントの 1 文字のドット数（DotGothic16 なら 16）。文字の大きさを、その倍数の近い方に丸める（ドットの幅がそろう）。0 なら丸めない")]
+        [Min(0)] public int fontDotSize;
+        [Tooltip("白い文字の縁取りの色（背景が明るくても読めるように。太さは文字の 1 ドット）。fontDotSize が 0 か、この色が透明なら付けない")]
+        public Color fontOutlineColor = Color.clear;
 
         /// <summary>カーソルの種類の index 番目（範囲外なら先頭。一覧が空なら null）。</summary>
         public CursorStyle CursorStyle(int index)

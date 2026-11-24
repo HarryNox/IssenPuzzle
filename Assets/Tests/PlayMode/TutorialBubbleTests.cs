@@ -78,7 +78,9 @@ namespace LineBattle.Tests
             foreach (var name in new[] { "Enemy", "EnemyHpBar", "PlayerHpBar" })
             {
                 var img = _root.GetComponentsInChildren<Image>(false).FirstOrDefault(i => i.name == name);
-                if (img != null) Assert.That(all.Overlaps(StageRect(img.rectTransform)), Is.False, what + " " + name);
+                if (img == null) continue;
+                var r = StageRect(img.rectTransform);
+                Assert.That(bubble.Overlaps(r) || tail.Overlaps(r), Is.False, what + " " + name); // しっぽは枠の左に出ているだけなので別々に見る
             }
 
             // 文字は枠の中
@@ -137,6 +139,8 @@ namespace LineBattle.Tests
         [UnityTest]
         public IEnumerator Empty_slots_use_dot_bubble_and_long_text_shrinks_to_fit()
         {
+            GameRoot.SkinOverride = SkinWithoutUI();
+            yield return LoadMain();
             Assert.That(_root.Skin.tutorialBubble, Is.Null);
             var cfg = ScriptableObject.CreateInstance<TutorialConfig>();
             _disposables.Add(cfg);

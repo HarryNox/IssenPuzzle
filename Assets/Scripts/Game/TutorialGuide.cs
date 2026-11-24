@@ -22,6 +22,7 @@ namespace LineBattle.Game
         private SpeechBubbleView _bubble;
         private Button _next;
         private Text _nextLabel;
+        private SkinConfig _skin;
         private bool _finished;
 
         public TutorialProgress Progress { get; private set; }
@@ -33,6 +34,7 @@ namespace LineBattle.Game
         public void Init(PuzzleScreen screen, UIFactory ui, SkinConfig skin, TutorialStep[] steps, Action onFinished)
         {
             _screen = screen;
+            _skin = skin;
             _steps = steps ?? new TutorialStep[0];
             _onFinished = onFinished;
             Progress = new TutorialProgress(_steps.Length);
@@ -83,6 +85,7 @@ namespace LineBattle.Game
                     _screen.InputLocked = true;
                     _next.gameObject.SetActive(true);
                     if (_nextLabel != null) _nextLabel.text = Progress.IsLastStep ? "はじめる" : "次へ";
+                    if (Progress.IsLastStep) UIFactory.SetButtonSprites(_next, _skin.tutorialStartButton);
                     break;
             }
         }

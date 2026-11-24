@@ -161,7 +161,8 @@ namespace LineBattle.Tests
             foreach (var n in new[] { "Button_PauseResume", "Button_PauseRetry", "Button_PauseSettings", "Button_PauseTitle" })
                 Assert.That(_root.FindButton(n).gameObject.activeInHierarchy, Is.True, n);
             Assert.That(FindImage("PauseBackground").enabled, Is.False, "背景は Skin が空なら描かない");
-            Assert.That(FindImage("PausePanel").enabled, Is.False);
+            Assert.That(FindImage("PausePanel").sprite, Is.SameAs(_root.Skin.pausePanel));
+            Assert.That(FindImage("PausePanel").enabled, Is.EqualTo(_root.Skin.pausePanel != null), "パネルも Skin が空なら描かない");
             yield return Click("Button_PauseResume");
             Assert.That(_root.IsPaused, Is.False);
             Assert.That(Time.timeScale, Is.EqualTo(1f));
@@ -546,8 +547,8 @@ namespace LineBattle.Tests
             Assert.That(_root.LastStats.TotalCleared, Is.EqualTo(cleared));
             Assert.That(_root.ResultStatsLabel, Is.EqualTo($"最大連鎖 {maxChain}　消したブロック {cleared}"));
             Assert.That(FindText("ResultStatsText").gameObject.activeInHierarchy, Is.True);
-            Assert.That(FindText("ResultSubText").text, Is.EqualTo("ハイスコア更新"));
-            Assert.That(FindImage("ResultPanel").enabled, Is.False, "パネルは Skin が空なら描かない");
+            AssertResultImage("ResultSubImage", "ResultSubText", _root.Skin.resultNewRecord);
+            Assert.That(FindImage("ResultPanel").enabled, Is.EqualTo(_root.Skin.resultPanel != null), "パネルは Skin が空なら描かない");
 
             // 難易度選択でハイスコアを確認できる（スコアアタックの時だけ、難易度ごと）
             yield return Click("Button_Title");
@@ -580,7 +581,7 @@ namespace LineBattle.Tests
             yield return StartBattle(Difficulty.Normal);
             yield return Tap(3, 3);
             Assert.That(_root.Current, Is.EqualTo(ScreenId.Result));
-            Assert.That(FindText("ResultText").text, Is.EqualTo("CLEAR"));
+            AssertResultImage("ResultImage", "ResultText", _root.Skin.resultClear);
             Assert.That(_root.LastStats.TotalCleared, Is.GreaterThanOrEqualTo(1));
             Assert.That(_root.ResultStatsLabel, Is.EqualTo($"最大連鎖 {_root.LastStats.MaxChain}　消したブロック {_root.LastStats.TotalCleared}"));
         }

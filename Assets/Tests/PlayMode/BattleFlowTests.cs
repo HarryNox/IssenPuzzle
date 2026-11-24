@@ -227,7 +227,9 @@ namespace LineBattle.Tests
         [UnityTest]
         public IEnumerator Empty_skin_draws_no_backgrounds_decorations_or_logo_text()
         {
-            Assert.That(_root.Skin.titleBackground, Is.Null, "初期の Skin は空");
+            GameRoot.SkinOverride = SkinWithoutUI();
+            yield return LoadMain();
+            Assert.That(_root.Skin.buttonNormal, Is.Null, "UI の画像が空の Skin");
             Assert.That(_root.UICamera.clearFlags, Is.EqualTo(CameraClearFlags.Skybox), "カメラの背景は Unity の既定のまま");
 
             // 各画面（タイトル・難易度選択・キャラ選択・確認・リザルト・クレジット・設定）の背景、ロゴ、パネル、リザルト画像は描かない
@@ -288,6 +290,21 @@ namespace LineBattle.Tests
             yield return null;
             Assert.That(FindImage("ResultImage").enabled, Is.False);
             Assert.That(_root.GetComponentsInChildren<Text>(false).Select(t => t.text).First(), Is.EqualTo("GAME OVER"));
+            _root.ShowResult(true);
+            Assert.That(FindText("ResultText").text, Is.EqualTo("CLEAR"));
+            _root.ShowScoreResult(10);
+            Assert.That(FindText("ResultSubText").text, Is.EqualTo("ハイスコア更新"));
+
+            // チュートリアルの「次へ」は最後のステップで「はじめる」になる（標準のボタン＋文字）
+            _root.ShowTitle();
+            yield return OpenConfirm(GameMode.ScoreAttack, Difficulty.Normal);
+            yield return Click("Button_TutorialYes");
+            yield return Tap(3, 3);
+            var next = _root.FindButton("Button_TutorialNext").GetComponentInChildren<Text>();
+            Assert.That(next.text, Is.EqualTo("次へ"));
+            yield return Click("Button_TutorialNext");
+            yield return Tap(TutorialBoards.ChainTarget.Col, TutorialBoards.ChainTarget.Row);
+            Assert.That(next.text, Is.EqualTo("はじめる"));
         }
 
         [UnityTest]

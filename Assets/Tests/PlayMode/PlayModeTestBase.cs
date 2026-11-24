@@ -57,10 +57,24 @@ namespace LineBattle.Tests
 
         protected readonly List<Object> _disposables = new List<Object>();
 
+        /// <summary>UI の画像・フォントを全部空にした Skin の写し（ブロック・キャラ・敵・カーソルはそのまま）。</summary>
+        protected SkinConfig SkinWithoutUI()
+        {
+            var skin = Object.Instantiate(_root.Skin);
+            _disposables.Add(skin);
+            foreach (var f in typeof(SkinConfig).GetFields())
+            {
+                if (f.FieldType == typeof(Sprite) || f.FieldType == typeof(Font)) f.SetValue(skin, null);
+                else if (f.FieldType == typeof(ButtonSprites)) f.SetValue(skin, new ButtonSprites());
+            }
+            return skin;
+        }
+
         [TearDown]
         public void TearDown()
         {
             GameRoot.StoreOverride = null;
+            GameRoot.SkinOverride = null;
             AudioListener.volume = 1f;
             SlashEffectConfig.Override = null;
             if (_slash != null) Object.Destroy(_slash);
@@ -210,6 +224,15 @@ namespace LineBattle.Tests
             var t = _root.GetComponentsInChildren<Text>(true).FirstOrDefault(x => x.name == name);
             Assert.That(t, Is.Not.Null, name);
             return t;
+        }
+
+        /// <summary>リザルトの 1 行が、画像（Skin に入っている物）で出ていて文字は空。</summary>
+        protected void AssertResultImage(string image, string text, Sprite expected)
+        {
+            Assert.That(expected, Is.Not.Null, image);
+            Assert.That(FindImage(image).enabled, Is.True, image);
+            Assert.That(FindImage(image).sprite, Is.SameAs(expected), image);
+            Assert.That(FindText(text).text, Is.EqualTo(""), text);
         }
 
         protected IEnumerable<Image> FindImages(string name) =>

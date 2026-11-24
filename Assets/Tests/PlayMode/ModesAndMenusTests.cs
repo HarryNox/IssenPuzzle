@@ -126,7 +126,7 @@ namespace LineBattle.Tests
             // 4. モードの目的 →「はじめる」で本編
             Assert.That(Guide.Progress.Index, Is.EqualTo(3));
             Assert.That(Guide.MessageLabel, Is.EqualTo(steps[3].message));
-            Assert.That(_root.FindButton("Button_TutorialNext").GetComponentInChildren<Text>().text, Is.EqualTo("はじめる"));
+            Assert.That(((Image)_root.FindButton("Button_TutorialNext").targetGraphic).sprite, Is.SameAs(_root.Skin.tutorialStartButton.normal), "「はじめる」の画像");
             yield return Click("Button_TutorialNext");
             Assert.That(_root.Current, Is.EqualTo(mode == GameMode.Battle ? ScreenId.Battle : ScreenId.ScoreAttack));
             Assert.That(Play.IsTutorial, Is.False);
@@ -215,7 +215,7 @@ namespace LineBattle.Tests
             Assert.That(first.Score, Is.GreaterThanOrEqualTo(sum));
             Assert.That(first.IsNewRecord, Is.True, "初回は必ずハイスコア更新");
             Assert.That(FindText("ResultText").text, Is.EqualTo($"スコア {first.Score}"));
-            Assert.That(FindText("ResultSubText").text, Is.EqualTo("ハイスコア更新"));
+            AssertResultImage("ResultSubImage", "ResultSubText", _root.Skin.resultNewRecord);
             Assert.That(_store.GetInt(HighScoreStore.Key(Difficulty.Normal), -1), Is.EqualTo(first.Score));
             Assert.That(_store.HasKey(HighScoreStore.Key(Difficulty.Hard)), Is.False, "ほかの難易度には入れない");
 
