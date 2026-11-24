@@ -9,7 +9,7 @@ using Object = UnityEngine.Object;
 
 namespace LineBattle.Tests
 {
-    /// <summary>Assets/Audio/BGM の 3 曲の読み込み設定と、Sound.asset の割り当て・代わりの BGM。</summary>
+    /// <summary>Assets/Audio/BGM の 6 曲の読み込み設定と、Sound.asset の割り当て・代わりの BGM。</summary>
     public class BgmAssetTests
     {
         private const string Dir = "Assets/Audio/BGM/";
@@ -17,7 +17,11 @@ namespace LineBattle.Tests
         private const string Play = "BGM_Play_A_Pop.wav";
         private const string Finale = "BGM_Finale_C_Drive.wav";
 
-        private static readonly string[] Files = { Title, Play, Finale };
+        private const string Clear = "BGM_Result_Clear.wav";
+        private const string GameOver = "BGM_Result_GameOver.wav";
+        private const string Score = "BGM_Result_Score.wav";
+
+        private static readonly string[] Files = { Title, Play, Finale, Clear, GameOver, Score };
 
         private static SoundConfig Sound => AssetDatabase.LoadAssetAtPath<SoundConfig>("Assets/Settings/Sound.asset");
 
@@ -34,6 +38,10 @@ namespace LineBattle.Tests
             Check("scoreAttackBgm", Sound.scoreAttackBgm, Play);
             Check("battleBossBgm", Sound.battleBossBgm, Finale);
             Check("scoreAttackFinaleBgm", Sound.scoreAttackFinaleBgm, Finale);
+            Check("resultBgm", Sound.resultBgm, Score);
+            Check("resultClearBgm", Sound.resultClearBgm, Clear);
+            Check("resultGameOverBgm", Sound.resultGameOverBgm, GameOver);
+            Check("scoreResultBgm", Sound.scoreResultBgm, Score);
             Assert.That(Sound.bgmFadeTime, Is.EqualTo(0.5f).Within(1e-4));
         }
 

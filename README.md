@@ -198,7 +198,7 @@
 | フルスクリーン | ON（画面の解像度のままのボーダーレス全画面）／ OFF（16:9 のウィンドウ。画面に収まる 1920x1080 / 1600x900 / 1280x720 / 960x540） | **ON**（展示用ランチャーからの起動を想定） |
 
 - 変えるとすぐ端末に保存され（PlayerPrefs、キーは `LineBattle.Settings.*`）、次に起動しても残ります。
-- 音量は BGM 用・SE 用の AudioSource に掛かります。音源は **`Assets/Settings/Sound.asset`** のスロットに入れると鳴ります（下の「音の鳴らし所」）。今は BGM 3 曲と SE 18 種が入っています（リザルトなどの BGM は空）。
+- 音量は BGM 用・SE 用の AudioSource に掛かります。音源は **`Assets/Settings/Sound.asset`** のスロットに入れると鳴ります（下の「音の鳴らし所」）。今は BGM 6 曲と SE 18 種が入っています（チュートリアルとクレジットの BGM は空）。
 - フルスクリーンの切り替えはすぐ反映され、次に起動した時もその表示で始まります（エディタでは Game ビューを変えません）。ウィンドウは大きさを変えられ、どの大きさ・比率でも 1920x1080 の枠が中央に収まります（足りない側は帯）。
 
 ## ゲーム内カーソル（ソフトウェアカーソル）
@@ -272,13 +272,16 @@
 ## 音の鳴らし所 — `Assets/Settings/Sound.asset`
 
 すべて空でも動きます（空のスロットは鳴らさない）。AudioClip をドラッグするだけで、その瞬間に鳴ります。
-今入っているのは BGM 3 曲（`Assets/Audio/BGM/`）と SE 18 種（`Assets/Audio/SE/`）です（リザルトなどの BGM は空）。
+今入っているのは BGM 6 曲（`Assets/Audio/BGM/`）と SE 18 種（`Assets/Audio/SE/`）です（チュートリアルとクレジットの BGM は空）。
 
 | 曲 | ファイル | 割り当て |
 | --- | --- | --- |
 | B（跳ねるシャッフル） | `BGM_Title_B_Shuffle.wav` | `titleBgm` |
 | A（王道ポップ） | `BGM_Play_A_Pop.wav` | `battleBgm`・`scoreAttackBgm` |
 | C（疾走アルペジオ） | `BGM_Finale_C_Drive.wav` | `battleBossBgm`・`scoreAttackFinaleBgm` |
+| リザルト・クリア（E メジャー・140 BPM・27.4 秒） | `BGM_Result_Clear.wav` | `resultClearBgm` |
+| リザルト・ゲームオーバー（G メジャー・96 BPM・30.0 秒） | `BGM_Result_GameOver.wav` | `resultGameOverBgm` |
+| リザルト・スコアアタック（C メジャー・112 BPM・25.7 秒） | `BGM_Result_Score.wav` | `scoreResultBgm`・`resultBgm` |
 
 | BGM（ループ） | 流れる場面 |
 | --- | --- |
@@ -294,6 +297,8 @@
 - 一時停止中も BGM は流したままです。同じ曲が続く画面の移動では、頭から鳴り直しません。リトライすると確認の画面で `titleBgm`、始まると通常の BGM に戻ります。
 - 曲から曲への切り替えはクロスフェードです（`Sound.asset` の `bgmFadeTime`、初期値 0.5 秒。0 ですぐ切り替え）。フェード中も一時停止中も BGM の音量設定が効きます。音が無い所から始まる時と、無音になる時（リザルトの BGM が空）はフェードしません。
 - 曲は 16bit の WAV を置き、ビルドでは Vorbis（Quality 100、サンプルレートそのまま）に圧縮します。**Decompress On Load** で読み込むので、ループの継ぎ目はサンプル単位でつながります（長さが WAV と同じことと継ぎ目をテストで確認）。差し替える時も Inspector で同じ設定にしてください（MP3 は先頭に無音が入るので使わない）。
+- リザルトの 3 曲は、A / B / C と同じ音源（矩形波 2 系統・4bit 三角波・LFSR ノイズ）で合成したオリジナルです。`python3 Tools/make_result_bgm.py`（numpy・scipy）で作り直せます（何度作っても同じ WAV）。`--export フォルダ` で、日本語名の WAV と GarageBand などで開ける MIDI を書き出します。SE（クリア・ゲームオーバー・最後の線・ハイスコア更新）がリザルトの頭で鳴るので、1 小節目は主旋律を休ませて静かにし、SE とぶつかりにくい和音（クリアとスコアアタックは SE と同じ A、ゲームオーバーは Em）で始めています。音量は A / B / C より 1 dB 下（-17 LUFS）です。
+- `python3 Tools/check_result_bgm.py [書き出したフォルダ]` で、長さ・継ぎ目・音量・SE と重ねた時のピーク・曲どうしの違い・MIDI の音符数と長さを測ります。
 
 | SE | 鳴る瞬間 |
 | --- | --- |
@@ -531,7 +536,7 @@ Assets/
   Art/Enemies/      敵の画像（敵ごとのフォルダに 4 ポーズ。Skin.asset の enemies）
   Art/Cursor/       ゲーム内カーソルの画像（刀・矢印の塗り／縁取り）
   Art/UI/           UI のドット絵（盤面・HP バー・パネル・ボタン・スライダーなど・リザルトの文字・押している間のカーソル・アプリアイコン）とドットフォント
-  Audio/BGM/        BGM 3 曲（Sound.asset の BGM）
+  Audio/BGM/        BGM 6 曲（Sound.asset の BGM。リザルトの 3 曲は Tools/make_result_bgm.py で合成）
   Audio/SE/         SE 18 種（Sound.asset の SE。Tools/make_se.py で合成）
   Resources/        SlashEffect.asset（斬る演出の画像スロット・時間・ドットの大きさ）
   Scenes/Main.unity 起動シーン（カメラと GameRoot だけ。画面はコードで組み立てる）
@@ -539,6 +544,7 @@ Assets/
   Tests/PlayMode/   画面を動かすテスト（線を引く操作の模擬、遷移、チュートリアル、ハイスコア、設定の保存、BGM の切り替え、SE、スクリーンショット）
 Tools/
   make_se.py        SE 18 種を合成するスクリプト（check_se.py は長さ・音量・同時発音などの測定）
+  make_result_bgm.py  リザルトの BGM 3 曲を合成するスクリプト（check_result_bgm.py は長さ・継ぎ目・音量などの測定）
 Docs/
   spec_v0_6.*       仕様
   screenshots/      実際の画面のキャプチャ

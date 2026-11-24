@@ -17,12 +17,12 @@ MonoBehaviour:
   battleBossBgm: {fileID: 8300000, guid: 34c127586abbf4b98a8d64aca7c16262, type: 3}
   scoreAttackBgm: {fileID: 8300000, guid: 085c736576e6140e3aaeb045eee0cdec, type: 3}
   scoreAttackFinaleBgm: {fileID: 8300000, guid: 34c127586abbf4b98a8d64aca7c16262, type: 3}
-  resultBgm: {fileID: 0}
+  resultBgm: {fileID: 8300000, guid: cc42458fcf5e4df4b3c5bfd6bf31b34a, type: 3}
   tutorialBgm: {fileID: 0}
   creditsBgm: {fileID: 0}
-  resultClearBgm: {fileID: 0}
-  resultGameOverBgm: {fileID: 0}
-  scoreResultBgm: {fileID: 0}
+  resultClearBgm: {fileID: 8300000, guid: 727379684cf34e1fb4de5e5fb78dd148, type: 3}
+  resultGameOverBgm: {fileID: 8300000, guid: 7abad6eac9974de5878d26e0c7a49265, type: 3}
+  scoreResultBgm: {fileID: 8300000, guid: cc42458fcf5e4df4b3c5bfd6bf31b34a, type: 3}
   bgmFadeTime: 0.5
   buttonSe: {fileID: 8300000, guid: 8aa730bb7e63bad8c00d0ef788131ed3, type: 3}
   lineStartSe: {fileID: 8300000, guid: 8ebcf8875ec25926f3d18265749b8540, type: 3}

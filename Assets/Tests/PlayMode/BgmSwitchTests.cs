@@ -10,12 +10,15 @@ using Object = UnityEngine.Object;
 
 namespace LineBattle.Tests
 {
-    /// <summary>場面ごとの BGM の切り替え（実際の Sound.asset の曲で、タイトル B・プレイ中 A・終盤 C）とクロスフェード。</summary>
+    /// <summary>場面ごとの BGM の切り替え（実際の Sound.asset の曲で、タイトル B・プレイ中 A・終盤 C・リザルト 3 曲）とクロスフェード。</summary>
     public class BgmSwitchTests : PlayModeTestBase
     {
         private const string A = "BGM_Play_A_Pop";
         private const string B = "BGM_Title_B_Shuffle";
         private const string C = "BGM_Finale_C_Drive";
+        private const string Clear = "BGM_Result_Clear";
+        private const string GameOver = "BGM_Result_GameOver";
+        private const string ScoreResult = "BGM_Result_Score";
 
         private SoundPlayer Sound => _root.Sound;
 
@@ -77,7 +80,7 @@ namespace LineBattle.Tests
             }
             yield return Tap(3, 3);
             Assert.That(_root.Current, Is.EqualTo(ScreenId.Result));
-            yield return Expect(null, "リザルト（resultBgm が空）");
+            yield return Expect(ScoreResult, "スコアアタックのリザルト");
 
             yield return Click("Button_Retry");
             yield return Expect(B, "リトライの確認");
@@ -117,7 +120,7 @@ namespace LineBattle.Tests
                 {
                     yield return Tap(3, 3);
                     Assert.That(_root.LastResultWasClear, Is.True);
-                    yield return Expect(null, "クリアのリザルト");
+                    yield return Expect(Clear, "クリアのリザルト");
                     yield return Click("Button_Retry");
                 }
                 else
@@ -164,10 +167,95 @@ namespace LineBattle.Tests
             yield return Tap(3, 3);
             Assert.That(_root.Current, Is.EqualTo(ScreenId.Result));
             Assert.That(_root.LastResultWasClear, Is.False);
-            yield return Expect(null, "ゲームオーバーのリザルト");
+            yield return Expect(GameOver, "ゲームオーバーのリザルト");
             yield return Click("Button_Retry");
             yield return Click("Button_TutorialNo");
             yield return Expect(A, "リトライ");
+        }
+
+        // ------------------------------------------------------------ リザルト
+
+        public enum ResultKind { Clear, GameOver, Score }
+
+        private static string ResultSong(ResultKind kind) =>
+            kind == ResultKind.Clear ? Clear : kind == ResultKind.GameOver ? GameOver : ScoreResult;
+
+        private IEnumerator PlayToResult(ResultKind kind)
+        {
+            _config.scoreAttackTurns = 6;
+            _config.enemies = kind == ResultKind.Clear
+                ? new[] { new EnemyConfig("弱い敵", 1, 1, 9), new EnemyConfig("ボス", 1, 1, 9) }
+                : new[] { new EnemyConfig("強い敵", 99999, 999, 1), new EnemyConfig("ボス", 99999, 999, 1) };
+            if (kind == ResultKind.Score) yield return StartScoreAttack(Difficulty.Normal);
+            else yield return StartBattle(Difficulty.Normal);
+            yield return Expect(A, $"{kind} プレイ開始");
+            for (int i = 0; i < 6 && _root.Current != ScreenId.Result; i++) yield return Tap(3, 3);
+            Assert.That(_root.Current, Is.EqualTo(ScreenId.Result));
+            Assert.That(_root.LastResultWasClear, Is.EqualTo(kind == ResultKind.Clear));
+            Assert.That(Sound.BgmSource.clip.name, Is.EqualTo(ResultSong(kind)), "リザルトに移った時");
+            Assert.That(Sound.BgmSource.timeSamples, Is.LessThan(Sound.BgmSource.clip.frequency), "曲の頭から");
+        }
+
+        [UnityTest]
+        public IEnumerator Result_plays_its_song_and_retry_or_title_leaves_it([Values] ResultKind kind)
+        {
+            for (int round = 0; round < 2; round++)
+            {
+                yield return PlayToResult(kind);
+                yield return Expect(ResultSong(kind), $"{kind} リザルト");
+                yield return Click("Button_Retry");
+                yield return Expect(B, $"{kind} リザルト → リトライの確認");
+                yield return Click("Button_TutorialNo");
+                yield return Expect(A, $"{kind} リザルト → リトライ");
+                for (int i = 0; i < 6 && _root.Current != ScreenId.Result; i++) yield return Tap(3, 3);
+                yield return Expect(ResultSong(kind), $"{kind} 2 回目のリザルト");
+                yield return Click("Button_Title");
+                yield return Expect(B, $"{kind} リザルト → タイトル");
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator Leaving_the_result_at_once_leaves_only_the_next_song([Values] ResultKind kind)
+        {
+            UseCopy().bgmFadeTime = 0.5f;
+            yield return PlayToResult(kind);
+            Assert.That(Sound.IsFading, Is.True, "まだフェードの途中");
+            yield return Click("Button_Title");
+            yield return Expect(B, $"{kind} リザルト → すぐタイトル");
+
+            yield return PlayToResult(kind);
+            Assert.That(Sound.IsFading, Is.True, "まだフェードの途中");
+            yield return Click("Button_Retry");
+            yield return Click("Button_TutorialNo");
+            yield return Expect(A, $"{kind} リザルト → すぐリトライ");
+        }
+
+        [UnityTest]
+        public IEnumerator Bgm_volume_zero_is_silent_in_the_result([Values] ResultKind kind)
+        {
+            _root.Settings.SetBgmVolume(0f);
+            yield return PlayToResult(kind);
+            foreach (var s in PlayingBgm()) Assert.That(s.volume, Is.EqualTo(0f), "フェード中も音量 0");
+            yield return Expect(ResultSong(kind), $"{kind} リザルト（音量 0）");
+            _root.Settings.SetBgmVolume(0.8f);
+            yield return Expect(ResultSong(kind), $"{kind} リザルト（音量を 80 に戻す）");
+        }
+
+        [UnityTest]
+        public IEnumerator Empty_result_slots_use_the_shared_song_and_all_empty_is_silent([Values] ResultKind kind)
+        {
+            var cfg = UseCopy();
+            cfg.resultClearBgm = cfg.resultGameOverBgm = cfg.scoreResultBgm = null;
+            var shared = kind == ResultKind.Clear ? cfg.titleBgm : cfg.battleBossBgm;
+            cfg.resultBgm = shared;
+            if (kind == ResultKind.Clear) _root.ShowResult(true);
+            else if (kind == ResultKind.GameOver) _root.ShowResult(false);
+            else _root.ShowScoreResult(1);
+            yield return Expect(shared.name, $"{kind} 代わりの曲");
+            cfg.resultBgm = null;
+            if (kind == ResultKind.Score) _root.ShowScoreResult(1);
+            else _root.ShowResult(kind == ResultKind.Clear);
+            yield return Expect(null, $"{kind} 全部空");
         }
 
         // ------------------------------------------------------------ チュートリアル
@@ -230,7 +318,7 @@ namespace LineBattle.Tests
                 yield return Tap(3, 3);
             }
             Assert.That(_root.Current, Is.EqualTo(ScreenId.Result));
-            yield return Expect(null, "リザルト");
+            yield return Expect(ScoreResult, "リザルト");
         }
 
         [UnityTest]
@@ -254,7 +342,7 @@ namespace LineBattle.Tests
             yield return Expect(turns <= 5 ? C : A, $"上限 {turns} 本の開始");
             for (int i = 0; i < turns; i++) yield return Tap(3, 3);
             Assert.That(_root.Current, Is.EqualTo(ScreenId.Result));
-            yield return Expect(null, "リザルト");
+            yield return Expect(ScoreResult, "リザルト");
             yield return Click("Button_Title");
             yield return Expect(B, "タイトル");
         }
@@ -309,7 +397,7 @@ namespace LineBattle.Tests
             yield return Expect(C, "1 体だけ");
             yield return Tap(3, 3);
             Assert.That(_root.LastResultWasClear, Is.True);
-            yield return Expect(null, "リザルト");
+            yield return Expect(Clear, "リザルト");
             yield return Click("Button_Retry");
             yield return Expect(B, "リトライの確認");
             yield return Click("Button_TutorialNo");
@@ -350,7 +438,7 @@ namespace LineBattle.Tests
         }
 
         [UnityTest]
-        public IEnumerator Songs_loop_past_the_end([Values(BgmCue.Title, BgmCue.Battle, BgmCue.BattleBoss)] BgmCue cue)
+        public IEnumerator Songs_loop_past_the_end([Values(BgmCue.Title, BgmCue.Battle, BgmCue.BattleBoss, BgmCue.ResultClear, BgmCue.ResultGameOver, BgmCue.ScoreResult)] BgmCue cue)
         {
             UseCopy().bgmFadeTime = 0f;
             Sound.PlayBgm(cue);
@@ -428,7 +516,10 @@ namespace LineBattle.Tests
         [UnityTest]
         public IEnumerator Screen_changes_during_a_fade_end_in_the_right_song()
         {
-            UseCopy().bgmFadeTime = 1f;
+            var cfg = UseCopy();
+            cfg.bgmFadeTime = 1f;
+            cfg.resultBgm = null;
+            cfg.scoreResultBgm = null;
             // B → A の途中でタイトルへ：B は止まっていないので続きから戻る
             var b = Sound.BgmSource;
             b.timeSamples = 1000000;
