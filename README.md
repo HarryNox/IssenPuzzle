@@ -198,7 +198,7 @@
 | フルスクリーン | ON（画面の解像度のままのボーダーレス全画面）／ OFF（16:9 のウィンドウ。画面に収まる 1920x1080 / 1600x900 / 1280x720 / 960x540） | **ON**（展示用ランチャーからの起動を想定） |
 
 - 変えるとすぐ端末に保存され（PlayerPrefs、キーは `LineBattle.Settings.*`）、次に起動しても残ります。
-- 音量は BGM 用・SE 用の AudioSource に掛かります。音源は **`Assets/Settings/Sound.asset`** のスロットに入れると鳴ります（下の「音の鳴らし所」）。今は BGM 3 曲だけ入っていて、SE は空です。
+- 音量は BGM 用・SE 用の AudioSource に掛かります。音源は **`Assets/Settings/Sound.asset`** のスロットに入れると鳴ります（下の「音の鳴らし所」）。今は BGM 3 曲と SE 18 種が入っています（リザルトなどの BGM は空）。
 - フルスクリーンの切り替えはすぐ反映され、次に起動した時もその表示で始まります（エディタでは Game ビューを変えません）。ウィンドウは大きさを変えられ、どの大きさ・比率でも 1920x1080 の枠が中央に収まります（足りない側は帯）。
 
 ## ゲーム内カーソル（ソフトウェアカーソル）
@@ -272,7 +272,7 @@
 ## 音の鳴らし所 — `Assets/Settings/Sound.asset`
 
 すべて空でも動きます（空のスロットは鳴らさない）。AudioClip をドラッグするだけで、その瞬間に鳴ります。
-今入っているのは BGM 3 曲だけです（`Assets/Audio/BGM/`。SE とリザルトの BGM は空）。
+今入っているのは BGM 3 曲（`Assets/Audio/BGM/`）と SE 18 種（`Assets/Audio/SE/`）です（リザルトなどの BGM は空）。
 
 | 曲 | ファイル | 割り当て |
 | --- | --- | --- |
@@ -310,6 +310,26 @@
 | `turnsLowSe` | スコアアタックで残りが `GameConfig.fewTurnsWarning`（初期値 3）本以下になった時（その線ごと） |
 | `scoreFinishSe` | スコアアタックで最後の線を引き終えた時 |
 | `newRecordSe` | リザルトでハイスコアを更新した時 |
+
+### SE 18 種 — `Assets/Audio/SE/`
+
+どれも BGM と同じ NES 風の音源（矩形波・4bit 三角波・LFSR ノイズ）で合成したオリジナルです（44.1kHz / 16bit / モノラル）。ファイル名はスロット名と同じです（`lineClearSe` → `SE_LineClear.wav`）。
+
+| スロット | 音 |
+| --- | --- |
+| `buttonSe` / `lineStartSe` | 短い 2 音の「ピッ」／刀の鯉口を切る「チャッ」 |
+| `pauseSe` / `resumeSe` | 下がる 3 音／上がる 3 音 |
+| `lineClearSe` / `chainSe` | 斬る「シュッ」＋「キン」／きらっとした速いアルペジオ |
+| `playerAttackSe` / `enemyHitSe` | 高い所から落ちる「ピュン」／低い「ボコッ」 |
+| `enemyAttackSe` / `playerDamagedSe` | 揺れてせり上がる「ヒュ〜ドロ」／低く割れた「ガガッ」 |
+| `enemyDefeatedSe` / `hpLowSe` | 下りてから震えて消える「シュワ〜ン」／警告の「ピピッ・ピピッ」 |
+| `clearSe` / `gameOverSe` | A メジャーのファンファーレ／ロ短調で下りて沈む |
+| `scoreGainSe` / `turnsLowSe` | 鈴のような「チャリッ」／拍子木の「カッ・カン」 |
+| `scoreFinishSe` / `newRecordSe` | 太鼓と A の和音「ドン・ドドン」／高い音域を駆け上がるきらめき（同時に鳴るので音域と調をそろえてある） |
+
+- 作り直すには `python3 Tools/make_se.py`（numpy・scipy）。`--preview フォルダ` で、番号＋日本語名の試聴用の WAV と全部を並べた 1 本を作ります。音の大きさは `TABLE` の「100ms 窓の最大ラウドネス」と「ピークの上限」で決めます（Unity がモノラルの音を左右それぞれ 0.707 倍で出すことを見込んだ値）。
+- `python3 Tools/check_se.py [画像.png]` で、長さ・ピーク・頭と末尾・BGM に対する抜け・同時に鳴った時のピークを測ります。よく鳴る 7 音は BGM（-16 LUFS）と同じか少し下にそろえ、起こりうる重なりを BGM 80 / SE 80 でどの位置に重ねても 1.0（クリップ）を超えません。
+- 読み込みは Decompress On Load・PCM（短いので圧縮しない）。差し替える時も同じ設定にしてください。
 
 ## バトルの流れ
 
@@ -478,11 +498,13 @@ Assets/
   Art/Enemies/      敵の画像（敵ごとのフォルダに 4 ポーズ。Skin.asset の enemies）
   Art/Cursor/       ゲーム内カーソルの画像（刀・矢印の塗り／縁取り）
   Audio/BGM/        BGM 3 曲（Sound.asset の BGM）
-  Audio/SE/         SE を置く場所（今は空）
+  Audio/SE/         SE 18 種（Sound.asset の SE。Tools/make_se.py で合成）
   Resources/        SlashEffect.asset（斬る演出の画像スロット・時間・ドットの大きさ）
   Scenes/Main.unity 起動シーン（カメラと GameRoot だけ。画面はコードで組み立てる）
   Tests/EditMode/   ルールのテスト
-  Tests/PlayMode/   画面を動かすテスト（線を引く操作の模擬、遷移、チュートリアル、ハイスコア、設定の保存、BGM の切り替え、スクリーンショット）
+  Tests/PlayMode/   画面を動かすテスト（線を引く操作の模擬、遷移、チュートリアル、ハイスコア、設定の保存、BGM の切り替え、SE、スクリーンショット）
+Tools/
+  make_se.py        SE 18 種を合成するスクリプト（check_se.py は長さ・音量・同時発音などの測定）
 Docs/
   spec_v0_6.*       仕様
   screenshots/      実際の画面のキャプチャ

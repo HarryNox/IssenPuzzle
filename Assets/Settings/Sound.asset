@@ -24,21 +24,21 @@ MonoBehaviour:
   resultGameOverBgm: {fileID: 0}
   scoreResultBgm: {fileID: 0}
   bgmFadeTime: 0.5
-  buttonSe: {fileID: 0}
-  lineStartSe: {fileID: 0}
-  pauseSe: {fileID: 0}
-  resumeSe: {fileID: 0}
-  lineClearSe: {fileID: 0}
-  chainSe: {fileID: 0}
-  playerAttackSe: {fileID: 0}
-  enemyHitSe: {fileID: 0}
-  enemyAttackSe: {fileID: 0}
-  playerDamagedSe: {fileID: 0}
-  enemyDefeatedSe: {fileID: 0}
-  hpLowSe: {fileID: 0}
-  clearSe: {fileID: 0}
-  gameOverSe: {fileID: 0}
-  scoreGainSe: {fileID: 0}
-  turnsLowSe: {fileID: 0}
-  scoreFinishSe: {fileID: 0}
-  newRecordSe: {fileID: 0}
+  buttonSe: {fileID: 8300000, guid: 8aa730bb7e63bad8c00d0ef788131ed3, type: 3}
+  lineStartSe: {fileID: 8300000, guid: 8ebcf8875ec25926f3d18265749b8540, type: 3}
+  pauseSe: {fileID: 8300000, guid: 90dbf34b978eafd848648e2355df2c33, type: 3}
+  resumeSe: {fileID: 8300000, guid: 661e98c3211a07416f0c5bf7562dbf37, type: 3}
+  lineClearSe: {fileID: 8300000, guid: 01af980649307db528e889e738f6d19d, type: 3}
+  chainSe: {fileID: 8300000, guid: 8d8699e9388b3e101d1632db7dac832b, type: 3}
+  playerAttackSe: {fileID: 8300000, guid: 96c739c1c2c6693e010854fd9b66ed21, type: 3}
+  enemyHitSe: {fileID: 8300000, guid: 4ac6c732480a1befba652214460edce0, type: 3}
+  enemyAttackSe: {fileID: 8300000, guid: deb935eb5d9fc3d1561c452960b908f3, type: 3}
+  playerDamagedSe: {fileID: 8300000, guid: 8fb99a5d89711c4f8606ef2254d7ec5b, type: 3}
+  enemyDefeatedSe: {fileID: 8300000, guid: 7a241d5a76dbd69caeef41b2006d3e81, type: 3}
+  hpLowSe: {fileID: 8300000, guid: 172f8546cf4a809d40eb7cb2aae87c78, type: 3}
+  clearSe: {fileID: 8300000, guid: b964a0500471dc3b85f0e73a03d225c4, type: 3}
+  gameOverSe: {fileID: 8300000, guid: 722dd9f4531d126088c6ab09ad33f5d1, type: 3}
+  scoreGainSe: {fileID: 8300000, guid: a02c411bcb670a19ad4d6537a5c691e7, type: 3}
+  turnsLowSe: {fileID: 8300000, guid: 3356f1f4fffae3263450ae84991e7432, type: 3}
+  scoreFinishSe: {fileID: 8300000, guid: cdb9a32010c0117f74fec4b3b160ac21, type: 3}
+  newRecordSe: {fileID: 8300000, guid: b505e703a325bfcf55480cbf2e1c7b21, type: 3}
