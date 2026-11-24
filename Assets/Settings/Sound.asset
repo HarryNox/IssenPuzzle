@@ -12,15 +12,18 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a350af884992c4765aa4bb565e3529fb, type: 3}
   m_Name: Sound
   m_EditorClassIdentifier: LineBattle.Game::LineBattle.Game.SoundConfig
-  titleBgm: {fileID: 0}
-  battleBgm: {fileID: 0}
-  scoreAttackBgm: {fileID: 0}
+  titleBgm: {fileID: 8300000, guid: 44dfe3757a877438bafb8ebab00e5a0f, type: 3}
+  battleBgm: {fileID: 8300000, guid: 085c736576e6140e3aaeb045eee0cdec, type: 3}
+  battleBossBgm: {fileID: 8300000, guid: 34c127586abbf4b98a8d64aca7c16262, type: 3}
+  scoreAttackBgm: {fileID: 8300000, guid: 085c736576e6140e3aaeb045eee0cdec, type: 3}
+  scoreAttackFinaleBgm: {fileID: 8300000, guid: 34c127586abbf4b98a8d64aca7c16262, type: 3}
   resultBgm: {fileID: 0}
   tutorialBgm: {fileID: 0}
   creditsBgm: {fileID: 0}
   resultClearBgm: {fileID: 0}
   resultGameOverBgm: {fileID: 0}
   scoreResultBgm: {fileID: 0}
+  bgmFadeTime: 0.5
   buttonSe: {fileID: 0}
   lineStartSe: {fileID: 0}
   pauseSe: {fileID: 0}

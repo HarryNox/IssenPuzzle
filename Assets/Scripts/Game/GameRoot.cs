@@ -610,8 +610,8 @@ namespace LineBattle.Game
         {
             switch (id)
             {
-                case ScreenId.Battle: return BgmCue.Battle;
-                case ScreenId.ScoreAttack: return BgmCue.ScoreAttack;
+                case ScreenId.Battle: return IsFinale ? BgmCue.BattleBoss : BgmCue.Battle;
+                case ScreenId.ScoreAttack: return IsFinale ? BgmCue.ScoreAttackFinale : BgmCue.ScoreAttack;
                 case ScreenId.Tutorial:
                     if (sound != null && sound.tutorialBgm != null) return BgmCue.Tutorial;
                     return SelectedMode == GameMode.Battle ? BgmCue.Battle : BgmCue.ScoreAttack;
@@ -621,6 +621,14 @@ namespace LineBattle.Game
                 case ScreenId.Credits: return BgmCue.Credits;
                 default: return BgmCue.Title;
             }
+        }
+
+        private bool IsFinale => Play != null && Play.IsFinale;
+
+        /// <summary>プレイ中に場面が終盤（ラスボス・残りわずか）へ進んだ時に、画面はそのままで BGM だけ合わせる。</summary>
+        public void RefreshPlayBgm()
+        {
+            if (Play != null && IsPlayScreen(Current)) Sound.PlayBgm(BgmFor(Current));
         }
 
         public void ShowTitle()

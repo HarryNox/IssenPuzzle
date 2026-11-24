@@ -370,7 +370,8 @@ namespace LineBattle.Tests
             { BgmCue.Title, "titleBgm" }, { BgmCue.Battle, "battleBgm" }, { BgmCue.ScoreAttack, "scoreAttackBgm" },
             { BgmCue.Result, "resultBgm" }, { BgmCue.Tutorial, "tutorialBgm" }, { BgmCue.Credits, "creditsBgm" },
             { BgmCue.ResultClear, "resultClearBgm" }, { BgmCue.ResultGameOver, "resultGameOverBgm" },
-            { BgmCue.ScoreResult, "scoreResultBgm" },
+            { BgmCue.ScoreResult, "scoreResultBgm" }, { BgmCue.BattleBoss, "battleBossBgm" },
+            { BgmCue.ScoreAttackFinale, "scoreAttackFinaleBgm" },
         };
 
         /// <summary>全スロットに別々のダミー音源を入れた SoundConfig。</summary>
@@ -442,6 +443,7 @@ namespace LineBattle.Tests
             // スコアアタック：線を引き始める・消える・連鎖・スコア・残りわずか・最後の線・ハイスコア更新・一時停止
             _config.scoreAttackTurns = 3;
             _config.fewTurnsWarning = 2;
+            _config.finaleBgmTurns = 2;
             yield return StartScoreAttack(Difficulty.Normal);
             ExpectBgm(BgmCue.ScoreAttack, "スコアアタック");
             se.Clear();
@@ -453,6 +455,7 @@ namespace LineBattle.Tests
             ExpectSe(SoundCue.LineClear, "線で消えた");
             ExpectSe(SoundCue.Chain, "連鎖");
             ExpectSe(SoundCue.TurnsLow, "残り 2 本");
+            ExpectBgm(BgmCue.ScoreAttackFinale, "残り 2 本");
             ExpectSe(SoundCue.ScoreGain, "スコアが入った");
             Assert.That(se.FindIndex(x => x.cue == SoundCue.LineClear), Is.LessThan(se.FindIndex(x => x.cue == SoundCue.Chain)), "線で消えた後に連鎖");
             Assert.That(se.FindIndex(x => x.cue == SoundCue.Chain), Is.LessThan(se.FindIndex(x => x.cue == SoundCue.ScoreGain)), "消え終わってからスコア");
@@ -471,7 +474,7 @@ namespace LineBattle.Tests
             // バトル（負け）：攻撃・ヒット・敵の攻撃・被ダメージ・HP わずか・ゲームオーバー
             _config.playerMaxHp = 100;
             _config.lowHpRatio = 0.3f;
-            _config.enemies = new[] { new EnemyConfig("硬い敵", 99999, 40, 1) };
+            _config.enemies = new[] { new EnemyConfig("硬い敵", 99999, 40, 1), new EnemyConfig("ボス", 99999, 40, 1) };
             yield return StartBattle(Difficulty.Normal);
             ExpectBgm(BgmCue.Battle, "バトル");
             se.Clear();
@@ -490,9 +493,10 @@ namespace LineBattle.Tests
             ExpectBgm(BgmCue.ResultGameOver, "ゲームオーバーのリザルト");
             yield return Click("Button_Title");
 
-            // バトル（勝ち）：敵撃破・クリア
+            // バトル（勝ち）：敵撃破・クリア（1 体だけなので最初からラスボス）
             _config.enemies = new[] { new EnemyConfig("弱い敵", 1, 1, 9) };
             yield return StartBattle(Difficulty.Normal);
+            ExpectBgm(BgmCue.BattleBoss, "最後の敵");
             se.Clear();
             yield return Tap(3, 3);
             ExpectSe(SoundCue.EnemyDefeated, "敵を倒した");

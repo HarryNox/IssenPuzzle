@@ -40,6 +40,7 @@ MonoBehaviour:
     attackInterval: 3
   scoreAttackTurns: 20
   fewTurnsWarning: 3
+  finaleBgmTurns: 5
   lowHpRatio: 0.3
   defaultBgmVolume: 0.8
   defaultSeVolume: 0.8

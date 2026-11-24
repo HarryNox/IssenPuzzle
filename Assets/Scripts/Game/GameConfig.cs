@@ -62,6 +62,8 @@ namespace LineBattle.Game
         [Min(1)] public int scoreAttackTurns = 20;
         [Tooltip("残りの本数がこの本数以下になったら「残りわずか」の SE を鳴らす（0 で鳴らさない）")]
         [Min(0)] public int fewTurnsWarning = 3;
+        [Tooltip("残りの本数がこの本数以下になったら、BGM を Sound の scoreAttackFinaleBgm に切り替える（0 で切り替えない）")]
+        [Min(0)] public int finaleBgmTurns = 5;
 
         [Header("自機の HP がわずか（この割合以下に下がったら SE を鳴らす。0 で鳴らさない）")]
         [Range(0f, 1f)] public float lowHpRatio = 0.3f;

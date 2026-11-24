@@ -29,6 +29,7 @@ namespace LineBattle.Tests
             // PlayerPrefs（ユーザーの保存データ）を触らないよう、メモリ上の保存先に差し替えてからシーンを読む
             _store = new MemoryStore();
             GameRoot.StoreOverride = _store;
+            AudioListener.volume = 0f; // テスト中に BGM をスピーカーから出さない（AudioSource の音量には影響しない）
             yield return LoadMain();
         }
 
@@ -60,6 +61,7 @@ namespace LineBattle.Tests
         public void TearDown()
         {
             GameRoot.StoreOverride = null;
+            AudioListener.volume = 1f;
             SlashEffectConfig.Override = null;
             if (_slash != null) Object.Destroy(_slash);
             if (_config != null) Object.Destroy(_config);

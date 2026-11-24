@@ -31,6 +31,7 @@ namespace LineBattle.Game
         public override Board PuzzleBoard => Session.Board;
         protected override float LineThickness => Session.Params.LineThickness;
         protected override bool IsPlayable => !Session.IsFinished;
+        public override bool IsFinale => Config.finaleBgmTurns > 0 && Session.TurnsLeft <= Config.finaleBgmTurns;
         protected override List<Cell> ComputeCells(Vec2 start, Vec2 end) => Session.PreviewCells(start, end);
         protected override bool CanStartAt(Vec2 p) => Session.CanStartLineAt(p);
 
@@ -84,6 +85,7 @@ namespace LineBattle.Game
             _turnsText.text = $"残り {outcome.TurnsLeftAfter} 本";
             if (outcome.TurnsLeftAfter > 0 && outcome.TurnsLeftAfter <= Config.fewTurnsWarning)
                 Root.Sound.PlaySe(SoundCue.TurnsLow);
+            if (IsFinale) Root.RefreshPlayBgm();
             yield return AnimatePuzzle(outcome.Puzzle);
 
             // スコアに足す（バトルの攻撃の代わり。時間は自機の攻撃と同じ）

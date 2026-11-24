@@ -97,7 +97,7 @@
 - 左のゾーンに **残りの本数・今のスコア・ハイスコア**（未記録なら「ハイスコア ―」）を表示します。
 - 引き終わるとリザルトに「スコア ○」、**ハイスコア更新**（または今のハイスコア）、**最大連鎖**と**消したブロックの数**を出します（バトルのリザルトにも最大連鎖と消した数を出します）。
 - ハイスコアは**難易度ごとに**端末に保存され（PlayerPrefs）、次にプレイする時と、**難易度選択の画面**（スコアアタックを選んだ時）に表示されます。
-- 残りが `GameConfig.fewTurnsWarning`（初期値 3）本以下になると「残りわずか」の SE を鳴らします。
+- 残りが `GameConfig.fewTurnsWarning`（初期値 3）本以下になると「残りわずか」の SE を鳴らします。BGM は `GameConfig.finaleBgmTurns`（初期値 5）本以下で終盤の曲に変わります。
 
 ## 一時停止
 
@@ -197,7 +197,7 @@
 | フルスクリーン | ON（画面の解像度のままのボーダーレス全画面）／ OFF（16:9 のウィンドウ。画面に収まる 1920x1080 / 1600x900 / 1280x720 / 960x540） | **ON**（展示用ランチャーからの起動を想定） |
 
 - 変えるとすぐ端末に保存され（PlayerPrefs、キーは `LineBattle.Settings.*`）、次に起動しても残ります。
-- 音量は BGM 用・SE 用の AudioSource に掛かります。音源は **`Assets/Settings/Sound.asset`** のスロットに入れると鳴ります（下の「音の鳴らし所」）。初期状態は空なので何も鳴りません。
+- 音量は BGM 用・SE 用の AudioSource に掛かります。音源は **`Assets/Settings/Sound.asset`** のスロットに入れると鳴ります（下の「音の鳴らし所」）。今は BGM 3 曲だけ入っていて、SE は空です。
 - フルスクリーンの切り替えはすぐ反映され、次に起動した時もその表示で始まります（エディタでは Game ビューを変えません）。ウィンドウは大きさを変えられ、どの大きさ・比率でも 1920x1080 の枠が中央に収まります（足りない側は帯）。
 
 ## ゲーム内カーソル（ソフトウェアカーソル）
@@ -251,17 +251,28 @@
 ## 音の鳴らし所 — `Assets/Settings/Sound.asset`
 
 すべて空でも動きます（空のスロットは鳴らさない）。AudioClip をドラッグするだけで、その瞬間に鳴ります。
+今入っているのは BGM 3 曲だけです（`Assets/Audio/BGM/`。SE とリザルトの BGM は空）。
+
+| 曲 | ファイル | 割り当て |
+| --- | --- | --- |
+| B（跳ねるシャッフル） | `BGM_Title_B_Shuffle.wav` | `titleBgm` |
+| A（王道ポップ） | `BGM_Play_A_Pop.wav` | `battleBgm`・`scoreAttackBgm` |
+| C（疾走アルペジオ） | `BGM_Finale_C_Drive.wav` | `battleBossBgm`・`scoreAttackFinaleBgm` |
 
 | BGM（ループ） | 流れる場面 |
 | --- | --- |
 | `titleBgm` | タイトル・難易度選択・キャラ選択・チュートリアルの確認・設定（`creditsBgm` が空ならクレジットも） |
 | `scoreAttackBgm` / `battleBgm` | 各モードのプレイ中（`tutorialBgm` が空なら、そのモードのチュートリアルも） |
-| `tutorialBgm` | チュートリアル |
+| `battleBossBgm` | バトルで最後の敵（`enemies` の一覧の最後＝ラスボス）が出てから（空なら `battleBgm` のまま）。敵が 1 体だけなら最初から |
+| `scoreAttackFinaleBgm` | スコアアタックで残りが `GameConfig.finaleBgmTurns`（初期値 5）本以下になってから（空なら `scoreAttackBgm` のまま）。線の本数が初めからそれ以下なら最初から |
+| `tutorialBgm` | チュートリアル（終盤の BGM には切り替わりません） |
 | `creditsBgm` | クレジット |
 | `resultBgm` | リザルト（下の 3 つが空の時の代わり） |
 | `scoreResultBgm` / `resultClearBgm` / `resultGameOverBgm` | スコアアタックのリザルト／バトルのクリア／ゲームオーバー |
 
-一時停止中も BGM は流したままです。
+- 一時停止中も BGM は流したままです。同じ曲が続く画面の移動では、頭から鳴り直しません。リトライすると確認の画面で `titleBgm`、始まると通常の BGM に戻ります。
+- 曲から曲への切り替えはクロスフェードです（`Sound.asset` の `bgmFadeTime`、初期値 0.5 秒。0 ですぐ切り替え）。フェード中も一時停止中も BGM の音量設定が効きます。音が無い所から始まる時と、無音になる時（リザルトの BGM が空）はフェードしません。
+- 曲は 16bit の WAV を置き、ビルドでは Vorbis（Quality 100、サンプルレートそのまま）に圧縮します。**Decompress On Load** で読み込むので、ループの継ぎ目はサンプル単位でつながります（長さが WAV と同じことと継ぎ目をテストで確認）。差し替える時も Inspector で同じ設定にしてください（MP3 は先頭に無音が入るので使わない）。
 
 | SE | 鳴る瞬間 |
 | --- | --- |
@@ -335,6 +346,7 @@ Inspector で編集するとそのまま反映されます（コードの変更�
 | `randomSeed` | 0 | 0 なら毎回ちがう盤面。0 以外にすると毎回同じ盤面 |
 | `scoreAttackTurns` | 20 | スコアアタックで引ける線の本数 |
 | `fewTurnsWarning` | 3 | スコアアタックで「残りわずか」の SE を鳴らす本数（0 で鳴らさない） |
+| `finaleBgmTurns` | 5 | スコアアタックで BGM を `scoreAttackFinaleBgm` に切り替える残りの本数（0 で切り替えない） |
 | `lowHpRatio` | 0.3 | 自機の HP がこの割合以下に下がったら SE を鳴らす（0 で鳴らさない） |
 | `defaultBgmVolume` / `defaultSeVolume` | 0.8 / 0.8 | 設定画面の音量の初期値（まだ一度も変えていない時） |
 
@@ -444,10 +456,12 @@ Assets/
   Art/Characters/   自機のキャラの画像（キャラごとのフォルダに 5 ポーズ＋ボール。Skin.asset の characters）
   Art/Enemies/      敵の画像（敵ごとのフォルダに 4 ポーズ。Skin.asset の enemies）
   Art/Cursor/       ゲーム内カーソルの画像（刀・矢印の塗り／縁取り）
+  Audio/BGM/        BGM 3 曲（Sound.asset の BGM）
+  Audio/SE/         SE を置く場所（今は空）
   Resources/        SlashEffect.asset（斬る演出の画像スロット・時間・ドットの大きさ）
   Scenes/Main.unity 起動シーン（カメラと GameRoot だけ。画面はコードで組み立てる）
   Tests/EditMode/   ルールのテスト
-  Tests/PlayMode/   画面を動かすテスト（線を引く操作の模擬、遷移、チュートリアル、ハイスコア、設定の保存、スクリーンショット）
+  Tests/PlayMode/   画面を動かすテスト（線を引く操作の模擬、遷移、チュートリアル、ハイスコア、設定の保存、BGM の切り替え、スクリーンショット）
 Docs/
   spec_v0_6.*       仕様
   screenshots/      実際の画面のキャプチャ
@@ -466,7 +480,7 @@ LBP_SCREENSHOT_DIR="$PWD/Docs/screenshots" "$UNITY" -batchmode -projectPath . -r
 
 解像度違いのキャプチャ（1280x720・1920x1080・2560x1440・1600x1200・2560x1080）は `Docs/screenshots/resolutions/` に保存されます（16:9 の枠が画面に収まり、はみ出さないこともテストで確かめています）。
 
-PlayMode テストは PlayerPrefs の代わりにメモリ上の保存先を使うので、遊んで保存したハイスコアや設定は消えません（EditMode の PlayerPrefs のテストは専用のキーを使い、最後に消します）。
+PlayMode テストは PlayerPrefs の代わりにメモリ上の保存先を使うので、遊んで保存したハイスコアや設定は消えません（EditMode の PlayerPrefs のテストは専用のキーを使い、最後に消します）。PlayMode テストの間は音をスピーカーに出しません（`AudioListener.volume` を 0 にする）。
 エディタでこのプロジェクトを開いたままコマンドラインで実行するとロックで失敗するので、その時はエディタの Test Runner を使うか、フォルダをコピーして実行してください。
 
 ## ビルド（Windows / Mac）

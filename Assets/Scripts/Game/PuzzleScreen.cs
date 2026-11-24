@@ -115,6 +115,9 @@ namespace LineBattle.Game
         /// <summary>勝ち負け・終了が決まっていない（まだ線を引ける）。</summary>
         protected abstract bool IsPlayable { get; }
 
+        /// <summary>終盤（バトルの最後の敵・スコアアタックの残りわずか）に入っている。BGM の切り替えに使う。</summary>
+        public abstract bool IsFinale { get; }
+
         protected abstract List<Cell> ComputeCells(Vec2 start, Vec2 end);
         protected abstract bool CanStartAt(Vec2 p);
 

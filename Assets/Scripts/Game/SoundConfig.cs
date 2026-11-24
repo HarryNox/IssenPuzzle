@@ -20,6 +20,10 @@ namespace LineBattle.Game
         ResultGameOver,
         /// <summary>スコアアタックのリザルト（空ならリザルトの BGM）。</summary>
         ScoreResult,
+        /// <summary>バトルの最後の敵＝ラスボス（空ならバトルの BGM）。</summary>
+        BattleBoss,
+        /// <summary>スコアアタックの残りわずか（空ならスコアアタックの BGM）。</summary>
+        ScoreAttackFinale,
     }
 
     /// <summary>効果音を鳴らすきっかけ。</summary>
@@ -73,13 +77,17 @@ namespace LineBattle.Game
         [Header("BGM（ループ再生）")]
         [Tooltip("タイトル・難易度選択・確認・設定（クレジットが空の時はクレジットも）")] public AudioClip titleBgm;
         public AudioClip battleBgm;
+        [Tooltip("バトルの最後の敵＝ラスボスが出てから（空ならバトルの BGM のまま）")] public AudioClip battleBossBgm;
         public AudioClip scoreAttackBgm;
+        [Tooltip("スコアアタックの残りが GameConfig.finaleBgmTurns 本以下になってから（空ならスコアアタックの BGM のまま）")] public AudioClip scoreAttackFinaleBgm;
         [Tooltip("リザルト（下の 3 つが空の時に使う）")] public AudioClip resultBgm;
         [Tooltip("チュートリアル（空ならそのモードの BGM）")] public AudioClip tutorialBgm;
         [Tooltip("クレジット（空ならタイトルの BGM）")] public AudioClip creditsBgm;
         [Tooltip("バトルのクリア（空ならリザルトの BGM）")] public AudioClip resultClearBgm;
         [Tooltip("バトルのゲームオーバー（空ならリザルトの BGM）")] public AudioClip resultGameOverBgm;
         [Tooltip("スコアアタックのリザルト（空ならリザルトの BGM）")] public AudioClip scoreResultBgm;
+        [Tooltip("BGM から BGM へ切り替わる時のクロスフェードの秒数（0 ならすぐ切り替える。音が無い所から始まる・無音になる時はフェードしない）")]
+        [Min(0f)] public float bgmFadeTime = 0.5f;
 
         [Header("SE（操作）")]
         [Tooltip("ボタンを押した時")] public AudioClip buttonSe;
@@ -113,7 +121,9 @@ namespace LineBattle.Game
             {
                 case BgmCue.Title: return titleBgm;
                 case BgmCue.Battle: return battleBgm;
+                case BgmCue.BattleBoss: return battleBossBgm != null ? battleBossBgm : battleBgm;
                 case BgmCue.ScoreAttack: return scoreAttackBgm;
+                case BgmCue.ScoreAttackFinale: return scoreAttackFinaleBgm != null ? scoreAttackFinaleBgm : scoreAttackBgm;
                 case BgmCue.Result: return resultBgm;
                 case BgmCue.Tutorial: return tutorialBgm;
                 case BgmCue.Credits: return creditsBgm != null ? creditsBgm : titleBgm;

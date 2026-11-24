@@ -29,6 +29,7 @@ namespace LineBattle.Game
         private static readonly Color FallbackHpColor = Color.gray;
 
         private Image _enemy;
+        private int _shownEnemyIndex;
         private Text _enemyName;
         private Text _countText;
         private HpBar _enemyHp;
@@ -54,6 +55,8 @@ namespace LineBattle.Game
         public override Board PuzzleBoard => Session.Board;
         protected override float LineThickness => Session.Params.LineThickness;
         protected override bool IsPlayable => Session.State.Outcome == BattleOutcome.Ongoing;
+        /// <summary>一覧の最後の敵（ラスボス）が画面に出ている。ルール側は線を引いた時点で次の敵に進むので、表示した敵で決める。</summary>
+        public override bool IsFinale => _shownEnemyIndex == Session.State.EnemyCount - 1;
         protected override List<Cell> ComputeCells(Vec2 start, Vec2 end) => Session.PreviewCells(start, end);
         protected override bool CanStartAt(Vec2 p) => Session.CanStartLineAt(p);
 
@@ -106,6 +109,7 @@ namespace LineBattle.Game
 
         private void ShowEnemy(int index, float alpha)
         {
+            _shownEnemyIndex = index;
             var sprites = Skin.Enemy(index);
             _enemy.rectTransform.anchoredPosition = EnemyPos;
             ShowEnemySprite(sprites.idle);
@@ -165,6 +169,7 @@ namespace LineBattle.Game
                     yield break;
                 }
                 ShowEnemy(Session.State.EnemyIndex, 1f);
+                if (IsFinale) Root.RefreshPlayBgm();
                 RefreshHud();
             }
             else if (outcome.EnemyTurn != null)
