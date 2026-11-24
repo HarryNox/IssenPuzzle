@@ -11,6 +11,7 @@ namespace LineBattle.Game
     /// 2 層：下に塗り（設定の「カーソルの色」＝ GameConfig.cursorColors の色を掛ける）、上に縁取り（色を掛けない）。
     /// 塗りが空なら、outline の 1 枚だけを色なしで描く。
     /// ボタンを押している間は outlinePressed / fillPressed（空ならふだんの画像のまま。色は同じ）。
+    /// 大きさは種類ごとの size に、設定の「カーソルの大きさ」（GameConfig.cursorSizes）と画面の倍率を掛けた物。
     /// クリック位置は種類ごとの hotspot（画像の左上からのピクセル）。設定 OFF・画像が両方空なら OS のカーソルのまま。
     /// 設定を切り替えるとすぐ反映する。全画面で有効（GameRoot に 1 つだけ置く）。
     /// </summary>
@@ -32,6 +33,9 @@ namespace LineBattle.Game
 
         /// <summary>マウスのボタンを押しているか。テストで差し替える。</summary>
         public Func<bool> PointerPressed = () => Input.GetMouseButton(0) || Input.GetMouseButton(1) || Input.GetMouseButton(2);
+
+        /// <summary>画面の大きさ（ピクセル）。テストで差し替える。</summary>
+        public Func<Vector2> ScreenSize = () => new Vector2(Screen.width, Screen.height);
 
         /// <summary>今ゲーム内カーソルの画像を出しているか（OS のカーソルは隠している）。</summary>
         public bool IsApplied { get; private set; }
@@ -55,6 +59,9 @@ namespace LineBattle.Game
 
         /// <summary>塗りに掛ける色（設定の「カーソルの色」）。</summary>
         public Color FillColor => _config != null && _settings != null ? _config.CursorColor(_settings.CursorColorIndex) : Color.white;
+
+        /// <summary>設定の「カーソルの大きさ」の倍率（標準＝ 1）。</summary>
+        public float SizeFactor => _config != null && _settings != null ? _config.CursorSizeFactor(_settings.CursorSizeIndex) : 1f;
 
         /// <summary>今ホットスポットがある画面上の位置（ピクセル）。</summary>
         public Vector2 HotspotScreenPosition
@@ -81,7 +88,8 @@ namespace LineBattle.Game
             get
             {
                 if (_skin == null || !_skin.cursorScalesWithScreen) return 1f;
-                float s = Mathf.Min(Screen.width / GameRoot.StageWidth, Screen.height / GameRoot.StageHeight);
+                var screen = ScreenSize();
+                float s = Mathf.Min(screen.x / GameRoot.StageWidth, screen.y / GameRoot.StageHeight);
                 return s > 0f ? s : 1f;
             }
         }
@@ -104,7 +112,7 @@ namespace LineBattle.Game
             Apply();
         }
 
-        /// <summary>色の候補（GameConfig）を差し替える（すぐ反映）。</summary>
+        /// <summary>色の候補・大きさの段階（GameConfig）を差し替える（すぐ反映）。</summary>
         public void SetConfig(GameConfig config)
         {
             _config = config;
@@ -201,7 +209,7 @@ namespace LineBattle.Game
             var native = reference.rect.size;
             var size = style.size.x > 0f && style.size.y > 0f ? style.size : native;
             var rt = _root;
-            rt.sizeDelta = size * ScreenScale;
+            rt.sizeDelta = size * (SizeFactor * ScreenScale);
             // ホットスポット（左上からのピクセル）を基準点にして、基準点をマウスの位置に置く
             var hot = style.hotspot;
             rt.pivot = new Vector2(

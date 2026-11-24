@@ -194,6 +194,7 @@
 | ゲーム内カーソルの適用 | ON / OFF | **ON** |
 | カーソルの種類 | 刀 / 矢印（`Skin.asset` の `cursorStyles` の順） | **刀** |
 | カーソルの色 | 白 / 赤 / 水色 / 黄 の色見本（`GameConfig.asset` の `cursorColors` の順） | **白** |
+| カーソルの大きさ | 小（1 倍）/ 標準（2 倍）/ 大（3 倍）/ 特大（4 倍）（`GameConfig.asset` の `cursorSizes` の順） | **標準** |
 | フルスクリーン | ON（画面の解像度のままのボーダーレス全画面）／ OFF（16:9 のウィンドウ。画面に収まる 1920x1080 / 1600x900 / 1280x720 / 960x540） | **ON**（展示用ランチャーからの起動を想定） |
 
 - 変えるとすぐ端末に保存され（PlayerPrefs、キーは `LineBattle.Settings.*`）、次に起動しても残ります。
@@ -210,13 +211,19 @@
 | --- | --- | --- | --- |
 | ![](Docs/screenshots/cursor_play_katana_white.png) | ![](Docs/screenshots/cursor_play_katana_yellow.png) | ![](Docs/screenshots/cursor_play_arrow_red.png) | ![](Docs/screenshots/cursor_play_arrow_cyan.png) |
 
+| 小（1 倍） | 標準（2 倍） | 大（3 倍） | 特大（4 倍） |
+| --- | --- | --- | --- |
+| ![](Docs/screenshots/cursor_size/play_arrow_small.png) | ![](Docs/screenshots/cursor_size/play_arrow_standard.png) | ![](Docs/screenshots/cursor_size/play_arrow_large.png) | ![](Docs/screenshots/cursor_size/play_arrow_xlarge.png) |
+
+設定画面で大きさを選んだところ（刀）は `Docs/screenshots/cursor_size/settings_katana_*.png`。
+
 カーソルは **2 層**です。下に**塗り（fill）**、上に**縁取り（outline）**を同じ大きさで重ね、設定で選んだ色を**塗りにだけ**掛けます（縁取りは画像そのままの色）。
 
 ### 種類 — `Assets/Settings/Skin.asset` の `cursorStyles`
 
 一覧の 1 つが 1 種類で、並べた順に設定画面に出ます（先頭が既定）。同梱は次の 2 種類です（画像は `Assets/Art/Cursor/`）。
 
-| 種類 | fill / outline | 画像の大きさ | 表示の大きさ（`size`） | クリック位置（`hotspot`） |
+| 種類 | fill / outline | 画像の大きさ | 標準の表示の大きさ（`size`） | クリック位置（`hotspot`） |
 | --- | --- | --- | --- | --- |
 | 刀 | `cursor_katana_fill.png` / `cursor_katana_outline.png` | 20x20 | 40x40（2 倍） | 0,0（左上） |
 | 矢印 | `cursor_arrow_fill.png` / `cursor_arrow_outline.png` | 16x16 | 32x32（2 倍） | 0,0（左上） |
@@ -228,9 +235,23 @@
 | `outline` | 縁取り（色を変えない部分）。塗りの上に描く |
 | `fillPressed` / `outlinePressed` | マウスのボタンを押している間の画像（空ならふだんの画像のまま。色は同じ） |
 | `hotspot` | クリック位置。画像の**左上からのピクセル**（例：矢印の先が左上なら 0,0、32x32 の十字の中心なら 16,16） |
-| `size` | 1920x1080 の画面での表示の大きさ。0,0 なら画像そのままの大きさ |
+| `size` | 「カーソルの大きさ」が標準（2 倍）の時の、1920x1080 の画面での表示の大きさ。ドット絵なら画像の 2 倍にする。0,0 なら標準の時に画像そのままの大きさ |
 
-`cursorScalesWithScreen`（種類の一覧の下）は、ON（初期値）：画面の解像度に合わせて拡大縮小（ゲームの画面と同じ倍率）、OFF：常に同じピクセル数。
+`cursorScalesWithScreen`（種類の一覧の下）は、ON（初期値）：画面の解像度に合わせて拡大縮小（ゲームの画面と同じ倍率）、OFF：常に同じピクセル数（どちらも「カーソルの大きさ」は効く）。
+
+### 大きさ — `Assets/Settings/GameConfig.asset` の `cursorSizes`
+
+一覧の 1 つが 1 段階で、並べた順に設定画面に出ます（**2 番目が既定＝標準**）。種類・色と組み合わせて使え、どの大きさでもクリック位置（切っ先・矢印の先）はマウスの位置のままです。
+
+| 段階 | `pixelScale` | 刀（20x20） | 矢印（16x16） |
+| --- | --- | --- | --- |
+| 小 | 1 | 20x20 | 16x16 |
+| **標準** | 2 | 40x40 | 32x32 |
+| 大 | 3 | 60x60 | 48x48 |
+| 特大 | 4 | 80x80 | 64x64 |
+
+- 表は 1920x1080 での大きさです。`displayName` は設定画面に出す名前、`pixelScale` は 1 ドットを何ピクセルで描くか（整数にするとドットがそろう。`size` × `pixelScale` ÷ 2 の大きさで描く）。
+- 保存されていた番号が段階の数より多い・負の時は標準になります。`pixelScale` が 0 以下なら標準の大きさで描きます。段階は 5 つまで 1 列に収まります。
 
 ### 2 層のカーソルの作り方
 
@@ -243,10 +264,10 @@
 - 塗りが空で縁取りだけなら、その 1 枚をカーソル全体として**色を掛けずに**描きます（1 枚絵のカーソル）。縁取りが空で塗りだけなら、塗りだけを色付きで描きます。
 - 設定を OFF にする、または選んだ種類の `fill` も `outline` も空なら、OS のカーソルのままです。
 - 色の候補は **`GameConfig.asset` の `cursorColors`**（初期値 白 (245,245,245)・赤 (233,72,63)・水色 (79,208,232)・黄 (247,220,110)。先頭が既定）。増やす・減らすと設定画面の色見本の数も変わります。保存されていた番号が候補より多くなった時は先頭の色になります。
-- 種類・色・ON/OFF の切り替えはすぐ反映され、保存されて次に起動しても残ります（`LineBattle.Settings.CursorStyle` / `CursorColor` / `UseGameCursor`）。
+- 種類・色・大きさ・ON/OFF の切り替えはすぐ反映され、保存されて次に起動しても残ります（`LineBattle.Settings.CursorStyle` / `CursorColor` / `CursorSize` / `UseGameCursor`）。
 - 設定画面の色見本は Unity 標準のトグル（枠に候補の色を掛けた四角＋選んでいる物にチェック）。画像は `Skin.asset` の `cursorColorSwatch` / `cursorColorCheckmark` で差し替えられます（候補の色を掛けるので白で描く）。
 - カーソルの画像はクリックを奪いません（ボタンや盤面はカーソルの下にあっても押せます）。
-- コードからは `GameRoot.GameCursor`（`IsApplied` = 使っている、`ShowingPressed` = 押下中の画像、`Style` = 選んでいる種類、`FillColor` = 塗りの色、`Image` / `FillImage` = 縁取り／塗りの層）で状態を読めます。
+- コードからは `GameRoot.GameCursor`（`IsApplied` = 使っている、`ShowingPressed` = 押下中の画像、`Style` = 選んでいる種類、`FillColor` = 塗りの色、`SizeFactor` = 大きさの倍率（標準が 1）、`Image` / `FillImage` = 縁取り／塗りの層）で状態を読めます。
 
 ## 音の鳴らし所 — `Assets/Settings/Sound.asset`
 

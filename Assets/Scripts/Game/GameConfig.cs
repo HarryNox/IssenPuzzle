@@ -39,6 +39,18 @@ namespace LineBattle.Game
         }
     }
 
+    /// <summary>ゲーム内カーソルの大きさの 1 段階（設定画面の「カーソルの大きさ」）。</summary>
+    [Serializable]
+    public sealed class CursorSizeStep
+    {
+        /// <summary>Skin の cursorStyles の size（同梱の刀 40x40・矢印 32x32）がドットの何倍か＝標準の倍率。</summary>
+        public const float BasePixelScale = 2f;
+
+        [Tooltip("設定画面に出す名前")] public string displayName = "";
+        [Tooltip("1920x1080 で 1 ドットを何ピクセルで描くか（2 = cursorStyles の size のまま）")]
+        [Min(0.1f)] public float pixelScale = BasePixelScale;
+    }
+
     /// <summary>遊びながら調整する数値をまとめた設定。Assets/Settings/GameConfig.asset を編集する。</summary>
     [CreateAssetMenu(menuName = "LineBattle/Game Config", fileName = "GameConfig")]
     public sealed class GameConfig : ScriptableObject
@@ -82,6 +94,16 @@ namespace LineBattle.Game
             new Color32(247, 220, 110, 255), // 黄
         };
 
+        [Header("設定画面の「カーソルの大きさ」の段階（2 番目が既定＝標準）")]
+        [Tooltip("並べた順に設定画面へ出す。pixelScale は 1920x1080 で 1 ドットを何ピクセルで描くか（整数にするとドットがそろう）。Skin の cursorStyles の size が 2 倍の時の大きさ")]
+        public CursorSizeStep[] cursorSizes =
+        {
+            new CursorSizeStep { displayName = "小", pixelScale = 1f },
+            new CursorSizeStep { displayName = "標準", pixelScale = 2f },
+            new CursorSizeStep { displayName = "大", pixelScale = 3f },
+            new CursorSizeStep { displayName = "特大", pixelScale = 4f },
+        };
+
         [Header("線")]
         [Tooltip("線の太さ（マス単位）。仕様は 1/3")]
         [Range(0.05f, 1f)] public float lineThickness = 1f / 3f;
@@ -113,6 +135,24 @@ namespace LineBattle.Game
         {
             if (cursorColors == null || cursorColors.Length == 0) return Color.white;
             return cursorColors[index >= 0 && index < cursorColors.Length ? index : 0];
+        }
+
+        /// <summary>カーソルの大きさの段階として使う番号（範囲外なら既定＝標準。段階が少なくて標準も無ければ先頭）。</summary>
+        public int CursorSizeIndex(int index)
+        {
+            int count = cursorSizes != null ? cursorSizes.Length : 0;
+            if (index >= 0 && index < count) return index;
+            return GameSettings.DefaultCursorSizeIndex < count ? GameSettings.DefaultCursorSizeIndex : 0;
+        }
+
+        /// <summary>
+        /// Skin の cursorStyles の size に掛ける倍率（標準＝ 1）。範囲外の番号は標準、段階が空・倍率が 0 以下なら 1。
+        /// </summary>
+        public float CursorSizeFactor(int index)
+        {
+            if (cursorSizes == null || cursorSizes.Length == 0) return 1f;
+            var step = cursorSizes[CursorSizeIndex(index)];
+            return step != null && step.pixelScale > 0f ? step.pixelScale / CursorSizeStep.BasePixelScale : 1f;
         }
 
         public int ColorCount(Difficulty d)

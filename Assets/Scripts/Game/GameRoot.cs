@@ -79,6 +79,7 @@ namespace LineBattle.Game
         private Toggle _cursorToggle;
         private Toggle[] _cursorStyleToggles = new Toggle[0];
         private Toggle[] _cursorColorToggles = new Toggle[0];
+        private Toggle[] _cursorSizeToggles = new Toggle[0];
         private Toggle _fullscreenToggle;
         private Text _resultStatsText;
         private CharacterView _resultCharacter;
@@ -196,6 +197,8 @@ namespace LineBattle.Game
         public Toggle[] CursorStyleToggles => _cursorStyleToggles;
         /// <summary>設定画面の「カーソルの色」の色見本（GameConfig.cursorColors の順）。</summary>
         public Toggle[] CursorColorToggles => _cursorColorToggles;
+        /// <summary>設定画面の「カーソルの大きさ」（GameConfig.cursorSizes の順）。</summary>
+        public Toggle[] CursorSizeToggles => _cursorSizeToggles;
         public Toggle FullscreenToggle => _fullscreenToggle;
         public string ResultStatsLabel => _resultStatsText.text;
         public string DifficultyHighScoreLabel(Difficulty d) => _difficultyHighScores[(int)d].text;
@@ -438,29 +441,30 @@ namespace LineBattle.Game
             var t = _settings.transform;
             UIFactory.CreateSkinImage("Background", t, skin.settingsBackground, 960, 540, 1920, 1080);
 
-            _ui.CreateText("BgmLabel", t, "BGM", 40, 530, 800, 300, 60, TextAnchor.MiddleRight);
-            _bgmSlider = _ui.CreateSlider("Slider_Bgm", t, 1010, 800);
-            _bgmValue = _ui.CreateText("BgmValue", t, "", 40, 1420, 800, 160, 60, TextAnchor.MiddleLeft);
+            _ui.CreateText("BgmLabel", t, "BGM", 40, 530, 880, 300, 60, TextAnchor.MiddleRight);
+            _bgmSlider = _ui.CreateSlider("Slider_Bgm", t, 1010, 880);
+            _bgmValue = _ui.CreateText("BgmValue", t, "", 40, 1420, 880, 160, 60, TextAnchor.MiddleLeft);
             _bgmSlider.onValueChanged.AddListener(v =>
             {
                 Settings.SetBgmVolume(v);
                 RefreshSettingsLabels();
             });
 
-            _ui.CreateText("SeLabel", t, "SE", 40, 530, 680, 300, 60, TextAnchor.MiddleRight);
-            _seSlider = _ui.CreateSlider("Slider_Se", t, 1010, 680);
-            _seValue = _ui.CreateText("SeValue", t, "", 40, 1420, 680, 160, 60, TextAnchor.MiddleLeft);
+            _ui.CreateText("SeLabel", t, "SE", 40, 530, 760, 300, 60, TextAnchor.MiddleRight);
+            _seSlider = _ui.CreateSlider("Slider_Se", t, 1010, 760);
+            _seValue = _ui.CreateText("SeValue", t, "", 40, 1420, 760, 160, 60, TextAnchor.MiddleLeft);
             _seSlider.onValueChanged.AddListener(v =>
             {
                 Settings.SetSeVolume(v);
                 RefreshSettingsLabels();
             });
 
-            _cursorToggle = _ui.CreateToggle("Toggle_GameCursor", t, "ゲーム内カーソルの適用", 1010, 560);
+            _cursorToggle = _ui.CreateToggle("Toggle_GameCursor", t, "ゲーム内カーソルの適用", 1010, 640);
             _cursorToggle.onValueChanged.AddListener(on => Settings.SetUseGameCursor(on));
 
-            BuildCursorStyleToggles(t, 480);
-            BuildCursorColorSwatches(t, 400);
+            BuildCursorStyleToggles(t, 560);
+            BuildCursorColorSwatches(t, 480);
+            BuildCursorSizeToggles(t, 400);
 
             _fullscreenToggle = _ui.CreateToggle("Toggle_Fullscreen", t, "フルスクリーン", 1010, 320);
             _fullscreenToggle.onValueChanged.AddListener(on => Settings.SetFullscreen(on));
@@ -528,6 +532,40 @@ namespace LineBattle.Game
             }
         }
 
+        /// <summary>
+        /// 「カーソルの大きさ」を GameConfig.cursorSizes の順に 1 列に並べる（Unity 標準のトグル。1 つだけ選べる）。
+        /// 選ぶとすぐ保存し、ゲーム内カーソルに反映される。
+        /// </summary>
+        private void BuildCursorSizeToggles(Transform t, float y)
+        {
+            const float w = 200f, gap = 20f, left = 710f; // 「カーソルの種類」と同じ並べ方
+            _ui.CreateText("CursorSizeLabel", t, "カーソルの大きさ", 40, 430, y, 500, 60, TextAnchor.MiddleRight);
+            var row = UIFactory.CreateRect("CursorSizes", t);
+            UIFactory.Stretch(row);
+            var group = row.gameObject.AddComponent<ToggleGroup>();
+            group.allowSwitchOff = false;
+            var sizes = config.cursorSizes ?? new CursorSizeStep[0];
+            _cursorSizeToggles = new Toggle[sizes.Length];
+            for (int i = 0; i < sizes.Length; i++)
+            {
+                int index = i;
+                var toggle = _ui.CreateToggle($"Toggle_CursorSize_{i}", row, CursorSizeName(i), left + w / 2 + i * (w + gap), y, w);
+                toggle.isOn = false;
+                toggle.group = group;
+                toggle.onValueChanged.AddListener(on =>
+                {
+                    if (on) Settings.SetCursorSizeIndex(index);
+                });
+                _cursorSizeToggles[i] = toggle;
+            }
+        }
+
+        private string CursorSizeName(int i)
+        {
+            var step = config.cursorSizes != null && i < config.cursorSizes.Length ? config.cursorSizes[i] : null;
+            return step != null && !string.IsNullOrEmpty(step.displayName) ? step.displayName : $"大きさ{i + 1}";
+        }
+
         /// <summary>設定の「戻る」。一時停止から開いた時は一時停止に戻り、それ以外はタイトルへ。</summary>
         private void SettingsBack()
         {
@@ -577,6 +615,12 @@ namespace LineBattle.Game
             {
                 UIFactory.SetSwatchColor(_cursorColorToggles[i], config.CursorColor(i));
                 _cursorColorToggles[i].SetIsOnWithoutNotify(i == selected);
+            }
+            int selectedSize = config.CursorSizeIndex(Settings.CursorSizeIndex);
+            for (int i = 0; i < _cursorSizeToggles.Length; i++)
+            {
+                _cursorSizeToggles[i].GetComponentInChildren<Text>().text = CursorSizeName(i);
+                _cursorSizeToggles[i].SetIsOnWithoutNotify(i == selectedSize);
             }
             _fullscreenToggle.SetIsOnWithoutNotify(Settings.Fullscreen);
             RefreshSettingsLabels();

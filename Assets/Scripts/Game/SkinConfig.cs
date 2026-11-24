@@ -62,7 +62,7 @@ namespace LineBattle.Game
         [Tooltip("マウスのボタンを押している間の縁取り（空なら outline のまま）")] public Sprite outlinePressed;
         [Tooltip("クリック位置（画像の左上からのピクセル。画像の大きさに対する位置で合わせるので、表示の大きさを変えてもずれない）")]
         public Vector2 hotspot;
-        [Tooltip("表示の大きさ（1920x1080 の画面でのピクセル）。0 なら画像そのままの大きさ")]
+        [Tooltip("設定の「カーソルの大きさ」が標準（2 倍）の時の表示の大きさ（1920x1080 の画面でのピクセル。ドット絵なら画像の 2 倍にする）。0 なら標準の時に画像そのままの大きさ")]
         public Vector2 size;
 
         /// <summary>大きさ・クリック位置の基準の画像（縁取りがあれば縁取り、無ければ塗り）。両方空なら null。</summary>

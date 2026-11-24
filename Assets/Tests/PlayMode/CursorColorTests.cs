@@ -20,8 +20,6 @@ namespace LineBattle.Tests
         private const int Katana = 0;
         private const int Arrow = 1;
 
-        private GameCursor Gc => _root.GameCursor;
-
         /// <summary>16x16 の点の画像。白い塗り（内側）か黒い縁取り（外周 2px）。</summary>
         private Sprite PixelSprite(bool fill, int inset = 0)
         {
@@ -59,26 +57,10 @@ namespace LineBattle.Tests
             return style;
         }
 
-        /// <summary>設定画面のトグルをマウスでクリックしたのと同じ経路で押す。</summary>
-        private static void ClickToggle(Toggle t)
-        {
-            Assert.That(t.gameObject.activeInHierarchy, Is.True, t.name + " が表示されている");
-            var ev = new PointerEventData(EventSystem.current) { button = PointerEventData.InputButton.Left };
-            ExecuteEvents.Execute(t.gameObject, ev, ExecuteEvents.pointerClickHandler);
-        }
-
         private static void AssertColor(Color actual, Color expected, string message, float tol = 0.03f)
         {
             Assert.That(Mathf.Abs(actual.r - expected.r) <= tol && Mathf.Abs(actual.g - expected.g) <= tol && Mathf.Abs(actual.b - expected.b) <= tol,
                 Is.True, $"{message}: {actual} vs {expected}");
-        }
-
-        /// <summary>カーソルの Overlay キャンバスはカメラの描画に写らないので、撮る間だけ UI カメラで描く。</summary>
-        private void DrawCursorWithCamera(Camera cam)
-        {
-            Gc.Canvas.renderMode = RenderMode.ScreenSpaceCamera;
-            Gc.Canvas.worldCamera = cam;
-            Gc.Canvas.planeDistance = 1f; // 画面の UI（10）より手前
         }
 
         private static Color ReadPixel(Camera cam, RenderTexture rt, int x, int y)
@@ -440,14 +422,6 @@ namespace LineBattle.Tests
 
             cam.targetTexture = null;
             Object.Destroy(rt);
-        }
-
-        /// <summary>トグルの少し右下を指す位置（画面のピクセル）。</summary>
-        private static Vector2 PointAtRightBottom(Camera cam, Toggle t)
-        {
-            var corners = new Vector3[4];
-            ((RectTransform)t.transform).GetWorldCorners(corners);
-            return RectTransformUtility.WorldToScreenPoint(cam, corners[3]) + new Vector2(-12, 12);
         }
     }
 }

@@ -51,8 +51,8 @@ namespace LineBattle.Game
     }
 
     /// <summary>
-    /// 設定画面の値（BGM 音量・SE 音量・ゲーム内カーソルの適用・カーソルの種類と色・フルスクリーン）。変えるとすぐ保存し、Changed で知らせる。
-    /// まだ保存されていない値は既定値（音量は GameConfig の初期値、カーソルは ON、カーソルの種類・色は候補の先頭＝刀・白）。
+    /// 設定画面の値（BGM 音量・SE 音量・ゲーム内カーソルの適用・カーソルの種類と色と大きさ・フルスクリーン）。変えるとすぐ保存し、Changed で知らせる。
+    /// まだ保存されていない値は既定値（音量は GameConfig の初期値、カーソルは ON、カーソルの種類・色は候補の先頭＝刀・白、大きさは標準）。
     /// </summary>
     public sealed class GameSettings
     {
@@ -62,11 +62,14 @@ namespace LineBattle.Game
         public const string FullscreenKey = "Settings.Fullscreen";
         public const string CursorStyleKey = "Settings.CursorStyle";
         public const string CursorColorKey = "Settings.CursorColor";
+        public const string CursorSizeKey = "Settings.CursorSize";
         public const string CharacterKey = "Settings.Character";
         /// <summary>カーソルの種類の既定（SkinConfig.cursorStyles の先頭＝刀）。</summary>
         public const int DefaultCursorStyleIndex = 0;
         /// <summary>カーソルの色の既定（GameConfig.cursorColors の先頭＝白）。</summary>
         public const int DefaultCursorColorIndex = 0;
+        /// <summary>カーソルの大きさの既定（GameConfig.cursorSizes の 2 番目＝標準）。</summary>
+        public const int DefaultCursorSizeIndex = 1;
         public const bool DefaultUseGameCursor = true;
         /// <summary>展示用ランチャーから起動する前提なので、既定はフルスクリーン。</summary>
         public const bool DefaultFullscreen = true;
@@ -90,6 +93,11 @@ namespace LineBattle.Game
         public int CursorColorIndex { get; private set; }
 
         /// <summary>
+        /// カーソルの大きさ（GameConfig.cursorSizes の何番目か。既定 1＝標準）。負の値は標準、段階の数より大きい値は GameConfig が標準として扱う。
+        /// </summary>
+        public int CursorSizeIndex { get; private set; }
+
+        /// <summary>
         /// 最後に選んだキャラ（SkinConfig.characters の何番目か。既定 0）。一覧の数より大きい値は先頭として扱う。
         /// </summary>
         public int CharacterIndex { get; private set; }
@@ -108,6 +116,7 @@ namespace LineBattle.Game
             Fullscreen = store.GetInt(FullscreenKey, DefaultFullscreen ? 1 : 0) != 0;
             CursorStyleIndex = Mathf.Max(0, store.GetInt(CursorStyleKey, DefaultCursorStyleIndex));
             CursorColorIndex = Mathf.Max(0, store.GetInt(CursorColorKey, DefaultCursorColorIndex));
+            CursorSizeIndex = SafeCursorSize(store.GetInt(CursorSizeKey, DefaultCursorSizeIndex));
             CharacterIndex = Mathf.Max(0, store.GetInt(CharacterKey, 0));
         }
 
@@ -145,6 +154,15 @@ namespace LineBattle.Game
             _store.SetInt(CursorColorKey, CursorColorIndex);
             Commit();
         }
+
+        public void SetCursorSizeIndex(int index)
+        {
+            CursorSizeIndex = SafeCursorSize(index);
+            _store.SetInt(CursorSizeKey, CursorSizeIndex);
+            Commit();
+        }
+
+        private static int SafeCursorSize(int index) => index >= 0 ? index : DefaultCursorSizeIndex;
 
         public void SetCharacterIndex(int index)
         {

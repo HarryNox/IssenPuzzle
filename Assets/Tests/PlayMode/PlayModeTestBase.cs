@@ -172,6 +172,32 @@ namespace LineBattle.Tests
             Battle.RefreshBoardView();
         }
 
+        protected GameCursor Gc => _root.GameCursor;
+
+        /// <summary>設定画面のトグルをマウスでクリックしたのと同じ経路で押す。</summary>
+        protected static void ClickToggle(Toggle t)
+        {
+            Assert.That(t.gameObject.activeInHierarchy, Is.True, t.name + " が表示されている");
+            var ev = new PointerEventData(EventSystem.current) { button = PointerEventData.InputButton.Left };
+            ExecuteEvents.Execute(t.gameObject, ev, ExecuteEvents.pointerClickHandler);
+        }
+
+        /// <summary>カーソルの Overlay キャンバスはカメラの描画に写らないので、撮る間だけ UI カメラで描く。</summary>
+        protected void DrawCursorWithCamera(Camera cam)
+        {
+            Gc.Canvas.renderMode = RenderMode.ScreenSpaceCamera;
+            Gc.Canvas.worldCamera = cam;
+            Gc.Canvas.planeDistance = 1f; // 画面の UI（10）より手前
+        }
+
+        /// <summary>トグルの少し右下を指す位置（画面のピクセル）。</summary>
+        protected static Vector2 PointAtRightBottom(Camera cam, Toggle t)
+        {
+            var corners = new Vector3[4];
+            ((RectTransform)t.transform).GetWorldCorners(corners);
+            return RectTransformUtility.WorldToScreenPoint(cam, corners[3]) + new Vector2(-12, 12);
+        }
+
         protected Image FindImage(string name)
         {
             var img = _root.GetComponentsInChildren<Image>(true).FirstOrDefault(i => i.name == name);
