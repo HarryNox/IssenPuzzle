@@ -171,20 +171,21 @@ namespace LineBattle.Tests
         }
 
         [UnityTest]
-        public IEnumerator Defeating_three_enemies_shows_clear()
+        public IEnumerator Defeating_six_enemies_in_order_shows_clear()
         {
             foreach (var e in _config.enemies) e.maxHp = 1;
             yield return StartBattle(Difficulty.Easy);
             var names = new List<string>();
-            for (int i = 0; i < 3; i++)
+            for (int i = 0; i < 6; i++)
             {
-                Assert.That(_root.Current, Is.EqualTo(ScreenId.Battle));
+                Assert.That(_root.Current, Is.EqualTo(ScreenId.Battle), $"{i + 1} 体目（まだクリアにならない）");
+                Assert.That(Battle.EnemyImage.sprite, Is.SameAs(_root.Skin.enemies[i].idle), $"{i + 1} 体目の画像");
                 names.Add(Battle.EnemyNameLabel);
                 var target = PointerDown(S(3.5f, 3.5f));
                 PointerUp(target, S(3.5f, 3.5f));
                 yield return WaitTurnEnd();
             }
-            Assert.That(names, Is.EqualTo(new[] { "雑魚A", "雑魚B", "ボス" }));
+            Assert.That(names, Is.EqualTo(new[] { "ちょうちん", "しずく", "ひとだま", "かべくん", "おに", "うらおに" }));
             Assert.That(_root.Current, Is.EqualTo(ScreenId.Result));
             Assert.That(_root.LastResultWasClear, Is.True);
             yield return Click("Button_Title");
@@ -195,15 +196,15 @@ namespace LineBattle.Tests
         public IEnumerator Player_hp_zero_shows_game_over_and_hp_carries_over_between_enemies()
         {
             _config.playerMaxHp = 30;
-            _config.enemies[0] = new EnemyConfig("雑魚A", 1, 10, 1);
-            _config.enemies[1] = new EnemyConfig("雑魚B", 9999, 10, 1);
+            _config.enemies[0] = new EnemyConfig("ちょうちん", 1, 10, 1);
+            _config.enemies[1] = new EnemyConfig("しずく", 9999, 10, 1);
             yield return StartBattle(Difficulty.Normal);
 
             // 1体目を一撃で倒す（敵の手番は無い）→ 自機 HP は満タンのまま
             var t = PointerDown(S(3.5f, 3.5f));
             PointerUp(t, S(3.5f, 3.5f));
             yield return WaitTurnEnd();
-            Assert.That(Battle.EnemyNameLabel, Is.EqualTo("雑魚B"));
+            Assert.That(Battle.EnemyNameLabel, Is.EqualTo("しずく"));
             Assert.That(Battle.PlayerHpLabel, Is.EqualTo("HP 30 / 30"));
 
             // 2体目は毎ターン 10 ダメージ → 3ターンで HP 0

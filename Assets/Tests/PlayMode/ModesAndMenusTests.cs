@@ -140,7 +140,7 @@ namespace LineBattle.Tests
             }
             else
             {
-                Assert.That(Battle.EnemyNameLabel, Is.EqualTo("雑魚A"));
+                Assert.That(Battle.EnemyNameLabel, Is.EqualTo("ちょうちん"));
                 Assert.That(Battle.PlayerHpLabel, Is.EqualTo($"HP {_config.playerMaxHp} / {_config.playerMaxHp}"));
             }
         }

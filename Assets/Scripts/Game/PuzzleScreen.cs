@@ -19,6 +19,9 @@ namespace LineBattle.Game
         public const float CellSize = 128f;
         /// <summary>左ゾーン・キャラ選択・リザルトでキャラを収める大きさ（112x96 の絵なら 3 倍の 336x288）。</summary>
         public static readonly Vector2 CharacterBox = new Vector2(340f, 300f);
+        /// <summary>チュートリアルの間、キャラ（吹き出しで話す）を出す左上の位置と大きさ（112x96 の絵なら 2 倍の 224x192）。</summary>
+        public static readonly Vector2 TutorialCharacterPos = new Vector2(124f, 956f);
+        public static readonly Vector2 TutorialCharacterBox = new Vector2(240f, 200f);
         public static readonly Vector2 BoardCenter = new Vector2(1200f, 540f);
 
         /// <summary>Skin が空の時のブロックの色（色の区別はルールそのものなので単色で出す）。</summary>
@@ -104,6 +107,9 @@ namespace LineBattle.Game
         /// <summary>盤面のルール側の状態。</summary>
         public abstract Board PuzzleBoard { get; }
 
+        /// <summary>自機のキャラの表示（チュートリアルでは左上で案内する）。</summary>
+        public CharacterView PlayerView { get; private set; }
+
         protected abstract float LineThickness { get; }
 
         /// <summary>勝ち負け・終了が決まっていない（まだ線を引ける）。</summary>
@@ -140,6 +146,17 @@ namespace LineBattle.Game
         }
 
         // ---------------------------------------------------------------- 組み立て
+
+        /// <summary>選んだキャラを待機ポーズで出す。チュートリアルの間は左上（吹き出しの横）に小さめに出す。</summary>
+        protected CharacterView BuildPlayer(Vector2 pos, Color? fallback = null, float fallbackSize = 0f)
+        {
+            PlayerView = IsTutorial
+                ? new CharacterView("Player", transform, TutorialCharacterPos.x, TutorialCharacterPos.y, TutorialCharacterBox,
+                    fallback, Mathf.Min(fallbackSize, TutorialCharacterBox.y))
+                : new CharacterView("Player", transform, pos.x, pos.y, CharacterBox, fallback, fallbackSize);
+            PlayerView.Show(Root.SelectedCharacter, CharacterPose.Idle);
+            return PlayerView;
+        }
 
         /// <summary>右のパズルゾーン（背景・枠・盤面・入力・連鎖の文字）。背景・枠は Skin が空なら描かない。</summary>
         protected void BuildPuzzleZone()

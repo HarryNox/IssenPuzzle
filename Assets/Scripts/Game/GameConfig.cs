@@ -15,7 +15,7 @@ namespace LineBattle.Game
     {
         /// <summary>ハイスコアを狙うモード（敵なし・決められた本数の線でスコアを稼ぐ）。</summary>
         ScoreAttack,
-        /// <summary>敵3体と戦うモード。</summary>
+        /// <summary>敵（enemies に並べた順。初期値は6体）と戦うモード。</summary>
         Battle,
     }
 
@@ -46,12 +46,15 @@ namespace LineBattle.Game
         [Header("自機")]
         [Min(1)] public int playerMaxHp = 100;
 
-        [Header("敵（出現順：雑魚A → 雑魚B → ボス）")]
+        [Header("敵（並べた順に出る。最後の敵＝ボスを倒すとクリア。画像は Skin の enemies の同じ番号）")]
         public EnemyConfig[] enemies =
         {
-            new EnemyConfig("雑魚A", 40, 10, 3),
-            new EnemyConfig("雑魚B", 70, 15, 2),
-            new EnemyConfig("ボス", 150, 25, 3),
+            new EnemyConfig("ちょうちん", 25, 5, 3),
+            new EnemyConfig("しずく", 30, 6, 3),
+            new EnemyConfig("ひとだま", 40, 8, 3),
+            new EnemyConfig("かべくん", 55, 10, 3),
+            new EnemyConfig("おに", 70, 12, 3),
+            new EnemyConfig("うらおに", 110, 18, 3),
         };
 
         [Header("スコアアタック（ハイスコアを狙うモード）")]

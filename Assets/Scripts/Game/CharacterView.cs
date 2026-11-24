@@ -77,12 +77,12 @@ namespace LineBattle.Game
             Ball.rectTransform.anchoredPosition = Snap(_center, Ball.rectTransform.sizeDelta) + _offset;
         }
 
-        /// <summary>box に収まる最大の整数倍の大きさ。等倍でも収まらない画像は比率を保って box に縮める。</summary>
-        public static Vector2 PixelSize(Sprite sprite, Vector2 box)
+        /// <summary>box に収まる最大の整数倍（maxScale まで）の大きさ。等倍でも収まらない画像は比率を保って box に縮める。</summary>
+        public static Vector2 PixelSize(Sprite sprite, Vector2 box, int maxScale = int.MaxValue)
         {
             var size = sprite.rect.size;
             float fit = Mathf.Min(box.x / size.x, box.y / size.y);
-            return size * (fit >= 1f ? Mathf.Floor(fit) : fit);
+            return size * (fit >= 1f ? Mathf.Min(Mathf.Floor(fit), Mathf.Max(1, maxScale)) : fit);
         }
 
         /// <summary>画像の左下の角が整数の位置に来るように中心を決める（奇数の大きさの時に半ピクセルずれないように）。</summary>

@@ -3,26 +3,26 @@
 `Docs/spec_v0_6.png` / `Docs/spec_v0_6.html` の仕様をもとに作った試作です。モードは 2 つあります。
 
 - **スコアアタック（本命）**：敵は出さず、決められた本数の線でスコアを稼ぐ。ハイスコアは難易度ごとに保存。
-- **バトル**：敵 3 体と戦う（前からあるモード）。
+- **バトル**：敵 6 体（ちょうちん → しずく → ひとだま → かべくん → おに → うらおに）と順に戦う。
 
 **タイトル（スコアアタック／バトル／クレジット／設定）→ 難易度選択 → キャラ選択 →「チュートリアルをプレイする？」→（チュートリアル →）各モード → リザルト** まで通しで遊べます。
 プレイ中は **一時停止**（画面右上の「ポーズ」か **P** キー）、**Esc** でゲームを終了します（サークル共通の `GameQuitHandler`）。
-見た目の素材はブロック 6 色・自機のキャラ 2 人（サクラ・コノハ）・カーソルだけ入っています。`Assets/Settings/Skin.asset` のスロットに画像を入れると、その画像で表示されます。
+見た目の素材はブロック 6 色・自機のキャラ 2 人（サクラ・ワカバ）・敵 6 体・カーソルだけ入っています。`Assets/Settings/Skin.asset` のスロットに画像を入れると、その画像で表示されます。
 スロットが空の間は、遊ぶのに必要な最小限だけを表示します（下の「スロットが空のときの表示」）。
 
 ![スコアアタック（線を引いている最中）](Docs/screenshots/score_attack_drawing_line.png)
 
 | タイトル | チュートリアルの確認 | チュートリアル（連鎖のステップ） |
 | --- | --- | --- |
-| ![](Docs/screenshots/title.png) | ![](Docs/screenshots/tutorial_confirm.png) | ![](Docs/screenshots/tutorial_step3_chain.png) |
+| ![](Docs/screenshots/title.png) | ![](Docs/screenshots/tutorial_confirm.png) | ![](Docs/screenshots/tutorial/sakura_score_attack_step3.png) |
 | **スコアアタックのリザルト** | **クレジット** | **設定** |
 | ![](Docs/screenshots/score_attack_result_stats.png) | ![](Docs/screenshots/credits.png) | ![](Docs/screenshots/settings.png) |
 | **一時停止** | **難易度選択（ハイスコア）** | **4:3 の画面（1600x1200）** |
 | ![](Docs/screenshots/pause.png) | ![](Docs/screenshots/difficulty_select_high_scores.png) | ![](Docs/screenshots/resolutions/1600x1200_battle.png) |
 
-| キャラ選択 | バトル（コノハ） | リザルト（サクラ） |
+| キャラ選択 | バトル（ワカバ） | リザルト（サクラ） |
 | --- | --- | --- |
-| ![](Docs/screenshots/characters/character_select.png) | ![](Docs/screenshots/characters/konoha_battle_attack.png) | ![](Docs/screenshots/characters/sakura_battle_result_clear.png) |
+| ![](Docs/screenshots/characters/character_select.png) | ![](Docs/screenshots/characters/wakaba_battle_attack.png) | ![](Docs/screenshots/characters/sakura_battle_result_clear.png) |
 
 ほかの画面は `Docs/screenshots/` にあります（バトル、チュートリアルの各ステップ、ハイスコア表示中のスコアアタック、一時停止からの設定など）。解像度・縦横比ちがいは `Docs/screenshots/resolutions/`。
 
@@ -88,6 +88,8 @@
 - 表示は 340x300（1920x1080 の画面で）に収まる**最大の整数倍**（112x96 なら 3 倍の 336x288）。それより大きい画像は比率を保って縮めます。
 - 保存されていた番号が一覧より大きい時は先頭のキャラになります。並べ替えると、保存済みの人の選択は「同じ番号のキャラ」になります。
 
+- 名前は `displayName` に入れた文字が、キャラ選択とバトルの自機の下に出ます（バトルで空なら「自機」）。ワカバの画像のフォルダ名は `konoha` のままです（名前を変える前の名前。表示には出ません）。
+
 ## スコアアタック（ハイスコアを狙うモード）
 
 - 敵は出ません。決められた本数（初期値 20 本、`GameConfig.scoreAttackTurns`）の線を引き終わるまでに、スコアを稼ぎます。
@@ -113,7 +115,7 @@
 | 落下・補充 | 落ちるブロックは元の高さから、補充は盤面の上から落ちてくる（`fallTime`）。連鎖ごとにくり返し、間に `chainPause` |
 | 連鎖数・獲得 | 盤面の中央に「○連鎖！」→ 最後に「○個 × 倍率」。スコアアタックは左に「+○」、バトルはダメージ「-○」 |
 | 自機の攻撃 | 自機が攻撃の画像に、弾が敵へ飛び、ヒット・敵が揺れて HP が減る（`playerAttackTime`） |
-| 被ダメージ | 敵が前に出て、自機が揺れて HP が減る（`enemyAttackTime`） |
+| 被ダメージ | 敵が攻撃の画像になって自機の方へ出て、自機が揺れて HP が減る（`enemyAttackTime`） |
 | 敵撃破 | 敵が撃破の画像になって消え、次の敵が出る（`enemyChangeTime`） |
 
 - 演出の間は線を受け付けません（押しても何も起きない）。演出が終わった時の盤面・スコア・HP は、ロジックの結果と同じです（テストで確認）。
@@ -165,6 +167,16 @@
 2. 消えた後に落ちて補充されることの説明 →「次へ」
 3. 光っているマスを押してすぐ離す（必ず 2 連鎖になる盤面。ほかの線は受け付けない）
 4. そのモードの目的の説明 →「はじめる」で本編へ
+
+選んだキャラが画面の左上に出て、その右の**ドット調の吹き出し**で案内します（両モード共通）。
+
+| バトル（ワカバ） | スコアアタック（サクラ） |
+| --- | --- |
+| ![](Docs/screenshots/tutorial/wakaba_battle_step4.png) | ![](Docs/screenshots/tutorial/sakura_score_attack_step1.png) |
+
+- 左上のキャラは、ふだん左のゾーンに出ている自機そのものです（チュートリアルの間だけ左上に 2 倍の大きさで出し、攻撃・被ダメージのポーズもそのまま動きます）。左のゾーンのほかの表示（敵・HP・残りの本数など）はその下に並べます。
+- 吹き出しは 1 ドット = 4px のドット絵で、文章の量に合わせて下へ伸びます（312px まで。それでも収まらない時は文字を小さくします）。句読点や閉じカッコが行の頭に来ないように改行します。
+- 差し替え：`Skin.asset` の `tutorialBubble`（枠。9 スライスなので Sprite Editor で Border を付ける）と `tutorialBubbleTail`（左向きのしっぽ。右端の 1 ドットが枠の縁に重なる）。どちらも画像の 1 ドットを 4px で表示します。空ならコードで描いたドット調の吹き出し（白地に黒い縁）。
 
 どこでも「スキップ」で本編へ進めます。チュートリアル中のスコアは記録せず、バトルの勝ち負けもつきません。
 案内文と進め方は **`Assets/Settings/Tutorial.asset`** で書き換えられます（モードごとに `steps` の `message` と `action`。`action` は Next = 次へで進む / DrawLine = 線を引くと進む / TapForChain = 連鎖の盤面で光っているマスを押すと進む）。
@@ -272,7 +284,25 @@
 1. 自分の手番：線を 1 本引く → 消える → 上のブロックが落下し、上から補充（盤面は常に満タン）→ 縦か横に同色 3 つ以上並んだら消える（L 字・T 字などつながった同色はまとめて）→ 止まるまで繰り返す。
 2. 自機が敵を攻撃する演出。ダメージ = （線で消した数 ＋ 連鎖で消した数）× 連鎖倍率。
 3. 敵の手番：「あと○」が 1 減り、0 になったら攻撃して数字が元に戻る。
-4. 敵 3 体（雑魚A → 雑魚B → ボス）を倒すとクリア、自機 HP が 0 で負け。自機 HP は敵が変わっても回復しません。
+4. 敵 6 体（ちょうちん → しずく → ひとだま → かべくん → おに → うらおに）を倒すとクリア、自機 HP が 0 で負け。自機 HP は敵が変わっても回復しません。
+
+### 敵 6 体 — `GameConfig.asset` の `enemies`（強さ）と `Skin.asset` の `enemies`（画像）
+
+![敵 6 体（横：登場順、縦：待機・攻撃・被弾・撃破）](Docs/screenshots/enemies/contact_sheet.png)
+
+| 順 | 名前 | HP | 攻撃力 | 攻撃間隔 | 画像（`Assets/Art/Enemies/`） |
+| --- | --- | --- | --- | --- | --- |
+| 1 | ちょうちん | 25 | 5 | 3 | `chochin/` 80x80 |
+| 2 | しずく | 30 | 6 | 3 | `shizuku/` 80x80 |
+| 3 | ひとだま | 40 | 8 | 3 | `hitodama/` 80x80 |
+| 4 | かべくん | 55 | 10 | 3 | `kabekun/` 120x120 |
+| 5 | おに | 70 | 12 | 3 | `oni/` 120x120 |
+| 6 | うらおに（ボス） | 110 | 18 | 3 | `uraoni/` 120x120 |
+
+- 2 つの一覧は**同じ番号どうし**が組です。順番を変える・増やす・減らす時は両方を同じように変えてください。一番下の敵がボス（倒すとクリア）です。体数を変えたら `Tutorial.asset` の「敵6体を倒すと」の文も書き換えてください。
+- 画像は待機 `idle` / 攻撃 `attack` / 被弾 `damaged` / 撃破 `defeated` の 4 ポーズ。4 枚とも同じ大きさのキャンバスで描きます（今の絵は 64x64 ＋ 余白 8px、96x96 ＋ 余白 12px）。空のポーズは待機を使います。
+- 表示は `Skin.asset` の `enemyPixelScale`（初期値 3 倍＝自機と同じドットの大きさ）。360x360 に収まらない時は、収まる整数倍まで下げます（等倍でも収まらない画像は比率を保って縮めます）。
+- 強さの仮の数値の目安（ルールのコードで自動で遊ばせた結果。難易度ごとに 400 戦、上手な遊び方は 150 戦。自機 HP 100）：盤面を見ずに端から端へ適当に線を引くだけで、どの難易度でもほぼ必ずクリア（23〜28 本・残り HP 32〜53）。20 通りから一番良い線を選ぶ上手な遊び方なら 12〜17 本。
 
 ### 仕様に書かれていない所の解釈（違っていたら教えてください）
 
@@ -296,7 +326,7 @@ Inspector で編集するとそのまま反映されます（コードの変更�
 | 項目 | 初期値 | 内容 |
 | --- | --- | --- |
 | `playerMaxHp` | 100 | 自機の HP |
-| `enemies[0..2]` | 雑魚A 40/10/3、雑魚B 70/15/2、ボス 150/25/3 | 出現順に 名前・HP・攻撃力・攻撃間隔（ターン） |
+| `enemies[0..5]` | ちょうちん 25/5/3、しずく 30/6/3、ひとだま 40/8/3、かべくん 55/10/3、おに 70/12/3、うらおに 110/18/3 | 出現順に 名前・HP・攻撃力・攻撃間隔（ターン） |
 | `lineThickness` | 0.3333 | 線の太さ（マス単位） |
 | `tapThreshold` | 0.1 | 「押してすぐ離した」とみなす距離（マス単位） |
 | `chainBaseMultiplier` / `chainStepMultiplier` | 1.0 / 0.5 | 連鎖倍率（1 連鎖の倍率 / 1 連鎖ごとの加算） |
@@ -310,7 +340,7 @@ Inspector で編集するとそのまま反映されます（コードの変更�
 
 ## 素材の差し替え手順 — `Assets/Settings/Skin.asset`
 
-見た目の画像（Sprite）の参照は **すべて `Skin.asset` 1 か所** に集まっています。今入っているのはブロック 6 色（`Assets/Art/Blocks/`）・自機のキャラ 2 人（`Assets/Art/Characters/`）・カーソル（`Assets/Art/Cursor/`）だけで、ほかは空です。
+見た目の画像（Sprite）の参照は **すべて `Skin.asset` 1 か所** に集まっています。今入っているのはブロック 6 色（`Assets/Art/Blocks/`）・自機のキャラ 2 人（`Assets/Art/Characters/`）・敵 6 体（`Assets/Art/Enemies/`）・カーソル（`Assets/Art/Cursor/`）だけで、ほかは空です。
 
 1. 作った PNG を **`Assets/Art/` の下**（サブフォルダでもよい。例：`Assets/Art/Blocks/`）に置く。
 2. 読み込みの設定は**自動でドット絵向けになります**（下の「Art/ の画像の自動設定」）。`Assets/Art/` の外に置いた時だけ、Inspector で Texture Type を `Sprite (2D and UI)`、Sprite Mode を Single にして Apply。
@@ -351,7 +381,7 @@ Inspector で編集するとそのまま反映されます（コードの変更�
 | マウスカーソル | 同梱の刀・矢印（`cursorStyles`）。`cursorStyles` の画像を外すと OS のカーソル |
 | 一時停止の背景・パネル、リザルトのパネル、難易度選択のハイスコアの札 | 何も描かない（文字とボタンだけ） |
 | ブロック | 6 色の単色の四角（色の区別がルールなので）。今は 6 色とも絵が入っています |
-| 自機・敵 | 白い四角（位置がわかるだけ。状態による変化なし）。自機は今は 2 人とも絵が入っています。スコアアタックの左のゾーン・キャラ選択・リザルトでは、空のキャラは描かない |
+| 自機・敵 | 白い四角（位置がわかるだけ。状態による変化なし）。自機・敵は今はすべて絵が入っています。スコアアタックの左のゾーン・キャラ選択・リザルトでは、空のキャラは描かない |
 | HP バー | 枠は描かず、中身を灰色の単色で伸び縮み＋数値 |
 | 「あと○」の札 | 札は描かず、数字の文字だけ |
 | 消去予告 / 線 | 薄い黄色の単色の四角 / 黒の単色の帯 |
@@ -364,13 +394,14 @@ Inspector で編集するとそのまま反映されます（コードの変更�
 | --- | --- | --- |
 | `blocks[0..5]` | 128x128（今の絵は 256x256） | 赤・青・黄・緑・紫・水色の順。入っているのは `Assets/Art/Blocks/` の `Red_Block` / `Blue_Block` / `Yellow_Block` / `Green_Block` / `Paple_Block`（紫）/ `Water_Block`（水色） |
 | `characters[]`（`displayName` / `idle` / `attack` / `damaged` / `clear` / `gameOver` / `ball`） | 112x96 | 自機のキャラの一覧（上の「キャラ選択」）。以前の `player` の 3 スロットはここに移した |
-| `enemies[0..2].idle / attack / damaged / defeated` | 512x512（ボス 768x768） | 雑魚A・雑魚B・ボスの順 |
+| `enemies[0..5].idle / attack / damaged / defeated`、`enemyPixelScale` | 80x80 / 120x120 | ちょうちん・しずく・ひとだま・かべくん・おに・うらおにの順（上の「敵 6 体」） |
 | `battleBackground` | 480x1080 | 左のバトルゾーン |
 | `puzzleBackground` / `boardFrame` | 1440x1080 / 940x940 | パズルゾーン背景 / 7x7 の枠 |
 | `titleBackground` | 1920x1080 | タイトル・難易度選択・リザルトの背景 |
 | `scoreZoneBackground` | 480x1080 | スコアアタックの左のゾーン |
 | `characterSelectBackground` / `tutorialConfirmBackground` / `creditsBackground` / `settingsBackground` | 1920x1080 | キャラ選択・確認・クレジット・設定の背景 |
-| `tutorialConfirmPanel` / `tutorialMessagePanel` / `creditsPanel` | 1200x600 / 1440x70 / 1400x700 | 確認の文字とボタンの後ろ／チュートリアルの案内文の後ろ（盤面の上の帯）／クレジットの文章の後ろ |
+| `tutorialConfirmPanel` / `creditsPanel` | 1200x600 / 1400x700 | 確認の文字とボタンの後ろ／クレジットの文章の後ろ |
+| `tutorialBubble` / `tutorialBubbleTail` | 12x12 / 6x9 など（1 ドット = 4px） | チュートリアルの吹き出しの枠（9 スライス）／しっぽ。空ならコードで描いたドット調（上の「チュートリアル」）。以前の `tutorialMessagePanel`（盤面の上の帯）は無くなりました |
 | `hpBarFrame` / `hpBarFillPlayer` / `hpBarFillEnemy` | 400x40 | 中身は横に伸び縮みする |
 | `countPlate` | 160x64 | 「あと○」の札（数字は文字で表示） |
 | `previewFrame` | 128x128 | 消えるマスに重ねる予告枠 |
@@ -411,6 +442,7 @@ Assets/
                     Tutorial.asset（チュートリアルの案内文）
   Art/Blocks/       ブロック 6 色の画像（Skin.asset の blocks）
   Art/Characters/   自機のキャラの画像（キャラごとのフォルダに 5 ポーズ＋ボール。Skin.asset の characters）
+  Art/Enemies/      敵の画像（敵ごとのフォルダに 4 ポーズ。Skin.asset の enemies）
   Art/Cursor/       ゲーム内カーソルの画像（刀・矢印の塗り／縁取り）
   Resources/        SlashEffect.asset（斬る演出の画像スロット・時間・ドットの大きさ）
   Scenes/Main.unity 起動シーン（カメラと GameRoot だけ。画面はコードで組み立てる）

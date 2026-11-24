@@ -47,7 +47,7 @@ namespace LineBattle.Game
             new TutorialStep(TutorialAction.DrawLine, DrawLineText),
             new TutorialStep(TutorialAction.Next, FallText),
             new TutorialStep(TutorialAction.TapForChain, ChainText),
-            new TutorialStep(TutorialAction.Next, "（線で消した数＋連鎖で消した数）×連鎖倍率が敵へのダメージになります。敵の「あと○」が0になると攻撃してきます。敵3体を倒すとクリアです。"),
+            new TutorialStep(TutorialAction.Next, "（線で消した数＋連鎖で消した数）×連鎖倍率が敵へのダメージになります。敵の「あと○」が0になると攻撃してきます。敵6体を倒すとクリアです。"),
         };
 
         public TutorialStep[] Steps(GameMode mode) => mode == GameMode.Battle ? battleSteps : scoreAttackSteps;

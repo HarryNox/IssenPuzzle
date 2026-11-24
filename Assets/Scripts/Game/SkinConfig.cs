@@ -91,11 +91,17 @@ namespace LineBattle.Game
         public CharacterSprites[] characters =
         {
             new CharacterSprites { displayName = "サクラ" },
-            new CharacterSprites { displayName = "コノハ" },
+            new CharacterSprites { displayName = "ワカバ" },
         };
 
-        [Header("敵（雑魚A・雑魚B・ボス の順）512x512 / ボス 768x768")]
-        public EnemySprites[] enemies = { new EnemySprites(), new EnemySprites(), new EnemySprites() };
+        [Header("敵（GameConfig の enemies と同じ順：ちょうちん・しずく・ひとだま・かべくん・おに・うらおに）ドット絵 80x80 / 120x120 など。4 ポーズは同じ大きさのキャンバスで描く")]
+        public EnemySprites[] enemies =
+        {
+            new EnemySprites(), new EnemySprites(), new EnemySprites(),
+            new EnemySprites(), new EnemySprites(), new EnemySprites(),
+        };
+        [Tooltip("敵のドット絵を何倍で出すか（360x360 に収まらない時は収まる整数倍まで下げる）。3 なら自機と同じドットの大きさ")]
+        [Range(1, 8)] public int enemyPixelScale = 3;
 
         [Header("背景")]
         [Tooltip("左のバトルゾーン 480x1080")] public Sprite battleBackground;
@@ -110,7 +116,8 @@ namespace LineBattle.Game
 
         [Header("パネル（空なら描かない）")]
         [Tooltip("「チュートリアルをプレイする？」の文字とボタンの後ろ 1200x600")] public Sprite tutorialConfirmPanel;
-        [Tooltip("チュートリアルの案内文の後ろ（盤面の上の帯）1440x70")] public Sprite tutorialMessagePanel;
+        [Tooltip("チュートリアルの吹き出しの枠（9 スライス。Sprite Editor で Border を付ける。1 ドット = 画面の 4px。空ならコードで描いたドット調の枠）")] public Sprite tutorialBubble;
+        [Tooltip("吹き出しのしっぽ（左向き。右端の 1 ドットが枠に重なる。1 ドット = 画面の 4px。空ならコードで描いたしっぽ）6x9 など")] public Sprite tutorialBubbleTail;
         [Tooltip("クレジットの文章の後ろ 1400x700")] public Sprite creditsPanel;
 
         [Header("HP バー 400x40（中身は横に伸び縮みする）")]

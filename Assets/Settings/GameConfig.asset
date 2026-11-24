@@ -14,17 +14,29 @@ MonoBehaviour:
   m_EditorClassIdentifier: LineBattle.Game::LineBattle.Game.GameConfig
   playerMaxHp: 100
   enemies:
-  - displayName: "\u96D1\u9B5AA"
+  - displayName: "\u3061\u3087\u3046\u3061\u3093"
+    maxHp: 25
+    attack: 5
+    attackInterval: 3
+  - displayName: "\u3057\u305A\u304F"
+    maxHp: 30
+    attack: 6
+    attackInterval: 3
+  - displayName: "\u3072\u3068\u3060\u307E"
     maxHp: 40
+    attack: 8
+    attackInterval: 3
+  - displayName: "\u304B\u3079\u304F\u3093"
+    maxHp: 55
     attack: 10
     attackInterval: 3
-  - displayName: "\u96D1\u9B5AB"
+  - displayName: "\u304A\u306B"
     maxHp: 70
-    attack: 15
-    attackInterval: 2
-  - displayName: "\u30DC\u30B9"
-    maxHp: 150
-    attack: 25
+    attack: 12
+    attackInterval: 3
+  - displayName: "\u3046\u3089\u304A\u306B"
+    maxHp: 110
+    attack: 18
     attackInterval: 3
   scoreAttackTurns: 20
   fewTurnsWarning: 3

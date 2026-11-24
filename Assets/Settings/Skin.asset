@@ -27,7 +27,7 @@ MonoBehaviour:
     clear: {fileID: 21300000, guid: 242df6285ab6a45e281db7457e90cde4, type: 3}
     gameOver: {fileID: 21300000, guid: 81d2adfc139c64860b2673afec082909, type: 3}
     ball: {fileID: 21300000, guid: a401ca39801924690bfc2b793c233938, type: 3}
-  - displayName: "\u30B3\u30CE\u30CF"
+  - displayName: "\u30EF\u30AB\u30D0"
     idle: {fileID: 21300000, guid: 9c55add8ee84e4926aea677ece34dbf3, type: 3}
     attack: {fileID: 21300000, guid: b2e262f30567347ed97b27a1adeb09ce, type: 3}
     damaged: {fileID: 21300000, guid: b41927703c6c3457abb0f87e877cf282, type: 3}
@@ -35,18 +35,31 @@ MonoBehaviour:
     gameOver: {fileID: 21300000, guid: 4304e04349ff4451aab18c40ee3557e7, type: 3}
     ball: {fileID: 21300000, guid: 721b28b4606184e9fbf6d6a12ea0709f, type: 3}
   enemies:
-  - idle: {fileID: 0}
-    attack: {fileID: 0}
-    damaged: {fileID: 0}
-    defeated: {fileID: 0}
-  - idle: {fileID: 0}
-    attack: {fileID: 0}
-    damaged: {fileID: 0}
-    defeated: {fileID: 0}
-  - idle: {fileID: 0}
-    attack: {fileID: 0}
-    damaged: {fileID: 0}
-    defeated: {fileID: 0}
+  - idle: {fileID: 21300000, guid: 339aceeaa8fa648b0b159d9e2c3a2a96, type: 3}
+    attack: {fileID: 21300000, guid: 7e789e4b80c234d089ba9bad9dbeb388, type: 3}
+    damaged: {fileID: 21300000, guid: 3f0d911f8012e4a8ea08754ca285ccfe, type: 3}
+    defeated: {fileID: 21300000, guid: e25be553c01e54494a3ac37130ed7d9d, type: 3}
+  - idle: {fileID: 21300000, guid: 7ef092d64fdfc4d01b7bbae02d4bff81, type: 3}
+    attack: {fileID: 21300000, guid: 0044a7e14f52d4838a0488027e8a7fe6, type: 3}
+    damaged: {fileID: 21300000, guid: 2d7ccd16ad9cf491eaa88578ec0a9f41, type: 3}
+    defeated: {fileID: 21300000, guid: 64411ce983019417a85b5baf0d48a973, type: 3}
+  - idle: {fileID: 21300000, guid: 05bae730b01fb455384fb8db900597cc, type: 3}
+    attack: {fileID: 21300000, guid: 8c7af7624489d4578a699ca195b6641b, type: 3}
+    damaged: {fileID: 21300000, guid: 7c5a8a8c57f7040f285d64caea42794d, type: 3}
+    defeated: {fileID: 21300000, guid: 501646b6ad40d4c859b0b62e9710f48e, type: 3}
+  - idle: {fileID: 21300000, guid: 8b60ad744f00e40be893894b053d79bf, type: 3}
+    attack: {fileID: 21300000, guid: b745f4b9f37e84ed3bbc7d3e951ec1b8, type: 3}
+    damaged: {fileID: 21300000, guid: 28fca4379c29549ea9cc3549f6fe9ba1, type: 3}
+    defeated: {fileID: 21300000, guid: 7c394e064f58b4880a738ece215e03ad, type: 3}
+  - idle: {fileID: 21300000, guid: 234fc8b13fee24dbf9de3c9540189238, type: 3}
+    attack: {fileID: 21300000, guid: b1ff4146edbf84e888fe6e5270ed8275, type: 3}
+    damaged: {fileID: 21300000, guid: 50a658f7d1de940f895c4a66d994cdc3, type: 3}
+    defeated: {fileID: 21300000, guid: 82a720cccf99042ea9312cc2e57286a1, type: 3}
+  - idle: {fileID: 21300000, guid: 6bbc82ddd09724e0eacf8c2bf64ab618, type: 3}
+    attack: {fileID: 21300000, guid: 85b796cd70e8a488da7cba8dc2447338, type: 3}
+    damaged: {fileID: 21300000, guid: 7c7479777925749b6b7167826729b412, type: 3}
+    defeated: {fileID: 21300000, guid: b58b4e0a23e4745adac36f2a02408a82, type: 3}
+  enemyPixelScale: 3
   battleBackground: {fileID: 0}
   puzzleBackground: {fileID: 0}
   boardFrame: {fileID: 0}
@@ -57,7 +70,8 @@ MonoBehaviour:
   creditsBackground: {fileID: 0}
   settingsBackground: {fileID: 0}
   tutorialConfirmPanel: {fileID: 0}
-  tutorialMessagePanel: {fileID: 0}
+  tutorialBubble: {fileID: 0}
+  tutorialBubbleTail: {fileID: 0}
   creditsPanel: {fileID: 0}
   hpBarFrame: {fileID: 0}
   hpBarFillPlayer: {fileID: 0}

@@ -70,9 +70,9 @@ namespace LineBattle.Tests
             root.CharacterToggles.Select((t, i) => (t, i)).Where(x => x.t.isOn).Select(x => x.i);
 
         [Test]
-        public void Skin_lists_sakura_and_konoha()
+        public void Skin_lists_sakura_and_wakaba()
         {
-            Assert.That(_root.Skin.characters.Select(c => c.displayName), Is.EqualTo(new[] { "サクラ", "コノハ" }));
+            Assert.That(_root.Skin.characters.Select(c => c.displayName), Is.EqualTo(new[] { "サクラ", "ワカバ" }));
         }
 
         [UnityTest]
@@ -330,7 +330,7 @@ namespace LineBattle.Tests
             yield return SaveCapture(cam, rt, Path.Combine(dir, "character_select.png"));
             _root.ShowTitle();
             yield return null;
-            string[] names = { "sakura", "konoha" };
+            string[] names = { "sakura", "wakaba" };
             for (int i = 0; i < _root.Skin.characters.Length && i < names.Length; i++)
             {
                 foreach (var mode in new[] { GameMode.Battle, GameMode.ScoreAttack })

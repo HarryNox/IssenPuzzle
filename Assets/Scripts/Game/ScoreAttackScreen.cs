@@ -18,9 +18,6 @@ namespace LineBattle.Game
         private Text _gainText;
         private CharacterView _player;
 
-        /// <summary>自機のキャラの表示（確認用）。</summary>
-        public CharacterView PlayerView => _player;
-
         public ScoreAttackSession Session { get; private set; }
         public ScoreTurnOutcome LastOutcome { get; private set; }
 
@@ -52,14 +49,14 @@ namespace LineBattle.Game
             var t = transform;
             // 左のゾーン：背景は Skin が空なら描かない。文字は遊ぶのに必要な数値だけ。
             UIFactory.CreateSkinImage("ScoreZoneBackground", t, Skin.scoreZoneBackground, BattleZoneWidth / 2, 540, BattleZoneWidth, 1080);
-            _turnsText = UI.CreateText("TurnsText", t, "", 44, 240, 860, 440, 60);
-            _scoreText = UI.CreateText("ScoreText", t, "", 44, 240, 600, 440, 60);
-            _gainText = UI.CreateText("GainText", t, "", 40, 240, 530, 440, 60);
+            // チュートリアルでは上がキャラと吹き出しになるので、残りの本数を下げる。
+            _turnsText = UI.CreateText("TurnsText", t, "", 44, 240, IsTutorial ? 700 : 860, 440, 60);
+            _scoreText = UI.CreateText("ScoreText", t, "", 44, 240, IsTutorial ? 520 : 600, 440, 60);
+            _gainText = UI.CreateText("GainText", t, "", 40, 240, IsTutorial ? 450 : 530, 440, 60);
             _highScoreText = UI.CreateText("HighScoreText", t, "", 36, 240, 340, 440, 60);
 
             // 選んだキャラ（ルールには関わらないので、画像が空なら何も描かない）
-            _player = new CharacterView("Player", t, 240, 160, CharacterBox);
-            _player.Show(Root.SelectedCharacter, CharacterPose.Idle);
+            _player = BuildPlayer(new Vector2(240f, 160f));
 
             BuildPuzzleZone();
         }
