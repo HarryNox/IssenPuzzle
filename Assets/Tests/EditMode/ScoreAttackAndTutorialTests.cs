@@ -102,8 +102,26 @@ namespace LineBattle.Tests
             Assert.That(higher.Previous, Is.EqualTo(80));
 
             Assert.That(hs.Get(Difficulty.Easy), Is.Null, "難易度ごとに別");
-            Assert.That(hs.Get(Difficulty.Hard), Is.Null);
             Assert.That(new HighScoreStore(mem).Get(Difficulty.Normal), Is.EqualTo(120), "読み直しても残る");
+        }
+    }
+
+    public class DifficultyTests
+    {
+        [Test]
+        public void Only_easy_and_normal_with_unchanged_numbers_keys_and_color_counts()
+        {
+            Assert.That(System.Enum.GetValues(typeof(Difficulty)), Is.EqualTo(new[] { Difficulty.Easy, Difficulty.Normal }));
+            Assert.That((int)Difficulty.Easy, Is.EqualTo(0));
+            Assert.That((int)Difficulty.Normal, Is.EqualTo(1));
+            Assert.That(HighScoreStore.Key(Difficulty.Easy), Is.EqualTo("HighScore.Easy"));
+            Assert.That(HighScoreStore.Key(Difficulty.Normal), Is.EqualTo("HighScore.Normal"));
+
+            var config = UnityEditor.AssetDatabase.LoadAssetAtPath<GameConfig>("Assets/Settings/GameConfig.asset");
+            Assert.That(config.ToScoreAttackParams(Difficulty.Easy).ColorCount, Is.EqualTo(4));
+            Assert.That(config.ToScoreAttackParams(Difficulty.Normal).ColorCount, Is.EqualTo(5));
+            Assert.That(config.ToBattleParams(Difficulty.Easy).ColorCount, Is.EqualTo(4));
+            Assert.That(config.ToBattleParams(Difficulty.Normal).ColorCount, Is.EqualTo(5));
         }
     }
 

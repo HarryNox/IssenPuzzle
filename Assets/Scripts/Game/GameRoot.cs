@@ -87,8 +87,8 @@ namespace LineBattle.Game
         private Text _resultStatsText;
         private CharacterView _resultCharacter;
         private GameObject _pause;
-        private readonly Text[] _difficultyHighScores = new Text[3];
-        private readonly Image[] _difficultyHighScorePlates = new Image[3];
+        private readonly Text[] _difficultyHighScores = new Text[2];
+        private readonly Image[] _difficultyHighScorePlates = new Image[2];
         private bool _settingsFromPause;
 
         public GameConfig Config
@@ -318,14 +318,13 @@ namespace LineBattle.Game
             _difficulty = CreateScreen("DifficultySelectScreen");
             var t = _difficulty.transform;
             UIFactory.CreateSkinImage("Background", t, skin.titleBackground, 960, 540, 1920, 1080);
-            _ui.CreateButton("Button_Easy", t, skin.easyButton, "かんたん", 960, 700, () => ShowCharacterSelect(SelectedMode, Difficulty.Easy));
-            _ui.CreateButton("Button_Normal", t, skin.normalButton, "ふつう", 960, 540, () => ShowCharacterSelect(SelectedMode, Difficulty.Normal));
-            _ui.CreateButton("Button_Hard", t, skin.hardButton, "むずかしい", 960, 380, () => ShowCharacterSelect(SelectedMode, Difficulty.Hard));
+            _ui.CreateButton("Button_Easy", t, skin.easyButton, "かんたん", 960, 620, () => ShowCharacterSelect(SelectedMode, Difficulty.Easy));
+            _ui.CreateButton("Button_Normal", t, skin.normalButton, "ふつう", 960, 460, () => ShowCharacterSelect(SelectedMode, Difficulty.Normal));
             _ui.CreateButton("Button_DifficultyBack", t, skin.backButton, "戻る", 960, 160, ShowTitle);
 
             // スコアアタックの時だけ、難易度ごとのハイスコアをボタンの右に出す
-            float[] ys = { 700, 540, 380 };
-            for (int i = 0; i < 3; i++)
+            float[] ys = { 620, 460 };
+            for (int i = 0; i < ys.Length; i++)
             {
                 var d = (Difficulty)i;
                 _difficultyHighScorePlates[i] = UIFactory.CreateSkinImage("HighScorePlate_" + d, t, skin.highScorePlate, 1360, ys[i], 360, 80);
@@ -336,7 +335,7 @@ namespace LineBattle.Game
         private void RefreshDifficultyHighScores()
         {
             bool show = SelectedMode == GameMode.ScoreAttack;
-            for (int i = 0; i < 3; i++)
+            for (int i = 0; i < _difficultyHighScores.Length; i++)
             {
                 var best = HighScores.Get((Difficulty)i);
                 _difficultyHighScores[i].text = best.HasValue ? $"ハイスコア {best.Value}" : "ハイスコア ―";

@@ -41,7 +41,8 @@ namespace LineBattle.Tests
             var cam = _root.UICamera;
             var rt = new RenderTexture(1920, 1080, 24);
             cam.targetTexture = rt;
-            yield return StartScoreAttack(Difficulty.Hard);
+            _config.normalColorCount = 6;
+            yield return StartScoreAttack(Difficulty.Normal);
 
             // ふつうの盤面（6 色）で、どのマスも自分の色の画像
             AssertCellsMatchSkin();

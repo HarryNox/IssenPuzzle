@@ -75,7 +75,7 @@ namespace LineBattle.Tests
             AssertTextsFit("タイトル");
             yield return Click("Button_ScoreAttack");
             AssertTextsFit("難易度選択");
-            foreach (var d in new[] { Difficulty.Easy, Difficulty.Normal, Difficulty.Hard })
+            foreach (var d in new[] { Difficulty.Easy, Difficulty.Normal })
                 Assert.That(Contains(StageRect(FindImage("HighScorePlate_" + d).rectTransform), TextRect(FindText("HighScore_" + d)), 12), Is.True, "ハイスコアの札の中");
             yield return Click("Button_Easy");
             AssertTextsFit("キャラ選択");
@@ -212,7 +212,7 @@ namespace LineBattle.Tests
             var rt = variant == "720p_" ? new RenderTexture(1280, 720, 24) : new RenderTexture(1920, 1080, 24);
             yield return Attach(rt);
             _store.SetInt(HighScoreStore.Key(Difficulty.Easy), 999999);
-            _store.SetInt(HighScoreStore.Key(Difficulty.Hard), 321);
+            _store.SetInt(HighScoreStore.Key(Difficulty.Normal), 321);
 
             yield return Shot(rt, "title");
             foreach (var n in new[] { "Button_ScoreAttack", "Button_Battle", "Button_Credits", "Button_Settings" }) Press(_root.FindButton(n), true);
@@ -244,7 +244,7 @@ namespace LineBattle.Tests
             yield return Shot(rt, "tutorial_battle_4");
             _root.ShowTitle();
 
-            yield return StartScoreAttack(Difficulty.Hard);
+            yield return StartScoreAttack(Difficulty.Normal);
             var down = PointerDown(S(1.2f, 1.4f));
             Drag(down, S(5.6f, 4.7f));
             yield return Shot(rt, "score_attack_line");

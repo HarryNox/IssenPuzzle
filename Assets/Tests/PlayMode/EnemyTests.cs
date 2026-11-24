@@ -58,7 +58,7 @@ namespace LineBattle.Tests
                 _config.enemies[i].maxHp = i == index ? 500 : 1;
                 _config.enemies[i].attackInterval = 1;
             }
-            yield return StartBattle(Difficulty.Hard);
+            yield return StartBattle(Difficulty.Normal);
             for (int i = 0; i < index; i++) yield return Tap(3, 3);
             Assert.That(Battle.Session.State.EnemyIndex, Is.EqualTo(index));
             Assert.That(Battle.EnemyNameLabel, Is.EqualTo(_config.enemies[index].displayName));

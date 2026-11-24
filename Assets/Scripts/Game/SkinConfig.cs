@@ -147,7 +147,6 @@ namespace LineBattle.Game
         public ButtonSprites startButton = new ButtonSprites();
         public ButtonSprites easyButton = new ButtonSprites();
         public ButtonSprites normalButton = new ButtonSprites();
-        public ButtonSprites hardButton = new ButtonSprites();
         public ButtonSprites retryButton = new ButtonSprites();
         public ButtonSprites titleButton = new ButtonSprites();
         public ButtonSprites scoreAttackButton = new ButtonSprites();

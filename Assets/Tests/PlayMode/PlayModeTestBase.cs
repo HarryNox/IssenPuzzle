@@ -143,7 +143,7 @@ namespace LineBattle.Tests
         }
 
         protected static string DifficultyButton(Difficulty d) =>
-            d == Difficulty.Easy ? "Button_Easy" : d == Difficulty.Hard ? "Button_Hard" : "Button_Normal";
+            d == Difficulty.Easy ? "Button_Easy" : "Button_Normal";
 
         /// <summary>タイトル → モード → 難易度 →（キャラ選択が出たら、初期選択のまま決定）→「チュートリアルをプレイする？」まで。</summary>
         protected IEnumerator OpenConfirm(GameMode mode, Difficulty d)

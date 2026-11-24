@@ -68,7 +68,7 @@ namespace LineBattle.Tests
             }
 
             // リザルトのリトライでも出る
-            yield return OpenConfirm(mode, Difficulty.Hard);
+            yield return OpenConfirm(mode, Difficulty.Easy);
             yield return Click("Button_TutorialNo");
             if (mode == GameMode.Battle) _root.ShowResult(false);
             else _root.ShowScoreResult(0);
@@ -76,7 +76,7 @@ namespace LineBattle.Tests
             yield return Click("Button_Retry");
             Assert.That(_root.Current, Is.EqualTo(ScreenId.TutorialConfirm));
             Assert.That(_root.SelectedMode, Is.EqualTo(mode));
-            Assert.That(_root.LastDifficulty, Is.EqualTo(Difficulty.Hard));
+            Assert.That(_root.LastDifficulty, Is.EqualTo(Difficulty.Easy));
         }
 
         // ------------------------------------------------------------ チュートリアル
@@ -217,7 +217,7 @@ namespace LineBattle.Tests
             Assert.That(FindText("ResultText").text, Is.EqualTo($"スコア {first.Score}"));
             AssertResultImage("ResultSubImage", "ResultSubText", _root.Skin.resultNewRecord);
             Assert.That(_store.GetInt(HighScoreStore.Key(Difficulty.Normal), -1), Is.EqualTo(first.Score));
-            Assert.That(_store.HasKey(HighScoreStore.Key(Difficulty.Hard)), Is.False, "ほかの難易度には入れない");
+            Assert.That(_store.HasKey(HighScoreStore.Key(Difficulty.Easy)), Is.False, "ほかの難易度には入れない");
 
             // 次回：同じ乱数・同じ操作なので同点 → 更新しない
             yield return Click("Button_Retry");
@@ -230,7 +230,7 @@ namespace LineBattle.Tests
 
             // 別の難易度は別の記録（未記録から）
             yield return Click("Button_Title");
-            yield return StartScoreAttack(Difficulty.Hard);
+            yield return StartScoreAttack(Difficulty.Easy);
             Assert.That(Score.HighScoreLabel, Is.EqualTo("ハイスコア ―"));
             _root.ShowTitle();
             yield return null;
@@ -240,6 +240,85 @@ namespace LineBattle.Tests
             _config.scoreAttackTurns = 3;
             yield return StartScoreAttack(Difficulty.Normal);
             Assert.That(Score.HighScoreLabel, Is.EqualTo($"ハイスコア {first.Score}"));
+        }
+
+        [UnityTest]
+        public IEnumerator Difficulty_select_has_only_two_difficulties_with_scores_beside_the_buttons(
+            [Values(GameMode.ScoreAttack, GameMode.Battle)] GameMode mode)
+        {
+            yield return Click(mode == GameMode.Battle ? "Button_Battle" : "Button_ScoreAttack");
+            var buttons = GameObject.Find("DifficultySelectScreen").GetComponentsInChildren<Button>();
+            Assert.That(buttons.Select(b => b.name), Is.EqualTo(new[] { "Button_Easy", "Button_Normal", "Button_DifficultyBack" }));
+            foreach (var d in new[] { Difficulty.Easy, Difficulty.Normal })
+            {
+                var button = _root.FindButton(DifficultyButton(d)).transform.position;
+                Assert.That(FindImage("HighScorePlate_" + d).transform.position.y, Is.EqualTo(button.y).Within(0.01f), d + " の札はボタンの横");
+                Assert.That(FindText("HighScore_" + d).transform.position.y, Is.EqualTo(button.y).Within(0.01f), d + " のハイスコアはボタンの横");
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator Every_difficulty_can_be_played_to_the_result(
+            [Values(GameMode.ScoreAttack, GameMode.Battle)] GameMode mode,
+            [Values(Difficulty.Easy, Difficulty.Normal)] Difficulty d)
+        {
+            if (mode == GameMode.Battle) yield return StartBattle(d);
+            else yield return StartScoreAttack(d);
+            var playing = _root.Current;
+            int lines = 0;
+            for (; _root.Current == playing && lines < 100; lines++)
+            {
+                var target = PointerDown(S(0.5f, lines % 7 + 0.5f));
+                PointerUp(target, S(6.5f, (lines * 3 + 2) % 7 + 0.5f));
+                yield return WaitTurnEnd();
+            }
+            Assert.That(_root.Current, Is.EqualTo(ScreenId.Result));
+            Assert.That(_root.LastDifficulty, Is.EqualTo(d));
+            Assert.That(_root.LastStats.Turns, Is.EqualTo(lines));
+            if (mode == GameMode.ScoreAttack)
+            {
+                Assert.That(lines, Is.EqualTo(_config.scoreAttackTurns));
+                Assert.That(_store.GetInt(HighScoreStore.Key(d), -1), Is.EqualTo(_root.LastScoreResult.Score));
+            }
+            yield return Click("Button_Retry");
+            yield return Click("Button_TutorialNo");
+            Assert.That(_root.Current, Is.EqualTo(playing));
+            Assert.That(Play.Difficulty, Is.EqualTo(d), "リトライは同じ難易度");
+        }
+
+        [UnityTest]
+        public IEnumerator Saved_values_of_the_removed_difficulty_are_ignored_and_the_others_stay()
+        {
+            const string removedKey = "HighScore.Hard";
+            _store.SetInt("HighScore.Easy", 111);
+            _store.SetInt("HighScore.Normal", 222222);
+            _store.SetInt(removedKey, 333);
+            yield return LoadMain();
+            _config.scoreAttackTurns = 1;
+
+            yield return Click("Button_ScoreAttack");
+            Assert.That(_root.DifficultyHighScoreLabel(Difficulty.Easy), Is.EqualTo("ハイスコア 111"));
+            Assert.That(_root.DifficultyHighScoreLabel(Difficulty.Normal), Is.EqualTo("ハイスコア 222222"));
+            yield return Click("Button_DifficultyBack");
+            Assert.That(_root.Current, Is.EqualTo(ScreenId.Title));
+
+            yield return StartScoreAttack(Difficulty.Normal);
+            Assert.That(Score.HighScoreLabel, Is.EqualTo("ハイスコア 222222"));
+            yield return Tap(3, 3);
+            Assert.That(_root.LastScoreResult.IsNewRecord, Is.False);
+            yield return Click("Button_Retry");
+            yield return Click("Button_TutorialNo");
+            Assert.That(Score.HighScoreLabel, Is.EqualTo("ハイスコア 222222"), "リトライでも同じ記録");
+            _root.ShowTitle();
+            yield return null;
+
+            _store.SetInt("HighScore.Easy", 0);
+            yield return StartScoreAttack(Difficulty.Easy);
+            yield return Tap(3, 3);
+            Assert.That(_root.LastScoreResult.IsNewRecord, Is.True);
+            Assert.That(_store.GetInt("HighScore.Easy", -1), Is.EqualTo(_root.LastScoreResult.Score));
+            Assert.That(_store.GetInt("HighScore.Normal", -1), Is.EqualTo(222222));
+            Assert.That(_store.GetInt(removedKey, -1), Is.EqualTo(333));
         }
 
         [UnityTest]

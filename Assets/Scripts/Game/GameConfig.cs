@@ -8,7 +8,6 @@ namespace LineBattle.Game
     {
         Easy,
         Normal,
-        Hard,
     }
 
     public enum GameMode
@@ -117,7 +116,6 @@ namespace LineBattle.Game
         [Header("難易度ごとの色数（赤・青・黄・緑・紫・水色 の先頭から使う）")]
         [Range(3, 6)] public int easyColorCount = 4;
         [Range(3, 6)] public int normalColorCount = 5;
-        [Range(3, 6)] public int hardColorCount = 6;
 
         [Header("演出の時間（秒）")]
         [Min(0f)] public float clearTime = 0.25f;
@@ -160,7 +158,6 @@ namespace LineBattle.Game
             switch (d)
             {
                 case Difficulty.Easy: return easyColorCount;
-                case Difficulty.Hard: return hardColorCount;
                 default: return normalColorCount;
             }
         }

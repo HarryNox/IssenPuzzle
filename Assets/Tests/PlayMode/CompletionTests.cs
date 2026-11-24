@@ -520,7 +520,7 @@ namespace LineBattle.Tests
         public IEnumerator Score_attack_result_shows_score_max_chain_cleared_and_record()
         {
             _config.scoreAttackTurns = 3;
-            yield return StartScoreAttack(Difficulty.Hard);
+            yield return StartScoreAttack(Difficulty.Normal);
             var screen = Score;
             int cleared = 0, maxChain = 0;
 
@@ -553,9 +553,8 @@ namespace LineBattle.Tests
             // 難易度選択でハイスコアを確認できる（スコアアタックの時だけ、難易度ごと）
             yield return Click("Button_Title");
             yield return Click("Button_ScoreAttack");
-            Assert.That(_root.DifficultyHighScoreLabel(Difficulty.Hard), Is.EqualTo($"ハイスコア {r.Score}"));
+            Assert.That(_root.DifficultyHighScoreLabel(Difficulty.Normal), Is.EqualTo($"ハイスコア {r.Score}"));
             Assert.That(_root.DifficultyHighScoreLabel(Difficulty.Easy), Is.EqualTo("ハイスコア ―"));
-            Assert.That(_root.DifficultyHighScoreLabel(Difficulty.Normal), Is.EqualTo("ハイスコア ―"));
             foreach (Difficulty d in Enum.GetValues(typeof(Difficulty)))
                 Assert.That(_root.DifficultyHighScoreVisible(d), Is.True, d.ToString());
             yield return Click("Button_DifficultyBack");

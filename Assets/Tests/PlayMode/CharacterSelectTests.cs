@@ -81,7 +81,7 @@ namespace LineBattle.Tests
         {
             var chars = new[] { MakeCharacter("あ"), MakeCharacter("い"), MakeCharacter("う") };
             UseCharacters(chars);
-            yield return OpenCharacterSelect(mode, Difficulty.Hard);
+            yield return OpenCharacterSelect(mode, Difficulty.Easy);
             Assert.That(_root.CharacterToggles.Length, Is.EqualTo(3), "一覧に足せば選択肢が増える");
             Assert.That(_root.CharacterToggles.Select(t => t.GetComponentInChildren<Text>().text), Is.EqualTo(new[] { "あ", "い", "う" }));
             for (int i = 0; i < 3; i++)
@@ -95,11 +95,11 @@ namespace LineBattle.Tests
             Assert.That(_root.SelectedMode, Is.EqualTo(mode));
             Assert.That(_root.Settings.CharacterIndex, Is.EqualTo(0), "決定せずに戻ったら保存しない");
 
-            yield return Click(DifficultyButton(Difficulty.Hard));
+            yield return Click(DifficultyButton(Difficulty.Easy));
             Assert.That(OnIndices(_root), Is.EqualTo(new[] { 0 }));
             yield return Click("Button_CharacterDecide");
             Assert.That(_root.Current, Is.EqualTo(ScreenId.TutorialConfirm));
-            Assert.That(_root.LastDifficulty, Is.EqualTo(Difficulty.Hard));
+            Assert.That(_root.LastDifficulty, Is.EqualTo(Difficulty.Easy));
         }
 
         [UnityTest]

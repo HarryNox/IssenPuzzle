@@ -64,7 +64,6 @@ MonoBehaviour:
   chainStepMultiplier: 0.5
   easyColorCount: 4
   normalColorCount: 5
-  hardColorCount: 6
   clearTime: 0.25
   fallTime: 0.3
   chainPause: 0.15
