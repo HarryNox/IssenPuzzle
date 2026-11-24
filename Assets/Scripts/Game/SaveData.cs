@@ -51,7 +51,7 @@ namespace LineBattle.Game
     }
 
     /// <summary>
-    /// 設定画面の値（BGM 音量・SE 音量・ゲーム内カーソルの適用）。変えるとすぐ保存し、Changed で知らせる。
+    /// 設定画面の値（BGM 音量・SE 音量・ゲーム内カーソルの適用・フルスクリーン）。変えるとすぐ保存し、Changed で知らせる。
     /// まだ保存されていない値は既定値（音量は GameConfig の初期値、カーソルは ON）。
     /// </summary>
     public sealed class GameSettings
@@ -59,7 +59,10 @@ namespace LineBattle.Game
         public const string BgmKey = "Settings.BgmVolume";
         public const string SeKey = "Settings.SeVolume";
         public const string CursorKey = "Settings.UseGameCursor";
+        public const string FullscreenKey = "Settings.Fullscreen";
         public const bool DefaultUseGameCursor = true;
+        /// <summary>展示用ランチャーから起動する前提なので、既定はフルスクリーン。</summary>
+        public const bool DefaultFullscreen = true;
 
         private readonly IKeyValueStore _store;
 
@@ -69,6 +72,9 @@ namespace LineBattle.Game
         /// <summary>ゲーム内カーソルを使うか（既定 ON）。見た目・挙動は GameCursor が Skin の画像で行う。</summary>
         public bool UseGameCursor { get; private set; }
 
+        /// <summary>フルスクリーンで表示するか（既定 ON。OFF はウィンドウ）。</summary>
+        public bool Fullscreen { get; private set; }
+
         public event Action Changed;
 
         public GameSettings(IKeyValueStore store, float defaultBgm = 0.8f, float defaultSe = 0.8f)
@@ -77,6 +83,7 @@ namespace LineBattle.Game
             BgmVolume = Mathf.Clamp01(store.GetFloat(BgmKey, defaultBgm));
             SeVolume = Mathf.Clamp01(store.GetFloat(SeKey, defaultSe));
             UseGameCursor = store.GetInt(CursorKey, DefaultUseGameCursor ? 1 : 0) != 0;
+            Fullscreen = store.GetInt(FullscreenKey, DefaultFullscreen ? 1 : 0) != 0;
         }
 
         public void SetBgmVolume(float v)
@@ -97,6 +104,13 @@ namespace LineBattle.Game
         {
             UseGameCursor = on;
             _store.SetInt(CursorKey, on ? 1 : 0);
+            Commit();
+        }
+
+        public void SetFullscreen(bool on)
+        {
+            Fullscreen = on;
+            _store.SetInt(FullscreenKey, on ? 1 : 0);
             Commit();
         }
 

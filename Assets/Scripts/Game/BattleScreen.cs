@@ -119,6 +119,7 @@ namespace LineBattle.Game
             var outcome = Session.PlayLine(start, end);
             if (outcome == null) return false;
             LastOutcome = outcome;
+            Stats.Add(outcome.Puzzle);
             StartCoroutine(PlayTurn(outcome));
             return true;
         }
@@ -139,6 +140,7 @@ namespace LineBattle.Game
                 yield return EnemyDefeatedAnimation(atk.EnemyIndex);
                 if (outcome.OutcomeAfter == BattleOutcome.Victory)
                 {
+                    Root.Sound.PlaySe(SoundCue.Clear);
                     EndBattle(true);
                     yield break;
                 }
@@ -152,6 +154,7 @@ namespace LineBattle.Game
                 _countText.text = $"あと{et.CountdownAfter}";
                 if (outcome.OutcomeAfter == BattleOutcome.Defeat)
                 {
+                    Root.Sound.PlaySe(SoundCue.GameOver);
                     EndBattle(false);
                     yield break;
                 }
@@ -171,7 +174,7 @@ namespace LineBattle.Game
                 return;
             }
             IsBusy = false;
-            Root.ShowResult(cleared);
+            Root.ShowResult(cleared, Stats);
         }
 
         private IEnumerator PlayerAttackAnimation(PlayerAttackResult atk, int enemyMax)
@@ -179,6 +182,7 @@ namespace LineBattle.Game
             float t = Config.playerAttackTime;
             var idle = Skin.player.idle;
             SetPlayerSprite(Skin.player.attack != null ? Skin.player.attack : idle);
+            Root.Sound.PlaySe(SoundCue.PlayerAttack);
             _projectile.gameObject.SetActive(true);
             yield return Tween(t * 0.5f, k =>
                 _projectile.rectTransform.anchoredPosition = Vector2.Lerp(PlayerPos + new Vector2(0, 120), EnemyPos, k));
@@ -187,6 +191,7 @@ namespace LineBattle.Game
             var es = Skin.Enemy(atk.EnemyIndex);
             SetEnemySprite(es.damaged != null ? es.damaged : es.idle);
             _hit.gameObject.SetActive(true);
+            Root.Sound.PlaySe(SoundCue.EnemyHit);
             _enemyHp.Set(atk.EnemyHpAfter, enemyMax);
             ShowDamage(atk.Damage, EnemyPos + new Vector2(110, 120));
             yield return Tween(t * 0.5f, k =>
@@ -205,6 +210,7 @@ namespace LineBattle.Game
         {
             var es = Skin.Enemy(enemyIndex);
             SetEnemySprite(es.defeated != null ? es.defeated : es.idle);
+            Root.Sound.PlaySe(SoundCue.EnemyDefeated);
             _countText.text = "";
             yield return Tween(Config.enemyChangeTime, k =>
             {
@@ -220,11 +226,17 @@ namespace LineBattle.Game
             var es = Skin.Enemy(et.EnemyIndex);
             SetEnemySprite(es.attack != null ? es.attack : es.idle);
             _countText.text = "あと0";
+            Root.Sound.PlaySe(SoundCue.EnemyAttack);
             yield return Tween(t * 0.4f, k =>
                 _enemy.rectTransform.anchoredPosition = EnemyPos + new Vector2(0, -80f * k));
 
             SetPlayerSprite(Skin.player.damaged != null ? Skin.player.damaged : Skin.player.idle);
-            _playerHp.Set(et.PlayerHpAfter, Session.State.PlayerMaxHp);
+            Root.Sound.PlaySe(SoundCue.PlayerDamaged);
+            int max = Session.State.PlayerMaxHp;
+            int before = et.PlayerHpAfter + et.Damage;
+            float low = max * Config.lowHpRatio;
+            if (et.PlayerHpAfter > 0 && et.PlayerHpAfter <= low && before > low) Root.Sound.PlaySe(SoundCue.HpLow);
+            _playerHp.Set(et.PlayerHpAfter, max);
             ShowDamage(et.Damage, PlayerPos + new Vector2(110, 110));
             yield return Tween(t * 0.6f, k =>
             {

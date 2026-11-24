@@ -57,6 +57,11 @@ namespace LineBattle.Game
         [Header("スコアアタック（ハイスコアを狙うモード）")]
         [Tooltip("引ける線の本数（ターン数）。スコアはダメージと同じ式（（線で消した数＋連鎖で消した数）× 連鎖倍率）")]
         [Min(1)] public int scoreAttackTurns = 20;
+        [Tooltip("残りの本数がこの本数以下になったら「残りわずか」の SE を鳴らす（0 で鳴らさない）")]
+        [Min(0)] public int fewTurnsWarning = 3;
+
+        [Header("自機の HP がわずか（この割合以下に下がったら SE を鳴らす。0 で鳴らさない）")]
+        [Range(0f, 1f)] public float lowHpRatio = 0.3f;
 
         [Header("設定画面の初期値（まだ一度も設定を変えていない時の値。0〜1）")]
         [Range(0f, 1f)] public float defaultBgmVolume = 0.8f;

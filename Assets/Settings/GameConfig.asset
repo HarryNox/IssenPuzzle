@@ -26,6 +26,11 @@ MonoBehaviour:
     maxHp: 150
     attack: 25
     attackInterval: 3
+  scoreAttackTurns: 20
+  fewTurnsWarning: 3
+  lowHpRatio: 0.3
+  defaultBgmVolume: 0.8
+  defaultSeVolume: 0.8
   lineThickness: 0.33333334
   tapThreshold: 0.1
   chainBaseMultiplier: 1

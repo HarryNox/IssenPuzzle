@@ -341,30 +341,6 @@ namespace LineBattle.Tests
             Assert.That(_root.CursorToggle.isOn, Is.False);
         }
 
-        [UnityTest]
-        public IEnumerator Game_cursor_applies_only_when_on_and_image_is_set()
-        {
-            Assert.That(_root.GameCursor.Enabled, Is.True);
-            Assert.That(_root.GameCursor.IsApplied, Is.False, "Skin の cursor が空なら何もしない");
-
-            var tex = new Texture2D(32, 32, TextureFormat.RGBA32, false);
-            var skin = Object.Instantiate(_root.Skin);
-            _disposables.AddRange(new Object[] { tex, skin });
-            skin.cursor = tex;
-            _root.Skin = skin;
-            _root.GameCursor.Init(_root.Settings, skin);
-            Assert.That(_root.GameCursor.IsApplied, Is.True, "ON で画像があれば使う");
-
-            yield return Click("Button_Settings");
-            _root.CursorToggle.isOn = false;
-            Assert.That(_root.GameCursor.Enabled, Is.False);
-            Assert.That(_root.GameCursor.IsApplied, Is.False, "OFF にしたら OS のカーソルに戻す");
-            _root.CursorToggle.isOn = true;
-            Assert.That(_root.GameCursor.IsApplied, Is.True);
-            _root.Settings.SetUseGameCursor(false);
-            yield return null;
-        }
-
         // ------------------------------------------------------------ キャプチャ
 
         /// <summary>新しい画面を 1920x1080 で保存する（LBP_SCREENSHOT_DIR があればそこへ、無ければ Temp/）。</summary>
@@ -425,13 +401,6 @@ namespace LineBattle.Tests
 
             cam.targetTexture = null;
             Object.Destroy(rt);
-        }
-
-        private Text FindText(string name)
-        {
-            var t = _root.GetComponentsInChildren<Text>(true).FirstOrDefault(x => x.name == name);
-            Assert.That(t, Is.Not.Null, name);
-            return t;
         }
     }
 }

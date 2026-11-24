@@ -41,6 +41,7 @@ namespace LineBattle.Game
         private Image[,] _cells;
         private Image[,] _previews;
         private Image[,] _effects;
+        private int[] _shown;
         private Image _line;
         private Text _chainText;
 
@@ -54,6 +55,32 @@ namespace LineBattle.Game
         public bool IsDragging => _dragging;
         public int TurnsPlayed { get; protected set; }
         public RectTransform BoardRect => _boardRoot;
+
+        /// <summary>このプレイの記録（引いた本数・消したブロック数・最大連鎖）。ターンが始まった時点で数える。</summary>
+        public PlayStats Stats { get; } = new PlayStats();
+
+        /// <summary>今表示している盤面の色（row*Width+col の並び。ロジックの盤面と比べる用）。</summary>
+        public int[] ShownBoard => (int[])_shown.Clone();
+
+        /// <summary>落下・消去の演出の途中でなく、すべてのブロックが自分のマスに元の大きさで置かれているか。</summary>
+        public bool ViewIsSettled
+        {
+            get
+            {
+                for (int r = 0; r < PuzzleBoard.Height; r++)
+                    for (int c = 0; c < PuzzleBoard.Width; c++)
+                    {
+                        var rt = _cells[c, r].rectTransform;
+                        if ((rt.anchoredPosition - CellCenter(c, r)).sqrMagnitude > 0.01f) return false;
+                        if (rt.localScale != Vector3.one) return false;
+                        if (_effects[c, r].gameObject.activeSelf) return false;
+                    }
+                return true;
+            }
+        }
+
+        /// <summary>連鎖数・個数×倍率の文字（演出の確認用）。</summary>
+        public string ChainLabel => _chainText.text;
 
         /// <summary>チュートリアルとして動かしている（勝ち負け・終了でリザルトへ行かず、記録もしない）。</summary>
         public bool IsTutorial { get; set; }
@@ -81,7 +108,7 @@ namespace LineBattle.Game
         /// <summary>線を1本引いてターンを進める。ターンが始まったら演出を始めて true。</summary>
         protected abstract bool PlayLine(Vec2 start, Vec2 end);
 
-        public bool AcceptsInput => !IsBusy && !InputLocked && IsPlayable;
+        public bool AcceptsInput => !IsBusy && !InputLocked && IsPlayable && (Root == null || !Root.IsPaused);
 
         /// <summary>予告（またはヒント）で光っているマス。</summary>
         public List<Cell> PreviewedCells
@@ -112,6 +139,7 @@ namespace LineBattle.Game
         {
             var t = transform;
             int w = PuzzleBoard.Width, h = PuzzleBoard.Height;
+            _shown = new int[w * h];
 
             UIFactory.CreateSkinImage("PuzzleBackground", t, Skin.puzzleBackground,
                 BattleZoneWidth + (1920 - BattleZoneWidth) / 2, 540, 1920 - BattleZoneWidth, 1080);
@@ -179,6 +207,7 @@ namespace LineBattle.Game
                 {
                     var img = _cells[c, r];
                     SetCellColor(img, snapshot[r * w + c]);
+                    _shown[r * w + c] = snapshot[r * w + c];
                     img.rectTransform.anchoredPosition = CellCenter(c, r);
                     img.rectTransform.localScale = Vector3.one;
                 }
@@ -237,6 +266,15 @@ namespace LineBattle.Game
             _dragging = true;
             _dragStart = p;
             UpdatePreview(p);
+            Root.Sound.PlaySe(SoundCue.LineStart);
+        }
+
+        /// <summary>引いている途中の線を取り消す（一時停止した時など）。ターンは進まない。</summary>
+        public void CancelLine()
+        {
+            if (!_dragging) return;
+            _dragging = false;
+            HidePreview();
         }
 
         public void UpdateLine(Vector2 screenPos)

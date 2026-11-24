@@ -114,9 +114,30 @@ namespace LineBattle.Game
         [Tooltip("GAME OVER 1000x300")] public Sprite resultGameOver;
         [Tooltip("スコアアタックのリザルトの「ハイスコア更新」1000x150")] public Sprite resultNewRecord;
 
-        [Header("ゲーム内カーソル（設定の「ゲーム内カーソルの適用」が ON の時だけ使う。空なら OS のカーソルのまま）")]
-        [Tooltip("Texture Type を Cursor にした画像（32x32 など）")] public Texture2D cursor;
-        [Tooltip("クリック位置（画像の左上からのピクセル）")] public Vector2 cursorHotspot;
+        [Header("ゲーム内カーソル（設定の「ゲーム内カーソルの適用」が ON で cursorNormal が入っている時だけ使う。空なら OS のカーソルのまま）")]
+        [Tooltip("ふだんのカーソル画像（Sprite (2D and UI)。32x32〜64x64 など）。OS のカーソルを隠し、この画像を画面の最前面でマウスの位置に描く")]
+        public Sprite cursorNormal;
+        [Tooltip("マウスのボタンを押している間の画像（空なら cursorNormal のまま）")]
+        public Sprite cursorPressed;
+        [Tooltip("クリック位置（画像の左上からのピクセル。画像の大きさに対する位置で合わせるので、表示の大きさを変えてもずれない）")]
+        public Vector2 cursorHotspot;
+        [Tooltip("表示の大きさ（1920x1080 の画面でのピクセル）。0 なら画像そのままの大きさ")]
+        public Vector2 cursorSize;
+        [Tooltip("ON：画面の解像度に合わせて拡大縮小（1920x1080 の時に cursorSize）。OFF：解像度に関係なく常に同じピクセル数")]
+        public bool cursorScalesWithScreen = true;
+
+        [Header("一時停止（空なら描かない／Unity 標準のボタン）")]
+        [Tooltip("プレイ中の「ポーズ」ボタン（220x90）")] public ButtonSprites pauseButton = new ButtonSprites();
+        [Tooltip("一時停止中の背景 1920x1080")] public Sprite pauseBackground;
+        [Tooltip("一時停止のボタンの後ろ 700x700")] public Sprite pausePanel;
+        [Tooltip("「再開」")] public ButtonSprites pauseResumeButton = new ButtonSprites();
+        [Tooltip("「リトライ」")] public ButtonSprites pauseRetryButton = new ButtonSprites();
+        [Tooltip("「タイトルへ」")] public ButtonSprites pauseTitleButton = new ButtonSprites();
+        [Tooltip("「設定」")] public ButtonSprites pauseSettingsButton = new ButtonSprites();
+
+        [Header("リザルト・難易度選択の追加（空なら描かない）")]
+        [Tooltip("リザルトの文字（スコア・最大連鎖など）の後ろ 1200x560")] public Sprite resultPanel;
+        [Tooltip("難易度選択のハイスコア表示の後ろ 360x80（1 行ごと）")] public Sprite highScorePlate;
 
         [Header("フォント（空なら OS の標準フォント）")]
         public Font font;

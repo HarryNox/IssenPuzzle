@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 
 namespace LineBattle.Game
@@ -14,6 +15,12 @@ namespace LineBattle.Game
         public AudioSource BgmSource { get; private set; }
         public AudioSource SeSource { get; private set; }
         public BgmCue CurrentBgm { get; private set; }
+
+        /// <summary>SE の再生を求められた時（音源が空でも呼ぶ。2 つ目は鳴らした音源、空なら null）。</summary>
+        public event Action<SoundCue, AudioClip> SeRequested;
+
+        /// <summary>BGM の場面が変わった時（2 つ目は流している音源、空なら null）。</summary>
+        public event Action<BgmCue, AudioClip> BgmRequested;
 
         public void Init(SoundConfig sounds, GameSettings settings)
         {
@@ -48,8 +55,9 @@ namespace LineBattle.Game
         public void PlayBgm(BgmCue cue)
         {
             CurrentBgm = cue;
-            if (BgmSource == null) return;
             var clip = _sounds != null ? _sounds.Bgm(cue) : null;
+            BgmRequested?.Invoke(cue, clip);
+            if (BgmSource == null) return;
             if (clip == null)
             {
                 BgmSource.Stop();
@@ -63,9 +71,9 @@ namespace LineBattle.Game
 
         public void PlaySe(SoundCue cue)
         {
-            if (SeSource == null || _sounds == null) return;
-            var clip = _sounds.Se(cue);
-            if (clip != null) SeSource.PlayOneShot(clip);
+            var clip = _sounds != null ? _sounds.Se(cue) : null;
+            SeRequested?.Invoke(cue, clip);
+            if (SeSource != null && clip != null) SeSource.PlayOneShot(clip);
         }
     }
 }

@@ -16,6 +16,26 @@ MonoBehaviour:
   battleBgm: {fileID: 0}
   scoreAttackBgm: {fileID: 0}
   resultBgm: {fileID: 0}
+  tutorialBgm: {fileID: 0}
+  creditsBgm: {fileID: 0}
+  resultClearBgm: {fileID: 0}
+  resultGameOverBgm: {fileID: 0}
+  scoreResultBgm: {fileID: 0}
   buttonSe: {fileID: 0}
+  lineStartSe: {fileID: 0}
+  pauseSe: {fileID: 0}
+  resumeSe: {fileID: 0}
   lineClearSe: {fileID: 0}
   chainSe: {fileID: 0}
+  playerAttackSe: {fileID: 0}
+  enemyHitSe: {fileID: 0}
+  enemyAttackSe: {fileID: 0}
+  playerDamagedSe: {fileID: 0}
+  enemyDefeatedSe: {fileID: 0}
+  hpLowSe: {fileID: 0}
+  clearSe: {fileID: 0}
+  gameOverSe: {fileID: 0}
+  scoreGainSe: {fileID: 0}
+  turnsLowSe: {fileID: 0}
+  scoreFinishSe: {fileID: 0}
+  newRecordSe: {fileID: 0}

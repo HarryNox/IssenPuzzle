@@ -167,6 +167,13 @@ namespace LineBattle.Tests
             return img;
         }
 
+        protected Text FindText(string name)
+        {
+            var t = _root.GetComponentsInChildren<Text>(true).FirstOrDefault(x => x.name == name);
+            Assert.That(t, Is.Not.Null, name);
+            return t;
+        }
+
         protected IEnumerable<Image> FindImages(string name) =>
             _root.GetComponentsInChildren<Image>(true).Where(i => i.name == name);
 

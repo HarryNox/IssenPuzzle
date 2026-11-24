@@ -68,6 +68,7 @@ namespace LineBattle.Game
             var outcome = Session.PlayLine(start, end);
             if (outcome == null) return false;
             LastOutcome = outcome;
+            Stats.Add(outcome.Puzzle);
             StartCoroutine(PlayTurn(outcome));
             return true;
         }
@@ -76,9 +77,12 @@ namespace LineBattle.Game
         {
             IsBusy = true;
             _turnsText.text = $"残り {outcome.TurnsLeftAfter} 本";
+            if (outcome.TurnsLeftAfter > 0 && outcome.TurnsLeftAfter <= Config.fewTurnsWarning)
+                Root.Sound.PlaySe(SoundCue.TurnsLow);
             yield return AnimatePuzzle(outcome.Puzzle);
 
             // スコアに足す（バトルの攻撃の代わり。時間は自機の攻撃と同じ）
+            Root.Sound.PlaySe(SoundCue.ScoreGain);
             _gainText.text = $"+{outcome.Gained}";
             _scoreText.text = $"スコア {outcome.ScoreAfter}";
             yield return Wait(Config.playerAttackTime);
@@ -88,8 +92,9 @@ namespace LineBattle.Game
 
             if (outcome.Finished && !IsTutorial)
             {
+                Root.Sound.PlaySe(SoundCue.ScoreFinish);
                 IsBusy = false;
-                Root.ShowScoreResult(outcome.ScoreAfter);
+                Root.ShowScoreResult(outcome.ScoreAfter, Stats);
                 yield break;
             }
             FinishTurn();

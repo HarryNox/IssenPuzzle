@@ -40,6 +40,13 @@ MonoBehaviour:
   puzzleBackground: {fileID: 0}
   boardFrame: {fileID: 0}
   titleBackground: {fileID: 0}
+  scoreZoneBackground: {fileID: 0}
+  tutorialConfirmBackground: {fileID: 0}
+  creditsBackground: {fileID: 0}
+  settingsBackground: {fileID: 0}
+  tutorialConfirmPanel: {fileID: 0}
+  tutorialMessagePanel: {fileID: 0}
+  creditsPanel: {fileID: 0}
   hpBarFrame: {fileID: 0}
   hpBarFillPlayer: {fileID: 0}
   hpBarFillEnemy: {fileID: 0}
@@ -69,7 +76,66 @@ MonoBehaviour:
   titleButton:
     normal: {fileID: 0}
     pressed: {fileID: 0}
+  scoreAttackButton:
+    normal: {fileID: 0}
+    pressed: {fileID: 0}
+  battleButton:
+    normal: {fileID: 0}
+    pressed: {fileID: 0}
+  creditsButton:
+    normal: {fileID: 0}
+    pressed: {fileID: 0}
+  settingsButton:
+    normal: {fileID: 0}
+    pressed: {fileID: 0}
+  backButton:
+    normal: {fileID: 0}
+    pressed: {fileID: 0}
+  tutorialYesButton:
+    normal: {fileID: 0}
+    pressed: {fileID: 0}
+  tutorialNoButton:
+    normal: {fileID: 0}
+    pressed: {fileID: 0}
+  tutorialNextButton:
+    normal: {fileID: 0}
+    pressed: {fileID: 0}
+  tutorialSkipButton:
+    normal: {fileID: 0}
+    pressed: {fileID: 0}
+  sliderBackground: {fileID: 0}
+  sliderFill: {fileID: 0}
+  sliderHandle: {fileID: 0}
+  toggleBackground: {fileID: 0}
+  toggleCheckmark: {fileID: 0}
+  scrollbarBackground: {fileID: 0}
+  scrollbarHandle: {fileID: 0}
   titleLogo: {fileID: 0}
   resultClear: {fileID: 0}
   resultGameOver: {fileID: 0}
+  resultNewRecord: {fileID: 0}
+  cursorNormal: {fileID: 0}
+  cursorPressed: {fileID: 0}
+  cursorHotspot: {x: 0, y: 0}
+  cursorSize: {x: 0, y: 0}
+  cursorScalesWithScreen: 1
+  pauseButton:
+    normal: {fileID: 0}
+    pressed: {fileID: 0}
+  pauseBackground: {fileID: 0}
+  pausePanel: {fileID: 0}
+  pauseResumeButton:
+    normal: {fileID: 0}
+    pressed: {fileID: 0}
+  pauseRetryButton:
+    normal: {fileID: 0}
+    pressed: {fileID: 0}
+  pauseTitleButton:
+    normal: {fileID: 0}
+    pressed: {fileID: 0}
+  pauseSettingsButton:
+    normal: {fileID: 0}
+    pressed: {fileID: 0}
+  resultPanel: {fileID: 0}
+  highScorePlate: {fileID: 0}
   font: {fileID: 0}

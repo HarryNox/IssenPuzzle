@@ -48,6 +48,14 @@ namespace LineBattle.EditorTools
             Debug.Log("[LineBattle] setup finished");
         }
 
+        /// <summary>設定アセットを今のスクリプトの形で書き直す（項目を足した後に。中身の値は変えない）。</summary>
+        public static void ReserializeSettings()
+        {
+            AssetDatabase.ForceReserializeAssets(new[] { ConfigPath, SkinPath, SoundPath, CreditsPath, TutorialPath });
+            AssetDatabase.SaveAssets();
+            Debug.Log("[LineBattle] settings reserialized");
+        }
+
         // ------------------------------------------------------------ assets
 
         private static T LoadOrCreate<T>(string path) where T : ScriptableObject

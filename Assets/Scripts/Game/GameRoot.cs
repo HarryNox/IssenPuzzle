@@ -1,4 +1,5 @@
 using System;
+using LineBattle.Core;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
@@ -70,6 +71,12 @@ namespace LineBattle.Game
         private Text _bgmValue;
         private Text _seValue;
         private Toggle _cursorToggle;
+        private Toggle _fullscreenToggle;
+        private Text _resultStatsText;
+        private GameObject _pause;
+        private readonly Text[] _difficultyHighScores = new Text[3];
+        private readonly Image[] _difficultyHighScorePlates = new Image[3];
+        private bool _settingsFromPause;
 
         public GameConfig Config
         {
@@ -85,6 +92,7 @@ namespace LineBattle.Game
             {
                 skin = value;
                 _ui = CreateFactory();
+                if (GameCursor != null) GameCursor.SetSkin(skin);
             }
         }
 
@@ -102,7 +110,16 @@ namespace LineBattle.Game
             set => tutorial = value;
         }
 
-        public SoundConfig SoundConfig => sound;
+        /// <summary>音源。差し替えるとすぐ反映される（次に鳴らす SE・次に切り替える BGM から）。</summary>
+        public SoundConfig SoundConfig
+        {
+            get => sound;
+            set
+            {
+                sound = value;
+                if (Sound != null) Sound.Init(sound, Settings);
+            }
+        }
         public Sprite DefaultUISprite => defaultUISprite;
         public StandardUISprites StandardSprites => new StandardUISprites
         {
@@ -121,6 +138,16 @@ namespace LineBattle.Game
         public HighScoreStore HighScores { get; private set; }
         public SoundPlayer Sound { get; private set; }
         public GameCursor GameCursor { get; private set; }
+        public DisplayModeController DisplayMode { get; private set; }
+
+        /// <summary>プレイ中（バトル・スコアアタック・チュートリアル）に一時停止している。</summary>
+        public bool IsPaused { get; private set; }
+
+        /// <summary>一時停止から設定を開いている（「戻る」で一時停止に戻る）。</summary>
+        public bool IsPauseSettingsOpen => IsPaused && _settingsFromPause;
+
+        /// <summary>一時停止のキー（P）。テストで差し替える。Esc はサークル共通の終了（GameQuitHandler）に使うので使わない。</summary>
+        public Func<bool> PauseKeyPressed = () => Input.GetKeyDown(KeyCode.P);
 
         /// <summary>タイトルで選んだモード（難易度選択・確認・リトライで使う）。</summary>
         public GameMode SelectedMode { get; private set; } = GameMode.ScoreAttack;
@@ -135,12 +162,18 @@ namespace LineBattle.Game
         public bool LastResultWasClear { get; private set; }
         public GameMode LastResultMode { get; private set; }
         public HighScoreResult LastScoreResult { get; private set; }
+        /// <summary>最後のリザルトに出した記録（最大連鎖・消したブロック数）。</summary>
+        public PlayStats LastStats { get; private set; }
         public event Action<ScreenId> ScreenChanged;
 
         public string CreditsLabel => _creditsText.text;
         public Slider BgmSlider => _bgmSlider;
         public Slider SeSlider => _seSlider;
         public Toggle CursorToggle => _cursorToggle;
+        public Toggle FullscreenToggle => _fullscreenToggle;
+        public string ResultStatsLabel => _resultStatsText.text;
+        public string DifficultyHighScoreLabel(Difficulty d) => _difficultyHighScores[(int)d].text;
+        public bool DifficultyHighScoreVisible(Difficulty d) => _difficultyHighScores[(int)d].gameObject.activeInHierarchy;
 
         private void Awake()
         {
@@ -150,6 +183,7 @@ namespace LineBattle.Game
             if (credits == null) credits = ScriptableObject.CreateInstance<CreditsConfig>();
             if (tutorial == null) tutorial = ScriptableObject.CreateInstance<TutorialConfig>();
             if (uiCamera == null) uiCamera = Camera.main;
+            Time.timeScale = 1f;
 
             Store = StoreOverride ?? new PlayerPrefsStore();
             Settings = new GameSettings(Store, config.defaultBgmVolume, config.defaultSeVolume);
@@ -158,6 +192,8 @@ namespace LineBattle.Game
             Sound.Init(sound, Settings);
             GameCursor = gameObject.AddComponent<GameCursor>();
             GameCursor.Init(Settings, skin);
+            DisplayMode = gameObject.AddComponent<DisplayModeController>();
+            DisplayMode.Init(Settings);
 
             _ui = CreateFactory();
             BuildCanvas();
@@ -167,7 +203,20 @@ namespace LineBattle.Game
             BuildResult();
             BuildCredits();
             BuildSettings();
+            BuildPause();
             ShowTitle();
+            if (SmokeRunner.Requested()) gameObject.AddComponent<SmokeRunner>().Init(this);
+        }
+
+        private void OnDestroy()
+        {
+            // 一時停止のまま破棄されても時間を止めたままにしない
+            Time.timeScale = 1f;
+        }
+
+        private void Update()
+        {
+            if (PauseKeyPressed != null && PauseKeyPressed()) TogglePause();
         }
 
         private UIFactory CreateFactory() =>
@@ -239,6 +288,27 @@ namespace LineBattle.Game
             _ui.CreateButton("Button_Normal", t, skin.normalButton, "ふつう", 960, 540, () => ShowTutorialConfirm(SelectedMode, Difficulty.Normal));
             _ui.CreateButton("Button_Hard", t, skin.hardButton, "むずかしい", 960, 380, () => ShowTutorialConfirm(SelectedMode, Difficulty.Hard));
             _ui.CreateButton("Button_DifficultyBack", t, skin.backButton, "戻る", 960, 160, ShowTitle);
+
+            // スコアアタックの時だけ、難易度ごとのハイスコアをボタンの右に出す
+            float[] ys = { 700, 540, 380 };
+            for (int i = 0; i < 3; i++)
+            {
+                var d = (Difficulty)i;
+                _difficultyHighScorePlates[i] = UIFactory.CreateSkinImage("HighScorePlate_" + d, t, skin.highScorePlate, 1360, ys[i], 360, 80);
+                _difficultyHighScores[i] = _ui.CreateText("HighScore_" + d, t, "", 36, 1360, ys[i], 360, 80);
+            }
+        }
+
+        private void RefreshDifficultyHighScores()
+        {
+            bool show = SelectedMode == GameMode.ScoreAttack;
+            for (int i = 0; i < 3; i++)
+            {
+                var best = HighScores.Get((Difficulty)i);
+                _difficultyHighScores[i].text = best.HasValue ? $"ハイスコア {best.Value}" : "ハイスコア ―";
+                _difficultyHighScores[i].gameObject.SetActive(show);
+                _difficultyHighScorePlates[i].gameObject.SetActive(show);
+            }
         }
 
         private void BuildTutorialConfirm()
@@ -257,13 +327,15 @@ namespace LineBattle.Game
             _result = CreateScreen("ResultScreen");
             var t = _result.transform;
             UIFactory.CreateSkinImage("Background", t, skin.titleBackground, 960, 540, 1920, 1080);
-            _resultImage = UIFactory.CreateSkinImage("ResultImage", t, null, 960, 720, 1000, 300);
+            UIFactory.CreateSkinImage("ResultPanel", t, skin.resultPanel, 960, 660, 1200, 560);
+            _resultImage = UIFactory.CreateSkinImage("ResultImage", t, null, 960, 800, 1000, 300);
             // 結果の区別は遊ぶのに必要なので、画像が無い時だけ標準の文字で出す
-            _resultText = _ui.CreateText("ResultText", t, "", 64, 960, 720, 1000, 300);
-            _resultSubImage = UIFactory.CreateSkinImage("ResultSubImage", t, null, 960, 560, 1000, 150);
-            _resultSubText = _ui.CreateText("ResultSubText", t, "", 48, 960, 560, 1000, 150);
-            _ui.CreateButton("Button_Retry", t, skin.retryButton, "リトライ", 960, 380, () => ShowTutorialConfirm(LastResultMode, LastDifficulty));
-            _ui.CreateButton("Button_Title", t, skin.titleButton, "タイトルへ", 960, 220, ShowTitle);
+            _resultText = _ui.CreateText("ResultText", t, "", 64, 960, 800, 1000, 300);
+            _resultSubImage = UIFactory.CreateSkinImage("ResultSubImage", t, null, 960, 630, 1000, 150);
+            _resultSubText = _ui.CreateText("ResultSubText", t, "", 48, 960, 630, 1000, 150);
+            _resultStatsText = _ui.CreateText("ResultStatsText", t, "", 40, 960, 490, 1200, 60);
+            _ui.CreateButton("Button_Retry", t, skin.retryButton, "リトライ", 960, 360, () => ShowTutorialConfirm(LastResultMode, LastDifficulty));
+            _ui.CreateButton("Button_Title", t, skin.titleButton, "タイトルへ", 960, 210, ShowTitle);
         }
 
         private void BuildCredits()
@@ -302,7 +374,42 @@ namespace LineBattle.Game
             _cursorToggle = _ui.CreateToggle("Toggle_GameCursor", t, "ゲーム内カーソルの適用", 1010, 480);
             _cursorToggle.onValueChanged.AddListener(on => Settings.SetUseGameCursor(on));
 
-            _ui.CreateButton("Button_SettingsBack", t, skin.backButton, "戻る", 960, 200, ShowTitle);
+            _fullscreenToggle = _ui.CreateToggle("Toggle_Fullscreen", t, "フルスクリーン", 1010, 390);
+            _fullscreenToggle.onValueChanged.AddListener(on => Settings.SetFullscreen(on));
+
+            _ui.CreateButton("Button_SettingsBack", t, skin.backButton, "戻る", 960, 200, SettingsBack);
+        }
+
+        /// <summary>設定の「戻る」。一時停止から開いた時は一時停止に戻り、それ以外はタイトルへ。</summary>
+        private void SettingsBack()
+        {
+            if (IsPauseSettingsOpen)
+            {
+                _settingsFromPause = false;
+                _settings.SetActive(false);
+                _pause.SetActive(true);
+                _pause.transform.SetAsLastSibling();
+                return;
+            }
+            ShowTitle();
+        }
+
+        /// <summary>
+        /// 一時停止の画面。プレイ中の画面は消さずに透明にして（演出の途中もそのまま止める）、その上にボタンを出す。
+        /// 背景・パネルは Skin が空なら描かない。後ろの盤面には触れない（透明の受け止め板で入力を止める）。
+        /// </summary>
+        private void BuildPause()
+        {
+            _pause = CreateScreen("PauseScreen");
+            var t = _pause.transform;
+            UIFactory.CreateSkinImage("PauseBackground", t, skin.pauseBackground, 960, 540, 1920, 1080);
+            UIFactory.CreateImage("PauseBlocker", t, null, Color.clear, 960, 540, 1920, 1080, raycast: true);
+            UIFactory.CreateSkinImage("PausePanel", t, skin.pausePanel, 960, 520, 700, 700);
+            _ui.CreateText("PauseText", t, "一時停止", 56, 960, 800, 700, 100);
+            _ui.CreateButton("Button_PauseResume", t, skin.pauseResumeButton, "再開", 960, 650, Resume);
+            _ui.CreateButton("Button_PauseRetry", t, skin.pauseRetryButton, "リトライ", 960, 510, PauseRetry);
+            _ui.CreateButton("Button_PauseSettings", t, skin.pauseSettingsButton, "設定", 960, 370, PauseSettings);
+            _ui.CreateButton("Button_PauseTitle", t, skin.pauseTitleButton, "タイトルへ", 960, 230, ShowTitle);
         }
 
         /// <summary>設定画面の部品を、保存されている値に合わせる（保存はしない）。</summary>
@@ -311,6 +418,7 @@ namespace LineBattle.Game
             _bgmSlider.SetValueWithoutNotify(Settings.BgmVolume);
             _seSlider.SetValueWithoutNotify(Settings.SeVolume);
             _cursorToggle.SetIsOnWithoutNotify(Settings.UseGameCursor);
+            _fullscreenToggle.SetIsOnWithoutNotify(Settings.Fullscreen);
             RefreshSettingsLabels();
         }
 
@@ -324,6 +432,7 @@ namespace LineBattle.Game
 
         private void SetScreen(ScreenId id)
         {
+            ClosePause();
             Current = id;
             _title.SetActive(id == ScreenId.Title);
             _difficulty.SetActive(id == ScreenId.DifficultySelect);
@@ -342,8 +451,13 @@ namespace LineBattle.Game
             {
                 case ScreenId.Battle: return BgmCue.Battle;
                 case ScreenId.ScoreAttack: return BgmCue.ScoreAttack;
-                case ScreenId.Tutorial: return SelectedMode == GameMode.Battle ? BgmCue.Battle : BgmCue.ScoreAttack;
-                case ScreenId.Result: return BgmCue.Result;
+                case ScreenId.Tutorial:
+                    if (sound != null && sound.tutorialBgm != null) return BgmCue.Tutorial;
+                    return SelectedMode == GameMode.Battle ? BgmCue.Battle : BgmCue.ScoreAttack;
+                case ScreenId.Result:
+                    if (LastResultMode == GameMode.ScoreAttack) return BgmCue.ScoreResult;
+                    return LastResultWasClear ? BgmCue.ResultClear : BgmCue.ResultGameOver;
+                case ScreenId.Credits: return BgmCue.Credits;
                 default: return BgmCue.Title;
             }
         }
@@ -357,6 +471,7 @@ namespace LineBattle.Game
         public void ShowDifficultySelect(GameMode mode)
         {
             SelectedMode = mode;
+            RefreshDifficultyHighScores();
             SetScreen(ScreenId.DifficultySelect);
         }
 
@@ -430,26 +545,33 @@ namespace LineBattle.Game
                 score.Init(this, _ui, config, skin, difficulty, seed, HighScores.Get(difficulty));
                 screen = score;
             }
+            rt.gameObject.AddComponent<CanvasGroup>();
+            // 一時停止（Esc はサークル共通の終了に使うので、画面のボタンと P キー）
+            _ui.CreateButton("Button_Pause", rt, skin.pauseButton, "ポーズ", 1795, 940, Pause, 220, 90);
             return screen;
         }
 
-        public void ShowResult(bool cleared)
+        public void ShowResult(bool cleared, PlayStats stats = null)
         {
             LastResultMode = GameMode.Battle;
             LastResultWasClear = cleared;
+            LastStats = stats ?? (Play != null ? Play.Stats : null) ?? new PlayStats();
             var sprite = cleared ? skin.resultClear : skin.resultGameOver;
             SetResultLine(_resultImage, _resultText, sprite, cleared ? "CLEAR" : "GAME OVER");
             SetResultLine(_resultSubImage, _resultSubText, null, "");
+            _resultStatsText.text = StatsLine(LastStats);
             DestroyPlay();
             SetScreen(ScreenId.Result);
         }
 
         /// <summary>スコアアタックの終了。ハイスコアを難易度ごとに保存し、スコアと更新したかを出す。</summary>
-        public void ShowScoreResult(int score)
+        public void ShowScoreResult(int score, PlayStats stats = null)
         {
             LastResultMode = GameMode.ScoreAttack;
             LastResultWasClear = false;
+            LastStats = stats ?? (Play != null ? Play.Stats : null) ?? new PlayStats();
             LastScoreResult = HighScores.Submit(LastDifficulty, score);
+            _resultStatsText.text = StatsLine(LastStats);
             SetResultLine(_resultImage, _resultText, null, $"スコア {score}");
             if (LastScoreResult.IsNewRecord)
                 SetResultLine(_resultSubImage, _resultSubText, skin.resultNewRecord, "ハイスコア更新");
@@ -457,6 +579,80 @@ namespace LineBattle.Game
                 SetResultLine(_resultSubImage, _resultSubText, null, $"ハイスコア {LastScoreResult.Best}");
             DestroyPlay();
             SetScreen(ScreenId.Result);
+            if (LastScoreResult.IsNewRecord) Sound.PlaySe(SoundCue.NewRecord);
+        }
+
+        private static string StatsLine(PlayStats st) => $"最大連鎖 {st.MaxChain}　消したブロック {st.TotalCleared}";
+
+        // ---------------------------------------------------------------- 一時停止
+
+        private bool IsPlayScreen(ScreenId id) => id == ScreenId.Battle || id == ScreenId.ScoreAttack || id == ScreenId.Tutorial;
+
+        public void TogglePause()
+        {
+            if (IsPauseSettingsOpen) return; // 設定を開いている間は「戻る」で一時停止に戻る
+            if (IsPaused) Resume();
+            else Pause();
+        }
+
+        /// <summary>プレイ中なら一時停止する（演出の途中でも時間ごと止める）。</summary>
+        public void Pause()
+        {
+            if (IsPaused || Play == null || !IsPlayScreen(Current)) return;
+            IsPaused = true;
+            _settingsFromPause = false;
+            Time.timeScale = 0f;
+            Play.CancelLine();
+            SetPlayVisible(false);
+            _pause.SetActive(true);
+            _pause.transform.SetAsLastSibling();
+            Sound.PlaySe(SoundCue.Pause);
+        }
+
+        public void Resume()
+        {
+            if (!IsPaused) return;
+            ClosePause();
+            Sound.PlaySe(SoundCue.Resume);
+        }
+
+        /// <summary>一時停止からリトライ（同じモード・同じ難易度で、チュートリアルの確認から）。</summary>
+        public void PauseRetry()
+        {
+            if (!IsPaused) return;
+            ShowTutorialConfirm(SelectedMode, LastDifficulty);
+        }
+
+        /// <summary>一時停止から設定を開く（「戻る」で一時停止に戻る）。</summary>
+        public void PauseSettings()
+        {
+            if (!IsPaused) return;
+            RefreshSettingsWidgets();
+            _settingsFromPause = true;
+            _pause.SetActive(false);
+            _settings.SetActive(true);
+            _settings.transform.SetAsLastSibling();
+        }
+
+        private void ClosePause()
+        {
+            if (_pause != null) _pause.SetActive(false);
+            if (_settingsFromPause && _settings != null) _settings.SetActive(false);
+            _settingsFromPause = false;
+            if (!IsPaused) return;
+            IsPaused = false;
+            Time.timeScale = 1f;
+            SetPlayVisible(true);
+        }
+
+        private void SetPlayVisible(bool visible)
+        {
+            if (Play == null) return;
+            var group = Play.GetComponent<CanvasGroup>();
+            if (group == null) return;
+            group.alpha = visible ? 1f : 0f;
+            group.blocksRaycasts = visible;
+            group.interactable = visible;
         }
 
         /// <summary>画像があれば画像だけ、無ければ標準の文字で出す。</summary>
@@ -480,9 +676,14 @@ namespace LineBattle.Game
 
         public Button FindButton(string name)
         {
+            Button inactive = null;
             foreach (var b in GetComponentsInChildren<Button>(true))
-                if (b.name == name) return b;
-            return null;
+            {
+                if (b.name != name) continue;
+                if (b.gameObject.activeInHierarchy) return b; // 表示中の物を優先（破棄待ちの画面にも同じ名前がある）
+                if (inactive == null) inactive = b;
+            }
+            return inactive;
         }
     }
 }
