@@ -12,7 +12,7 @@ namespace LineBattle.Tests
     {
         private static readonly string[] BlockFiles =
         {
-            "RedBlock.png", "Blue_Block.png", "Yellow_Block.png", "Green_Block.png", "Paple_Block.png", "Water_Block.png",
+            "Red_Block.png", "Blue_Block.png", "Yellow_Block.png", "Green_Block.png", "Paple_Block.png", "Water_Block.png",
         };
 
         private const string TempDir = "Assets/Art/__PixelArtImportTest";
@@ -97,7 +97,7 @@ namespace LineBattle.Tests
         [Test]
         public void Png_outside_Art_is_not_touched()
         {
-            Assert.That(PixelArtImporter.IsTarget("Assets/Art/Blocks/RedBlock.png"), Is.True);
+            Assert.That(PixelArtImporter.IsTarget("Assets/Art/Blocks/Red_Block.png"), Is.True);
             Assert.That(PixelArtImporter.IsTarget("Assets/Art/a/b/c.PNG"), Is.True);
             Assert.That(PixelArtImporter.IsTarget("Assets/Other/x.png"), Is.False);
             Assert.That(PixelArtImporter.IsTarget("Assets/Art/x.psd"), Is.False);
