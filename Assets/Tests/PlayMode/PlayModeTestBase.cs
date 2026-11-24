@@ -21,6 +21,7 @@ namespace LineBattle.Tests
         protected GameRoot _root;
         protected GameConfig _config;
         protected MemoryStore _store;
+        protected SlashEffectConfig _slash;
 
         [UnitySetUp]
         public IEnumerator SetUp()
@@ -45,6 +46,12 @@ namespace LineBattle.Tests
             _config.randomSeed = 1234;
             _config.SetAllAnimationTimes(0f);
             _root.Config = _config;
+            // 斬る演出の設定も写しを使い、時間を 0 にする（Resources の SlashEffect.asset には触らない）
+            SlashEffectConfig.Override = null;
+            if (_slash != null) Object.Destroy(_slash);
+            _slash = Object.Instantiate(SlashEffectConfig.Current);
+            _slash.SetAllTimes(0f);
+            SlashEffectConfig.Override = _slash;
         }
 
         protected readonly List<Object> _disposables = new List<Object>();
@@ -53,6 +60,8 @@ namespace LineBattle.Tests
         public void TearDown()
         {
             GameRoot.StoreOverride = null;
+            SlashEffectConfig.Override = null;
+            if (_slash != null) Object.Destroy(_slash);
             if (_config != null) Object.Destroy(_config);
             foreach (var o in _disposables) if (o != null) Object.Destroy(o);
             _disposables.Clear();

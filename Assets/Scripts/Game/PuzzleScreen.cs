@@ -44,6 +44,8 @@ namespace LineBattle.Game
         private int[] _shown;
         private Image _line;
         private Text _chainText;
+        private SlashEffectView _slash;
+        private Vec2? _slashFrom, _slashTo;
 
         private bool _dragging;
         private Vec2 _dragStart;
@@ -75,12 +77,15 @@ namespace LineBattle.Game
                         if (rt.localScale != Vector3.one) return false;
                         if (_effects[c, r].gameObject.activeSelf) return false;
                     }
-                return true;
+                return _slash.IsIdle;
             }
         }
 
         /// <summary>連鎖数・個数×倍率の文字（演出の確認用）。</summary>
         public string ChainLabel => _chainText.text;
+
+        /// <summary>消す時の「斬る」演出（確認用）。</summary>
+        public SlashEffectView Slash => _slash;
 
         /// <summary>チュートリアルとして動かしている（勝ち負け・終了でリザルトへ行かず、記録もしない）。</summary>
         public bool IsTutorial { get; set; }
@@ -157,6 +162,7 @@ namespace LineBattle.Game
             UIFactory.Stretch(cellLayer);
             var effectLayer = UIFactory.CreateRect("Effects", _boardRoot);
             UIFactory.Stretch(effectLayer);
+            _slash = SlashEffectView.Create(_boardRoot, _cells, _effects, CellPitch, CellSize);
             var previewLayer = UIFactory.CreateRect("Previews", _boardRoot);
             UIFactory.Stretch(previewLayer);
             for (int r = 0; r < h; r++)
@@ -290,6 +296,8 @@ namespace LineBattle.Game
             HidePreview();
             var end = ScreenToBoard(screenPos);
             if (LineFilter != null && !LineFilter(ComputeCells(_dragStart, end))) return;
+            _slashFrom = _dragStart;
+            _slashTo = end;
             if (!PlayLine(_dragStart, end)) return;
             TurnsPlayed++;
         }
@@ -345,23 +353,18 @@ namespace LineBattle.Game
                 yield return Wait(Config.chainPause);
             }
             ShowChainText($"{puzzle.TotalCleared}個 × {puzzle.Multiplier:0.0#}");
+            _slashFrom = _slashTo = null;
         }
 
         private IEnumerator AnimateStep(ResolveStep step)
         {
             ShowBoard(step.BoardBefore);
 
-            // 消える
-            foreach (var cell in step.Cleared) _effects[cell.Col, cell.Row].gameObject.SetActive(true);
-            yield return Tween(Config.clearTime, k =>
-            {
-                foreach (var cell in step.Cleared)
-                {
-                    _cells[cell.Col, cell.Row].rectTransform.localScale = Vector3.one * (1f - k);
-                    _effects[cell.Col, cell.Row].rectTransform.localScale = Vector3.one * (1f + 0.6f * k);
-                }
-            });
-            foreach (var cell in step.Cleared) _effects[cell.Col, cell.Row].gameObject.SetActive(false);
+            // 斬られて消える：線は始点→終点の太刀筋、連鎖（と押してすぐ離した時）はマスごとの一閃
+            if (step.ChainIndex == 0 && TrySlashLine(out var from, out var to))
+                yield return _slash.PlayLine(step.Cleared, from, to, Config.clearTime);
+            else
+                yield return _slash.PlayCuts(step.Cleared, Config.clearTime);
 
             // 落下・補充：落下後の盤面を、元の高さから落とす
             var fromRow = new Dictionary<Cell, int>();
@@ -381,6 +384,18 @@ namespace LineBattle.Game
                 foreach (var f in falling) f.img.rectTransform.anchoredPosition = Vector2.LerpUnclamped(f.from, f.to, e);
             });
             ShowBoard(step.BoardAfter);
+        }
+
+        /// <summary>最後に引いた線（盤面の端で切った物）を盤面の px で。短すぎる（押してすぐ離した）なら false。</summary>
+        private bool TrySlashLine(out Vector2 from, out Vector2 to)
+        {
+            from = to = Vector2.zero;
+            if (_slashFrom == null || _slashTo == null) return false;
+            var a = _slashFrom.Value;
+            var b = LineHitTest.ClipEndToBoard(a, _slashTo.Value, PuzzleBoard.Width, PuzzleBoard.Height);
+            from = new Vector2(a.X * CellPitch, a.Y * CellPitch);
+            to = new Vector2(b.X * CellPitch, b.Y * CellPitch);
+            return (to - from).magnitude > Mathf.Max(Config.tapThreshold, 0.05f) * CellPitch;
         }
 
         protected void ShowChainText(string text) => _chainText.text = text;
