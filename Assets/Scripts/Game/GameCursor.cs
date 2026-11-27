@@ -11,7 +11,7 @@ namespace LineBattle.Game
     /// 2 層：下に塗り（設定の「カーソルの色」＝ GameConfig.cursorColors の色を掛ける）、上に縁取り（色を掛けない）。
     /// 塗りが空なら、outline の 1 枚だけを色なしで描く。
     /// ボタンを押している間は outlinePressed / fillPressed（空ならふだんの画像のまま。色は同じ）。
-    /// 大きさは種類ごとの size に、設定の「カーソルの大きさ」（GameConfig.cursorSizes）と画面の倍率を掛けた物。
+    /// 大きさは種類ごとの size に、設定の「カーソルの大きさ」（スライダーの倍率。範囲は GameConfig）と画面の倍率を掛けた物。
     /// クリック位置は種類ごとの hotspot（画像の左上からのピクセル）。設定 OFF・画像が両方空なら OS のカーソルのまま。
     /// 設定を切り替えるとすぐ反映する。全画面で有効（GameRoot に 1 つだけ置く）。
     /// </summary>
@@ -60,8 +60,8 @@ namespace LineBattle.Game
         /// <summary>塗りに掛ける色（設定の「カーソルの色」）。</summary>
         public Color FillColor => _config != null && _settings != null ? _config.CursorColor(_settings.CursorColorIndex) : Color.white;
 
-        /// <summary>設定の「カーソルの大きさ」の倍率（標準＝ 1）。</summary>
-        public float SizeFactor => _config != null && _settings != null ? _config.CursorSizeFactor(_settings.CursorSizeIndex) : 1f;
+        /// <summary>設定の「カーソルの大きさ」の倍率（1 ドット 2 ピクセル＝ 1）。</summary>
+        public float SizeFactor => _config != null && _settings != null ? _config.CursorSizeFactor(_settings.CursorScale) : 1f;
 
         /// <summary>今ホットスポットがある画面上の位置（ピクセル）。</summary>
         public Vector2 HotspotScreenPosition
@@ -112,7 +112,7 @@ namespace LineBattle.Game
             Apply();
         }
 
-        /// <summary>色の候補・大きさの段階（GameConfig）を差し替える（すぐ反映）。</summary>
+        /// <summary>色の候補・大きさの範囲（GameConfig）を差し替える（すぐ反映）。</summary>
         public void SetConfig(GameConfig config)
         {
             _config = config;

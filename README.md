@@ -195,9 +195,9 @@
 | BGM | スライダー（0〜100） | 80（`GameConfig.defaultBgmVolume`） |
 | SE | スライダー（0〜100） | 80（`GameConfig.defaultSeVolume`） |
 | ゲーム内カーソルの適用 | ON / OFF | **ON** |
-| カーソルの種類 | 刀 / 矢印（`Skin.asset` の `cursorStyles` の順） | **刀** |
+| カーソルの種類 | 刀 / 矢印（`Skin.asset` の `cursorStyles` の順） | **矢印** |
 | カーソルの色 | 白 / 赤 / 水色 / 黄 の色見本（`GameConfig.asset` の `cursorColors` の順） | **白** |
-| カーソルの大きさ | 小（1 倍）/ 標準（2 倍）/ 大（3 倍）/ 特大（4 倍）（`GameConfig.asset` の `cursorSizes` の順） | **標準** |
+| カーソルの大きさ | スライダー（2 倍〜7 倍、1 倍刻み。右に今の倍率を表示。範囲は `GameConfig.asset` の `cursorMinPixelScale` / `cursorMaxPixelScale`） | **7 倍**（最大） |
 | フルスクリーン | ON（画面の解像度のままのボーダーレス全画面）／ OFF（16:9 のウィンドウ。画面に収まる 1920x1080 / 1600x900 / 1280x720 / 960x540） | **ON**（展示用ランチャーからの起動を想定） |
 
 - 変えるとすぐ端末に保存され（PlayerPrefs、キーは `LineBattle.Settings.*`）、次に起動しても残ります。
@@ -214,22 +214,22 @@
 | --- | --- | --- | --- |
 | ![](Docs/screenshots/cursor_play_katana_white.png) | ![](Docs/screenshots/cursor_play_katana_yellow.png) | ![](Docs/screenshots/cursor_play_arrow_red.png) | ![](Docs/screenshots/cursor_play_arrow_cyan.png) |
 
-| 小（1 倍） | 標準（2 倍） | 大（3 倍） | 特大（4 倍） |
-| --- | --- | --- | --- |
-| ![](Docs/screenshots/cursor_size/play_arrow_small.png) | ![](Docs/screenshots/cursor_size/play_arrow_standard.png) | ![](Docs/screenshots/cursor_size/play_arrow_large.png) | ![](Docs/screenshots/cursor_size/play_arrow_xlarge.png) |
+| 2 倍（最小） | 3 倍 | 4 倍 | 5 倍 | 6 倍 | 7 倍（最大・既定） |
+| --- | --- | --- | --- | --- | --- |
+| ![](Docs/screenshots/cursor_size/play_arrow_x2.png) | ![](Docs/screenshots/cursor_size/play_arrow_x3.png) | ![](Docs/screenshots/cursor_size/play_arrow_x4.png) | ![](Docs/screenshots/cursor_size/play_arrow_x5.png) | ![](Docs/screenshots/cursor_size/play_arrow_x6.png) | ![](Docs/screenshots/cursor_size/play_arrow_x7.png) |
 
-設定画面で大きさを選んだところ（刀）は `Docs/screenshots/cursor_size/settings_katana_*.png`。
+刀の各倍率は `Docs/screenshots/cursor_size/play_katana_x*.png`、盤面の隅のマスを指したところは `play_arrow_x7_corner.png`、設定画面のスライダー（最大・最小）は `settings_arrow_x7.png` / `settings_arrow_x2.png`。
 
 カーソルは **2 層**です。下に**塗り（fill）**、上に**縁取り（outline）**を同じ大きさで重ね、設定で選んだ色を**塗りにだけ**掛けます（縁取りは画像そのままの色）。
 
 ### 種類 — `Assets/Settings/Skin.asset` の `cursorStyles`
 
-一覧の 1 つが 1 種類で、並べた順に設定画面に出ます（先頭が既定）。同梱は次の 2 種類です（画像は `Assets/Art/Cursor/`）。
+一覧の 1 つが 1 種類で、並べた順に設定画面に出ます（**2 番目が既定**＝矢印。種類が 1 つだけならそれ）。同梱は次の 2 種類です（画像は `Assets/Art/Cursor/`）。
 
-| 種類 | fill / outline | 画像の大きさ | 標準の表示の大きさ（`size`） | クリック位置（`hotspot`） |
+| 種類 | fill / outline | 画像の大きさ | 2 倍の時の表示の大きさ（`size`） | クリック位置（`hotspot`） |
 | --- | --- | --- | --- | --- |
 | 刀 | `cursor_katana_fill.png` / `cursor_katana_outline.png` | 20x20 | 40x40（2 倍） | 0,0（左上） |
-| 矢印 | `cursor_arrow_fill.png` / `cursor_arrow_outline.png` | 16x16 | 32x32（2 倍） | 0,0（左上） |
+| 矢印（既定） | `cursor_arrow_fill.png` / `cursor_arrow_outline.png` | 16x16 | 32x32（2 倍） | 0,0（左上） |
 
 | 項目 | 内容 |
 | --- | --- |
@@ -238,23 +238,27 @@
 | `outline` | 縁取り（色を変えない部分）。塗りの上に描く |
 | `fillPressed` / `outlinePressed` | マウスのボタンを押している間の画像（空ならふだんの画像のまま。色は同じ） |
 | `hotspot` | クリック位置。画像の**左上からのピクセル**（例：矢印の先が左上なら 0,0、32x32 の十字の中心なら 16,16） |
-| `size` | 「カーソルの大きさ」が標準（2 倍）の時の、1920x1080 の画面での表示の大きさ。ドット絵なら画像の 2 倍にする。0,0 なら標準の時に画像そのままの大きさ |
+| `size` | 「カーソルの大きさ」が 2 倍の時の、1920x1080 の画面での表示の大きさ。ドット絵なら画像の 2 倍にする。0,0 なら 2 倍の時に画像そのままの大きさ |
 
 `cursorScalesWithScreen`（種類の一覧の下）は、ON（初期値）：画面の解像度に合わせて拡大縮小（ゲームの画面と同じ倍率）、OFF：常に同じピクセル数（どちらも「カーソルの大きさ」は効く）。
 
-### 大きさ — `Assets/Settings/GameConfig.asset` の `cursorSizes`
+### 大きさ — `Assets/Settings/GameConfig.asset` の `cursorMinPixelScale` / `cursorMaxPixelScale`
 
-一覧の 1 つが 1 段階で、並べた順に設定画面に出ます（**2 番目が既定＝標準**）。種類・色と組み合わせて使え、どの大きさでもクリック位置（切っ先・矢印の先）はマウスの位置のままです。
+設定画面のスライダーで、1 ドットを何ピクセルで描くか（倍率）を **1 倍刻み**で選びます（整数なのでドットがにじまない）。範囲は 2 倍（以前の標準）〜 7 倍で、**既定は最大の 7 倍**です。動かすとすぐ反映され、右に今の倍率（例「7倍」）が出ます。種類・色と組み合わせて使え、どの大きさでもクリック位置（切っ先・矢印の先）はマウスの位置のままです（大きくしても線の始点はずれません）。
 
-| 段階 | `pixelScale` | 刀（20x20） | 矢印（16x16） |
-| --- | --- | --- | --- |
-| 小 | 1 | 20x20 | 16x16 |
-| **標準** | 2 | 40x40 | 32x32 |
-| 大 | 3 | 60x60 | 48x48 |
-| 特大 | 4 | 80x80 | 64x64 |
+| 倍率 | 刀（20x20） | 矢印（16x16） |
+| --- | --- | --- |
+| 2（最小） | 40x40 | 32x32 |
+| 3 | 60x60 | 48x48 |
+| 4 | 80x80 | 64x64 |
+| 5 | 100x100 | 80x80 |
+| 6 | 120x120 | 96x96 |
+| **7（最大・既定）** | 140x140 | 112x112 |
 
-- 表は 1920x1080 での大きさです。`displayName` は設定画面に出す名前、`pixelScale` は 1 ドットを何ピクセルで描くか（整数にするとドットがそろう。`size` × `pixelScale` ÷ 2 の大きさで描く）。
-- 保存されていた番号が段階の数より多い・負の時は標準になります。`pixelScale` が 0 以下なら標準の大きさで描きます。段階は 5 つまで 1 列に収まります。
+- 表は 1920x1080 での大きさです（盤面の 1 マスは約 134px。7 倍の矢印の見えている部分は 77x112 で、1 マスに収まる大きさ）。描く大きさは `size` × 倍率 ÷ 2 です。
+- 画面の端では、先端をマウスの位置に置いたまま、画面からはみ出した所が切れるだけです（ずらしたり縮めたりしない）。
+- 範囲を変えると、スライダーの両端も変わります。保存値が範囲より大きい・小さい時は範囲の端、0 以下・型が違う時は既定（最大）になります。最小を最大より大きくすると最小だけになります。
+- 以前の版の選択肢（小・標準・大・特大）が保存されている PC では、それぞれ 1・2・3・4 倍に読み替えます（小は範囲の最小の 2 倍になる）。壊れた値なら既定です。スライダーを動かすと新しいキー（`LineBattle.Settings.CursorScale`）に保存し、以前のキー（`CursorSize`）は消します。
 
 ### 2 層のカーソルの作り方
 
@@ -267,10 +271,10 @@
 - 塗りが空で縁取りだけなら、その 1 枚をカーソル全体として**色を掛けずに**描きます（1 枚絵のカーソル）。縁取りが空で塗りだけなら、塗りだけを色付きで描きます。
 - 設定を OFF にする、または選んだ種類の `fill` も `outline` も空なら、OS のカーソルのままです。
 - 色の候補は **`GameConfig.asset` の `cursorColors`**（初期値 白 (245,245,245)・赤 (233,72,63)・水色 (79,208,232)・黄 (247,220,110)。先頭が既定）。増やす・減らすと設定画面の色見本の数も変わります。保存されていた番号が候補より多くなった時は先頭の色になります。
-- 種類・色・大きさ・ON/OFF の切り替えはすぐ反映され、保存されて次に起動しても残ります（`LineBattle.Settings.CursorStyle` / `CursorColor` / `CursorSize` / `UseGameCursor`）。
+- 種類・色・大きさ・ON/OFF の切り替えはすぐ反映され、保存されて次に起動しても残ります（`LineBattle.Settings.CursorStyle` / `CursorColor` / `CursorScale` / `UseGameCursor`）。
 - 設定画面の色見本は Unity 標準のトグル（枠に候補の色を掛けた四角＋選んでいる物にチェック）。画像は `Skin.asset` の `cursorColorSwatch` / `cursorColorCheckmark` で差し替えられます（候補の色を掛けるので白で描く）。
 - カーソルの画像はクリックを奪いません（ボタンや盤面はカーソルの下にあっても押せます）。
-- コードからは `GameRoot.GameCursor`（`IsApplied` = 使っている、`ShowingPressed` = 押下中の画像、`Style` = 選んでいる種類、`FillColor` = 塗りの色、`SizeFactor` = 大きさの倍率（標準が 1）、`Image` / `FillImage` = 縁取り／塗りの層）で状態を読めます。
+- コードからは `GameRoot.GameCursor`（`IsApplied` = 使っている、`ShowingPressed` = 押下中の画像、`Style` = 選んでいる種類、`FillColor` = 塗りの色、`SizeFactor` = 大きさの倍率（2 倍の時が 1）、`Image` / `FillImage` = 縁取り／塗りの層）で状態を読めます。
 
 ## 音の鳴らし所 — `Assets/Settings/Sound.asset`
 
@@ -462,7 +466,7 @@ Inspector で編集するとそのまま反映されます（コードの変更�
 | `Board/board_frame` | 2px | マスの間隔 134px・間 6px が 4 で割り切れない |
 | `Hud/hp_bar_frame` | 2px | 見える縁が 4px しかなく、墨と金の 2 本を入れるため |
 | `Controls/scrollbar_○○` | 3px | 幅 30px が 4 で割り切れない |
-| `Cursor/` | 2px（標準の時） | 今までのカーソルと同じ |
+| `Cursor/` | 2〜7px（設定の倍率） | 今までのカーソルと同じ |
 | `Panels/tutorial_bubble(_tail)` | 画像は 1px | ゲームが 4 倍にして出す |
 
 - 高さ 90px のボタンと 150px の「ハイスコア更新」は、4 で割り切れない分だけ上下に 1px の透明の余白があります。

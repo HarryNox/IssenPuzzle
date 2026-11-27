@@ -11,17 +11,24 @@ using Object = UnityEngine.Object;
 
 namespace LineBattle.Tests
 {
-    /// <summary>設定画面の「カーソルの大きさ」（小・標準・大・特大）と、実際に描かれる大きさ・クリック位置。</summary>
+    /// <summary>設定画面の「カーソルの大きさ」のスライダー（1 ドットの倍率 2〜7）と、実際に描かれる大きさ・クリック位置。</summary>
     public class CursorSizeTests : PlayModeTestBase
     {
-        private const int Standard = 1;
-        private const int XLarge = 3;
+        private const int Min = 2;
+        private const int Max = 7;
         private const int Katana = 0;
         private const int Arrow = 1;
         private static readonly int[] Dots = { 20, 16 }; // 刀・矢印の画像の 1 辺
         private static readonly Vector2Int FullHd = new Vector2Int(1920, 1080);
 
-        private static string SizeFile(int size) => new[] { "small", "standard", "large", "xlarge" }[size];
+        private static IEnumerable<int> Scales => Enumerable.Range(Min, Max - Min + 1);
+
+        private void SetSlider(float value)
+        {
+            var slider = _root.CursorSizeSlider;
+            Assert.That(slider.gameObject.activeInHierarchy, Is.True, "スライダーが表示されている");
+            slider.value = value;
+        }
 
         /// <summary>実際に描いた画面を撮る（左下が原点）。</summary>
         private static Color32[] Render(Camera cam, RenderTexture rt)
@@ -74,14 +81,14 @@ namespace LineBattle.Tests
             Gc.PointerPressed = () => false;
             UseScreen(FullHd, true);
             foreach (int style in new[] { Katana, Arrow })
-                for (int size = 0; size < 4; size++)
+                foreach (int scale in Scales)
                 {
                     _root.Settings.SetCursorStyleIndex(style);
-                    _root.Settings.SetCursorSizeIndex(size);
-                    float expected = Dots[style] * (size + 1);
+                    _root.Settings.SetCursorScale(scale);
+                    float expected = Dots[style] * scale;
                     // 選んだ瞬間（フレームを待たない）
-                    Assert.That(Gc.Image.rectTransform.rect.size, Is.EqualTo(new Vector2(expected, expected)), $"縁取り {style}/{size}");
-                    Assert.That(Gc.FillImage.rectTransform.rect.size, Is.EqualTo(new Vector2(expected, expected)), $"塗り {style}/{size}");
+                    Assert.That(Gc.Image.rectTransform.rect.size, Is.EqualTo(new Vector2(expected, expected)), $"縁取り {style}/{scale}");
+                    Assert.That(Gc.FillImage.rectTransform.rect.size, Is.EqualTo(new Vector2(expected, expected)), $"塗り {style}/{scale}");
                     // 画面の中・四隅。先端の画面座標 = マウスの位置
                     foreach (var p in new[]
                              {
@@ -91,10 +98,10 @@ namespace LineBattle.Tests
                     {
                         mouse = p;
                         Gc.Refresh();
-                        Assert.That(Vector2.Distance(Gc.HotspotScreenPosition, p), Is.LessThan(0.01f), $"先端 {style}/{size} {p}");
+                        Assert.That(Vector2.Distance(Gc.HotspotScreenPosition, p), Is.LessThan(0.01f), $"先端 {style}/{scale} {p}");
                         var corners = new Vector3[4];
                         Gc.Image.rectTransform.GetWorldCorners(corners); // Overlay なのでワールド座標 = 画面のピクセル
-                        Assert.That(Vector2.Distance(corners[1], p), Is.LessThan(0.01f), $"左上の角（切っ先・矢印の先）{style}/{size} {p}");
+                        Assert.That(Vector2.Distance(corners[1], p), Is.LessThan(0.01f), $"左上の角（切っ先・矢印の先）{style}/{scale} {p}");
                     }
                     yield return null;
                 }
@@ -107,19 +114,45 @@ namespace LineBattle.Tests
             Gc.PointerPosition = () => mouse;
             UseScreen(FullHd, true);
             foreach (int style in new[] { Katana, Arrow })
-                for (int size = 0; size < 4; size++)
+                foreach (int scale in Scales)
                 {
                     _root.Settings.SetCursorStyleIndex(style);
-                    _root.Settings.SetCursorSizeIndex(size);
+                    _root.Settings.SetCursorScale(scale);
                     Gc.Style.hotspot = new Vector2(5, 7);
                     Gc.Refresh();
                     var corners = new Vector3[4];
                     Gc.Image.rectTransform.GetWorldCorners(corners);
-                    var dot = (size + 1) * new Vector2(5, -7);
-                    Assert.That(Vector2.Distance((Vector2)corners[1] + dot, mouse), Is.LessThan(0.01f), $"{style}/{size}");
+                    var dot = scale * new Vector2(5, -7);
+                    Assert.That(Vector2.Distance((Vector2)corners[1] + dot, mouse), Is.LessThan(0.01f), $"{style}/{scale}");
                     Gc.Style.hotspot = Vector2.zero;
                 }
             yield return null;
+        }
+
+        /// <summary>どの大きさでも、先端で押すと先端の下のマスから線が始まる（大きいカーソルが下のマスやクリックを奪わない）。</summary>
+        [UnityTest]
+        public IEnumerator Line_starts_at_the_cell_under_the_tip_in_every_size()
+        {
+            yield return StartScoreAttack(Difficulty.Normal);
+            var mouse = Vector2.zero;
+            Gc.PointerPosition = () => mouse;
+            Gc.PointerPressed = () => false;
+            foreach (int style in new[] { Katana, Arrow })
+                foreach (int scale in Scales)
+                    foreach (var cell in new[] { new Vector2Int(3, 3), new Vector2Int(0, 6), new Vector2Int(6, 0) })
+                    {
+                        _root.Settings.SetCursorStyleIndex(style);
+                        _root.Settings.SetCursorScale(scale);
+                        mouse = S(cell.x + 0.08f, cell.y + 0.92f); // マスの左上の端（カーソルの絵はほとんど右下のマスに掛かる）
+                        Gc.Refresh();
+                        var tip = Gc.HotspotScreenPosition;
+                        Assert.That(Vector2.Distance(tip, mouse), Is.LessThan(0.01f), $"先端 {style}/{scale}");
+                        var target = PointerDown(tip);
+                        Assert.That(target.GetComponent<BoardInput>(), Is.Not.Null, $"盤面が押される {style}/{scale}");
+                        Assert.That(Play.PreviewedCells, Is.EqualTo(new[] { new LineBattle.Core.Cell(cell.x, cell.y) }), $"始点のマス {style}/{scale} {cell}");
+                        Play.CancelLine();
+                        yield return null;
+                    }
         }
 
         /// <summary>実際に描いた画面のピクセルで、大きさと先端の位置を確かめる（刀は画像いっぱい・矢印は左の 11x16 ドット）。</summary>
@@ -128,12 +161,12 @@ namespace LineBattle.Tests
         {
             var cam = _root.UICamera;
             yield return Click("Button_Settings");
-            foreach (var res in new[] { new Vector2Int(1280, 720), FullHd, new Vector2Int(2560, 1440) })
+            foreach (var res in new[] { new Vector2Int(1280, 720), FullHd, new Vector2Int(2560, 1440), new Vector2Int(1600, 1200), new Vector2Int(2560, 1080) })
             {
                 var rt = new RenderTexture(res.x, res.y, 24);
                 cam.targetTexture = rt;
                 UseScreen(res, scales);
-                var mouse = new Vector2(res.x / 16, res.y / 4); // 設定画面の何も無い所
+                var mouse = new Vector2(res.x / 32, res.y / 3); // 設定画面の何も無い所
                 Gc.PointerPosition = () => mouse;
                 Gc.PointerPressed = () => false;
                 DrawCursorWithCamera(cam);
@@ -142,99 +175,145 @@ namespace LineBattle.Tests
                 yield return null;
                 var without = Render(cam, rt);
                 _root.Settings.SetUseGameCursor(true);
-                float screenScale = scales ? res.y / 1080f : 1f;
+                float screenScale = scales ? Mathf.Min(res.x / 1920f, res.y / 1080f) : 1f;
                 Assert.That(Gc.ScreenScale, Is.EqualTo(screenScale).Within(1e-4), $"{res}");
                 foreach (int style in new[] { Katana, Arrow })
-                    for (int size = 0; size < 4; size++)
+                    foreach (int scale in Scales)
                     {
                         _root.Settings.SetCursorStyleIndex(style);
-                        _root.Settings.SetCursorSizeIndex(size);
+                        _root.Settings.SetCursorScale(scale);
                         yield return null;
-                        float dot = (size + 1) * screenScale;
+                        float dot = scale * screenScale;
                         var rect = Gc.Image.rectTransform.rect.size;
-                        Assert.That(Vector2.Distance(rect, Vector2.one * (Dots[style] * dot)), Is.LessThan(0.01f), $"{res} {style}/{size}: {rect}");
+                        Assert.That(Vector2.Distance(rect, Vector2.one * (Dots[style] * dot)), Is.LessThan(0.01f), $"{res} {style}/{scale}: {rect}");
                         var seen = Difference(without, Render(cam, rt), res.x);
                         var opaque = style == Katana ? new Vector2(20, 20) : new Vector2(11, 16);
                         float tol = dot % 1f == 0f ? 0f : 1f; // ドットが整数倍にならない時だけ端の 1px は丸め
-                        var message = $"{res} scales={scales} style={style} size={size}: {seen}";
+                        var message = $"{res} scales={scales} style={style} scale={scale}: {seen}";
                         Assert.That(seen.width, Is.EqualTo(opaque.x * dot).Within(tol), message);
                         Assert.That(seen.height, Is.EqualTo(opaque.y * dot).Within(tol), message);
                         Assert.That(seen.xMin, Is.EqualTo(mouse.x).Within(tol), "先端の左端 " + message);
                         Assert.That(seen.yMax, Is.EqualTo(mouse.y).Within(tol), "先端の上端 " + message);
-                        Debug.Log($"[CursorSize] {message}");
                     }
                 cam.targetTexture = null;
                 Object.Destroy(rt);
             }
         }
 
+        /// <summary>画面の右下の端では、先端はマウスの位置のまま、はみ出した所だけが切れる（ずらしたり縮めたりしない）。</summary>
         [UnityTest]
-        public IEnumerator Scale_follows_the_smaller_side_and_inspector_steps()
+        public IEnumerator At_the_screen_edge_the_cursor_is_only_clipped()
         {
-            Gc.PointerPosition = () => new Vector2(100, 400);
-            UseScreen(new Vector2Int(1600, 1200), true);
-            _root.Settings.SetCursorSizeIndex(XLarge);
-            Assert.That(Gc.Image.rectTransform.rect.width, Is.EqualTo(80f * 1600f / 1920f).Within(0.01f), "4:3 は枠が収まる倍率");
+            var mouse = new Vector2(1919, 0);
+            Gc.PointerPosition = () => mouse;
             UseScreen(FullHd, true);
-            _config.cursorSizes[XLarge].pixelScale = 6f; // Inspector で倍率を変えたら、その倍率（名前も）
-            _config.cursorSizes[XLarge].displayName = "超特大";
-            _root.Settings.SetCursorSizeIndex(XLarge);
-            Assert.That(Gc.Image.rectTransform.rect.width, Is.EqualTo(120f).Within(0.01f));
-            yield return Click("Button_Settings");
-            Assert.That(_root.CursorSizeToggles[XLarge].GetComponentInChildren<Text>().text, Is.EqualTo("超特大"));
+            _root.Settings.SetCursorStyleIndex(Arrow);
+            _root.Settings.SetCursorScale(Max);
+            Gc.Refresh();
+            var corners = new Vector3[4];
+            Gc.Image.rectTransform.GetWorldCorners(corners);
+            Assert.That((Vector2)corners[1], Is.EqualTo(mouse), "先端は画面の右下の角");
+            Assert.That(Gc.Image.rectTransform.rect.size, Is.EqualTo(new Vector2(16 * Max, 16 * Max)), "大きさは変わらない");
+            yield return null;
         }
 
-        // ------------------------------------------------------------ 設定画面
+        [UnityTest]
+        public IEnumerator Scale_follows_the_smaller_side_and_inspector_range()
+        {
+            Gc.PointerPosition = () => new Vector2(100, 400);
+            _root.Settings.SetCursorStyleIndex(Katana);
+            UseScreen(new Vector2Int(1600, 1200), true);
+            _root.Settings.SetCursorScale(4);
+            Assert.That(Gc.Image.rectTransform.rect.width, Is.EqualTo(80f * 1600f / 1920f).Within(0.01f), "4:3 は枠が収まる倍率");
+            UseScreen(new Vector2Int(2560, 1080), true);
+            Assert.That(Gc.Image.rectTransform.rect.width, Is.EqualTo(80f).Within(0.01f), "横長は高さに合わせる");
+            UseScreen(FullHd, true);
+            _config.cursorMinPixelScale = 3; // Inspector で範囲を変えたら、その範囲
+            _config.cursorMaxPixelScale = 10;
+            _root.Settings.SetCursorScale(0);
+            Assert.That(Gc.Image.rectTransform.rect.width, Is.EqualTo(200f).Within(0.01f), "既定は新しい最大");
+            _root.Settings.SetCursorScale(2);
+            Assert.That(Gc.Image.rectTransform.rect.width, Is.EqualTo(60f).Within(0.01f), "最小より小さい保存値は最小");
+            yield return Click("Button_Settings");
+            Assert.That(_root.CursorSizeSlider.minValue, Is.EqualTo(3f));
+            Assert.That(_root.CursorSizeSlider.maxValue, Is.EqualTo(10f));
+            Assert.That(_root.CursorSizeSlider.value, Is.EqualTo(3f));
+            Assert.That(_root.CursorSizeLabel, Is.EqualTo("3倍"));
+            Assert.That(_store.GetInt(GameSettings.CursorScaleKey, -1), Is.EqualTo(2), "開いただけでは保存し直さない");
+        }
+
+        // ------------------------------------------------------------ 既定値・設定画面
 
         [UnityTest]
-        public IEnumerator Choosing_size_in_settings_applies_immediately_and_is_restored_after_reload()
+        public IEnumerator Without_saved_values_the_cursor_is_the_largest_arrow()
         {
-            Assert.That(_store.HasKey(GameSettings.CursorSizeKey), Is.False);
+            Assert.That(_store.HasKey(GameSettings.CursorScaleKey), Is.False);
+            Assert.That(_store.HasKey(GameSettings.CursorStyleKey), Is.False);
+            UseScreen(FullHd, true);
+            Assert.That(Gc.IsApplied, Is.True);
+            Assert.That(Gc.Image.sprite, Is.SameAs(_root.Skin.cursorStyles[Arrow].outline), "既定は矢印");
+            Assert.That(Gc.Image.rectTransform.rect.size, Is.EqualTo(new Vector2(16 * Max, 16 * Max)), "既定は最大");
+            yield return Click("Button_Settings");
+            Assert.That(_root.CursorStyleToggles[Arrow].isOn, Is.True);
+            Assert.That(_root.CursorStyleToggles[Katana].isOn, Is.False);
+            Assert.That(_root.CursorSizeSlider.value, Is.EqualTo((float)Max));
+            Assert.That(_root.CursorSizeLabel, Is.EqualTo(Max + "倍"));
+            Assert.That(_store.HasKey(GameSettings.CursorScaleKey), Is.False, "開いただけでは保存しない");
+            Assert.That(_store.HasKey(GameSettings.CursorStyleKey), Is.False);
+        }
+
+        [UnityTest]
+        public IEnumerator Moving_the_slider_applies_immediately_and_is_restored_after_reload()
+        {
             UseScreen(FullHd, true);
             yield return Click("Button_Settings");
-            var toggles = _root.CursorSizeToggles;
-            Assert.That(toggles.Select(t => t.GetComponentInChildren<Text>().text), Is.EqualTo(new[] { "小", "標準", "大", "特大" }));
-            Assert.That(toggles.Select(t => t.isOn), Is.EqualTo(new[] { false, true, false, false }), "保存されていなければ標準");
-            Assert.That(Gc.Image.rectTransform.rect.width, Is.EqualTo(40f), "標準は今までと同じ大きさ");
+            var slider = _root.CursorSizeSlider;
+            Assert.That(slider.minValue, Is.EqualTo((float)Min));
+            Assert.That(slider.maxValue, Is.EqualTo((float)Max));
+            Assert.That(slider.wholeNumbers, Is.True, "ドットがそろうよう 1 倍刻み");
+            Assert.That(slider.interactable, Is.True);
 
-            foreach (int size in new[] { 0, 2, 3, 1, 3 })
+            foreach (float v in new[] { 2f, 5f, 3.4f, 6.6f, 0f, 99f })
             {
-                ClickToggle(toggles[size]);
-                Assert.That(Gc.Image.rectTransform.rect.width, Is.EqualTo(20f * (size + 1)), "選んだ瞬間に反映");
-                Assert.That(_store.GetInt(GameSettings.CursorSizeKey, -1), Is.EqualTo(size), "保存されている");
-                for (int i = 0; i < 4; i++) Assert.That(toggles[i].isOn, Is.EqualTo(i == size), "1 つだけ選べる");
+                SetSlider(v);
+                int scale = Mathf.Clamp(Mathf.RoundToInt(v), Min, Max);
+                Assert.That(slider.value, Is.EqualTo((float)scale), $"{v} は {scale} 倍の位置");
+                Assert.That(Gc.Image.rectTransform.rect.width, Is.EqualTo(16f * scale), "動かした瞬間に反映");
+                Assert.That(_root.CursorSizeLabel, Is.EqualTo(scale + "倍"));
+                Assert.That(_store.GetInt(GameSettings.CursorScaleKey, -1), Is.EqualTo(scale), "保存されている");
             }
-            ClickToggle(toggles[XLarge]);
-            Assert.That(toggles[XLarge].isOn, Is.True, "もう一度押しても外れない");
+            SetSlider(4f);
             // 種類・色を替えても大きさは残る
-            ClickToggle(_root.CursorStyleToggles[Arrow]);
+            ClickToggle(_root.CursorStyleToggles[Katana]);
             ClickToggle(_root.CursorColorToggles[1]);
-            Assert.That(Gc.Image.rectTransform.rect.width, Is.EqualTo(64f), "種類を替えても特大");
+            Assert.That(Gc.Image.rectTransform.rect.width, Is.EqualTo(80f), "種類を替えても 4 倍");
             Assert.That(Gc.FillImage.color, Is.EqualTo(_config.cursorColors[1]));
-            Assert.That(_root.Settings.CursorSizeIndex, Is.EqualTo(XLarge));
+            Assert.That(_root.Settings.CursorScale, Is.EqualTo(4));
 
             // 再起動（同じ保存先でシーンを読み直す）しても残る
             yield return LoadMain();
             UseScreen(FullHd, true);
-            Assert.That(_root.Settings.CursorSizeIndex, Is.EqualTo(XLarge));
-            Assert.That(Gc.Image.rectTransform.rect.width, Is.EqualTo(64f), "起動時から保存した大きさ");
+            Assert.That(_root.Settings.CursorScale, Is.EqualTo(4));
+            Assert.That(Gc.Image.rectTransform.rect.width, Is.EqualTo(80f), "起動時から保存した大きさ");
             yield return Click("Button_Settings");
-            toggles = _root.CursorSizeToggles;
-            Assert.That(toggles.Select(t => t.isOn), Is.EqualTo(new[] { false, false, false, true }), "設定画面にも保存した大きさ");
-            Assert.That(_store.GetInt(GameSettings.CursorSizeKey, -1), Is.EqualTo(XLarge), "開いただけでは変わらない");
+            slider = _root.CursorSizeSlider;
+            Assert.That(slider.value, Is.EqualTo(4f), "設定画面にも保存した大きさ");
+            Assert.That(_root.CursorSizeLabel, Is.EqualTo("4倍"));
+            Assert.That(_store.GetInt(GameSettings.CursorScaleKey, -1), Is.EqualTo(4), "開いただけでは変わらない");
 
-            // 一時停止から開いた設定でも選べる
+            // 一時停止から開いた設定でも変えられる
             yield return Click("Button_SettingsBack");
             yield return StartScoreAttack(Difficulty.Normal);
             yield return Click("Button_Pause");
             yield return Click("Button_PauseSettings");
-            ClickToggle(toggles[0]);
-            Assert.That(Gc.Image.rectTransform.rect.width, Is.EqualTo(16f), "ポーズ中もすぐ反映");
-            Assert.That(_store.GetInt(GameSettings.CursorSizeKey, -1), Is.EqualTo(0));
+            Assert.That(slider.value, Is.EqualTo(4f));
+            SetSlider(Min);
+            Assert.That(Gc.Image.rectTransform.rect.width, Is.EqualTo(20f * Min), "ポーズ中もすぐ反映");
+            Assert.That(_store.GetInt(GameSettings.CursorScaleKey, -1), Is.EqualTo(Min));
             yield return Click("Button_SettingsBack");
             yield return Click("Button_PauseResume");
             yield return null;
-            Assert.That(Gc.Image.rectTransform.rect.width, Is.EqualTo(16f), "再開後もそのまま");
+            Assert.That(Gc.Image.rectTransform.rect.width, Is.EqualTo(20f * Min), "再開後もそのまま");
         }
 
         [UnityTest]
@@ -243,24 +322,42 @@ namespace LineBattle.Tests
             UseScreen(FullHd, true);
             yield return Click("Button_Settings");
             _root.CursorToggle.isOn = false;
-            ClickToggle(_root.CursorSizeToggles[XLarge]);
+            SetSlider(3f);
             Assert.That(Gc.IsApplied, Is.False, "OFF の間は出てこない（種類・色と同じ）");
             Assert.That(Cursor.visible, Is.True);
-            Assert.That(_store.GetInt(GameSettings.CursorSizeKey, -1), Is.EqualTo(XLarge), "OFF の間も選べて保存される");
+            Assert.That(_store.GetInt(GameSettings.CursorScaleKey, -1), Is.EqualTo(3), "OFF の間も動かせて保存される");
+            Assert.That(_root.CursorSizeLabel, Is.EqualTo("3倍"));
             _root.CursorToggle.isOn = true;
             Assert.That(Gc.IsApplied, Is.True);
-            Assert.That(Gc.Image.rectTransform.rect.width, Is.EqualTo(80f));
+            Assert.That(Gc.Image.rectTransform.rect.width, Is.EqualTo(48f));
         }
 
         [UnityTest]
-        public IEnumerator Saved_size_out_of_range_is_shown_as_standard([Values(99, 4, -1)] int saved)
+        public IEnumerator Saved_scale_out_of_range_is_kept_in_the_range([Values(99, 1, 0, -1)] int saved)
         {
-            _store.SetInt(GameSettings.CursorSizeKey, saved);
+            _store.SetInt(GameSettings.CursorScaleKey, saved);
             yield return LoadMain();
             UseScreen(FullHd, true);
-            Assert.That(Gc.Image.rectTransform.rect.width, Is.EqualTo(40f));
+            int expected = saved <= 0 ? Max : Mathf.Clamp(saved, Min, Max);
+            Assert.That(Gc.Image.rectTransform.rect.width, Is.EqualTo(16f * expected));
             yield return Click("Button_Settings");
-            Assert.That(_root.CursorSizeToggles.Select(t => t.isOn), Is.EqualTo(new[] { false, true, false, false }));
+            Assert.That(_root.CursorSizeSlider.value, Is.EqualTo((float)expected));
+            Assert.That(_root.CursorSizeLabel, Is.EqualTo(expected + "倍"));
+        }
+
+        [UnityTest]
+        public IEnumerator Legacy_size_choice_is_read_as_the_same_pixel_scale([Values(0, 1, 2, 3, 7)] int legacy)
+        {
+            _store.SetInt(GameSettings.LegacyCursorSizeKey, legacy);
+            yield return LoadMain();
+            UseScreen(FullHd, true);
+            int expected = legacy <= 3 ? Mathf.Max(Min, legacy + 1) : Max; // 小は最小（以前の標準）、壊れた値は既定
+            Assert.That(Gc.Image.rectTransform.rect.width, Is.EqualTo(16f * expected));
+            yield return Click("Button_Settings");
+            Assert.That(_root.CursorSizeSlider.value, Is.EqualTo((float)expected));
+            SetSlider(5f);
+            Assert.That(_store.HasKey(GameSettings.LegacyCursorSizeKey), Is.False, "動かしたら新しい保存値だけ");
+            Assert.That(_store.GetInt(GameSettings.CursorScaleKey, -1), Is.EqualTo(5));
         }
 
         [UnityTest]
@@ -291,8 +388,10 @@ namespace LineBattle.Tests
                 Assert.That(t.preferredWidth, Is.LessThanOrEqualTo(t.rectTransform.rect.width + 0.5f), t.name);
                 Add(t.rectTransform, new Vector2(t.preferredWidth, 0), t.alignment);
             }
-            Assert.That(boxes.Count(b => b.name.StartsWith("Toggle_CursorSize_")), Is.EqualTo(4));
+            Assert.That(boxes.Count(b => b.name == "Slider_CursorSize"), Is.EqualTo(1));
             Assert.That(boxes.Count(b => b.name == "CursorSizeLabel"), Is.EqualTo(1));
+            Assert.That(boxes.Count(b => b.name == "CursorSizeValue"), Is.EqualTo(1));
+            Assert.That(boxes.Count(b => b.name.StartsWith("Toggle_CursorSize_")), Is.EqualTo(0), "選択肢は無くなった");
             foreach (var b in boxes)
                 Assert.That(b.rect.xMin >= screen.rect.xMin && b.rect.xMax <= screen.rect.xMax && b.rect.yMin >= screen.rect.yMin && b.rect.yMax <= screen.rect.yMax,
                     Is.True, $"{b.name} {b.rect} が画面 {screen.rect} に収まる");
@@ -303,7 +402,9 @@ namespace LineBattle.Tests
 
         // ------------------------------------------------------------ キャプチャ
 
-        /// <summary>各段階の設定画面（刀）とプレイ中（矢印）を撮る（LBP_SCREENSHOT_DIR/cursor_size。無ければ Temp/）。</summary>
+        /// <summary>
+        /// 最小〜最大のプレイ中（矢印・刀）と、設定画面のスライダー（最小・最大）を撮る（LBP_SCREENSHOT_DIR/cursor_size。無ければ Temp/）。
+        /// </summary>
         [UnityTest]
         public IEnumerator Capture_cursor_sizes()
         {
@@ -319,31 +420,33 @@ namespace LineBattle.Tests
             Directory.CreateDirectory(dir);
 
             yield return Click("Button_Settings");
-            for (int size = 0; size < 4; size++)
+            var handle = (RectTransform)_root.CursorSizeSlider.handleRect;
+            foreach (int scale in new[] { Max, Min })
             {
-                ClickToggle(_root.CursorSizeToggles[size]);
-                mouse = PointAtRightBottom(cam, _root.CursorSizeToggles[size]);
-                yield return new WaitForSecondsRealtime(0.3f); // 標準のトグルのチェックのフェード（0.1 秒）が終わってから撮る
-                yield return SaveCapture(cam, rt, Path.Combine(dir, $"settings_katana_{SizeFile(size)}.png"));
+                SetSlider(scale);
+                yield return null;
+                var corners = new Vector3[4];
+                handle.GetWorldCorners(corners);
+                mouse = RectTransformUtility.WorldToScreenPoint(cam, (corners[0] + corners[2]) / 2f);
+                yield return SaveCapture(cam, rt, Path.Combine(dir, $"settings_arrow_x{scale}.png"));
             }
             yield return Click("Button_SettingsBack");
 
             yield return StartScoreAttack(Difficulty.Normal);
-            mouse = new Vector2(1150, 590);
-            _root.Settings.SetCursorStyleIndex(Arrow);
-            for (int size = 0; size < 4; size++)
+            mouse = S(3.5f, 3.5f);
+            foreach (int style in new[] { Arrow, Katana })
             {
-                _root.Settings.SetCursorSizeIndex(size);
-                yield return SaveCapture(cam, rt, Path.Combine(dir, $"play_arrow_{SizeFile(size)}.png"));
+                _root.Settings.SetCursorStyleIndex(style);
+                foreach (int scale in Scales)
+                {
+                    _root.Settings.SetCursorScale(scale);
+                    yield return SaveCapture(cam, rt, Path.Combine(dir, $"play_{(style == Arrow ? "arrow" : "katana")}_x{scale}.png"));
+                }
             }
-
-            // 一時停止からの設定で変える（保存は上の 4 段階と別に 1 枚）
-            yield return Click("Button_Pause");
-            yield return Click("Button_PauseSettings");
-            ClickToggle(_root.CursorSizeToggles[Standard]);
-            mouse = PointAtRightBottom(cam, _root.CursorSizeToggles[Standard]);
-            yield return new WaitForSecondsRealtime(0.3f);
-            yield return SaveCapture(cam, rt, Path.Combine(dir, "pause_settings_arrow_standard.png"));
+            _root.Settings.SetCursorStyleIndex(Arrow);
+            _root.Settings.SetCursorScale(Max);
+            mouse = S(6.5f, 0.5f); // 盤面の右下の隅のマス
+            yield return SaveCapture(cam, rt, Path.Combine(dir, $"play_arrow_x{Max}_corner.png"));
 
             cam.targetTexture = null;
             Object.Destroy(rt);

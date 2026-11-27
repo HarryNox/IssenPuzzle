@@ -81,7 +81,7 @@ namespace LineBattle.Tests
         // ------------------------------------------------------------ 同梱の素材（刀・矢印）
 
         [UnityTest]
-        public IEnumerator Default_skin_has_katana_and_arrow_and_uses_katana_in_white()
+        public IEnumerator Default_skin_has_katana_and_arrow_and_uses_arrow_in_white()
         {
             var styles = _root.Skin.cursorStyles;
             Assert.That(styles.Length, Is.EqualTo(2));
@@ -101,7 +101,7 @@ namespace LineBattle.Tests
                 Assert.That(s.outline.texture.filterMode, Is.EqualTo(FilterMode.Point));
             }
 
-            Assert.That(_root.Settings.CursorStyleIndex, Is.EqualTo(Katana), "既定は刀");
+            Assert.That(_root.Settings.CursorStyleIndex, Is.EqualTo(Arrow), "既定は矢印");
             Assert.That(_root.Settings.CursorColorIndex, Is.EqualTo(White), "既定は白");
             Assert.That(_config.cursorColors.Length, Is.EqualTo(4));
             Assert.That((Color32)_config.cursorColors[White], Is.EqualTo(new Color32(245, 245, 245, 255)));
@@ -109,11 +109,11 @@ namespace LineBattle.Tests
             Assert.That((Color32)_config.cursorColors[Cyan], Is.EqualTo(new Color32(79, 208, 232, 255)));
             Assert.That((Color32)_config.cursorColors[Yellow], Is.EqualTo(new Color32(247, 220, 110, 255)));
 
-            Assert.That(Gc.IsApplied, Is.True, "起動直後から刀のカーソル");
+            Assert.That(Gc.IsApplied, Is.True, "起動直後から矢印のカーソル");
             Assert.That(Cursor.visible, Is.False);
             yield return null;
-            Assert.That(Gc.FillImage.sprite, Is.SameAs(styles[Katana].fill));
-            Assert.That(Gc.Image.sprite, Is.SameAs(styles[Katana].outline));
+            Assert.That(Gc.FillImage.sprite, Is.SameAs(styles[Arrow].fill));
+            Assert.That(Gc.Image.sprite, Is.SameAs(styles[Arrow].outline));
             Assert.That(Gc.FillImage.color, Is.EqualTo(_config.cursorColors[White]));
             Assert.That(Gc.Image.color, Is.EqualTo(Color.white), "縁取りは画像そのままの色");
         }
@@ -133,6 +133,7 @@ namespace LineBattle.Tests
             style.fillPressed = fillPressed;
             style.outlinePressed = outlinePressed;
             style.size = new Vector2(160, 160);
+            _root.Settings.SetCursorScale(GameConfig.CursorBasePixelScale);
             var mouse = new Vector2(400, 600);
             bool down = false;
             Gc.PointerPosition = () => mouse;
@@ -206,8 +207,11 @@ namespace LineBattle.Tests
             Assert.That(styleToggles.Length, Is.EqualTo(2), "種類（刀・矢印）");
             Assert.That(styleToggles[Katana].GetComponentInChildren<Text>().text, Is.EqualTo("刀"));
             Assert.That(styleToggles[Arrow].GetComponentInChildren<Text>().text, Is.EqualTo("矢印"));
-            Assert.That(styleToggles[Katana].isOn, Is.True, "既定は刀");
-            Assert.That(styleToggles[Arrow].isOn, Is.False);
+            Assert.That(styleToggles[Arrow].isOn, Is.True, "既定は矢印");
+            Assert.That(styleToggles[Katana].isOn, Is.False);
+            ClickToggle(styleToggles[Katana]);
+            Assert.That(Gc.Image.sprite, Is.SameAs(styles[Katana].outline), "選ぶとすぐ刀");
+            Assert.That(styleToggles[Arrow].isOn, Is.False, "1 つだけ選べる");
             Assert.That(swatches.Length, Is.EqualTo(_config.cursorColors.Length), "GameConfig の候補の数だけ色見本");
             Assert.That(swatches[White].isOn, Is.True, "既定は白");
             for (int i = 1; i < swatches.Length; i++) Assert.That(swatches[i].isOn, Is.False);
@@ -219,7 +223,7 @@ namespace LineBattle.Tests
             Assert.That(_root.Settings.CursorStyleIndex, Is.EqualTo(Arrow));
             Assert.That(Gc.Image.sprite, Is.SameAs(styles[Arrow].outline), "選ぶとすぐ矢印");
             Assert.That(Gc.FillImage.sprite, Is.SameAs(styles[Arrow].fill));
-            Assert.That(Vector2.Distance(Gc.Image.rectTransform.rect.size / Gc.ScreenScale, new Vector2(32, 32)), Is.LessThan(0.01f), "矢印の表示の大きさ");
+            Assert.That(Vector2.Distance(Gc.Image.rectTransform.rect.size / Gc.ScreenScale, new Vector2(16, 16) * _config.CursorMaxPixelScale), Is.LessThan(0.01f), "矢印の表示の大きさ（既定の最大）");
             Assert.That(styleToggles[Katana].isOn, Is.False, "1 つだけ選べる");
             Assert.That(_store.GetInt(GameSettings.CursorStyleKey, -1), Is.EqualTo(Arrow), "保存されている");
 

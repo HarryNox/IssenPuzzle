@@ -314,7 +314,7 @@ namespace LineBattle.Tests
             var rt = new RenderTexture(1920, 1080, 24);
             yield return Attach(rt);
             yield return Click("Button_Settings");
-            _root.Settings.SetCursorSizeIndex(3);
+            _root.Settings.SetCursorScale(4);
             Gc.ScreenSize = () => new Vector2(1920, 1080);
             Gc.PointerPosition = () => new Vector2(700, 300);
             Gc.PointerPressed = () => true;

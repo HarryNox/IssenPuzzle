@@ -242,13 +242,13 @@ namespace LineBattle.Tests
         }
 
         [Test]
-        public void Cursor_style_defaults_to_first_and_is_saved()
+        public void Cursor_style_defaults_to_arrow_and_is_saved()
         {
             var mem = new MemoryStore();
             var s = new GameSettings(mem);
-            Assert.That(s.CursorStyleIndex, Is.EqualTo(GameSettings.DefaultCursorStyleIndex).And.EqualTo(0), "既定は先頭（刀）");
-            s.SetCursorStyleIndex(1);
-            Assert.That(new GameSettings(mem).CursorStyleIndex, Is.EqualTo(1), "読み直しても残る");
+            Assert.That(s.CursorStyleIndex, Is.EqualTo(GameSettings.DefaultCursorStyleIndex).And.EqualTo(1), "既定は 2 番目（矢印）");
+            s.SetCursorStyleIndex(0);
+            Assert.That(new GameSettings(mem).CursorStyleIndex, Is.EqualTo(0), "読み直しても残る");
 
             var skin = ScriptableObject.CreateInstance<SkinConfig>();
             try
@@ -269,65 +269,82 @@ namespace LineBattle.Tests
         }
 
         [Test]
-        public void Cursor_size_defaults_to_standard_is_saved_and_bad_values_are_safe()
+        public void Cursor_scale_defaults_to_max_is_saved_and_bad_values_are_safe()
         {
             var mem = new MemoryStore();
-            mem.SetInt(GameSettings.CursorStyleKey, 1);
+            mem.SetInt(GameSettings.CursorStyleKey, 0);
             mem.SetInt(GameSettings.CursorColorKey, 2);
             mem.SetInt(GameSettings.CursorKey, 0);
             var s = new GameSettings(mem);
-            Assert.That(s.CursorSizeIndex, Is.EqualTo(GameSettings.DefaultCursorSizeIndex).And.EqualTo(1), "保存されていなければ標準");
-            Assert.That(mem.HasKey(GameSettings.CursorSizeKey), Is.False, "読んだだけでは保存しない");
+            Assert.That(s.CursorScale, Is.EqualTo(GameSettings.DefaultCursorScale).And.EqualTo(0), "保存されていなければ既定（最大）");
+            Assert.That(mem.HasKey(GameSettings.CursorScaleKey), Is.False, "読んだだけでは保存しない");
             int changed = 0;
             s.Changed += () => changed++;
-            s.SetCursorSizeIndex(3);
+            s.SetCursorScale(4);
             Assert.That(changed, Is.EqualTo(1), "変えたら知らせる（カーソルにすぐ反映するため）");
             Assert.That(mem.SaveCount, Is.EqualTo(1));
-            Assert.That(mem.GetInt(GameSettings.CursorSizeKey, -1), Is.EqualTo(3));
+            Assert.That(mem.GetInt(GameSettings.CursorScaleKey, -1), Is.EqualTo(4));
             var reloaded = new GameSettings(mem);
-            Assert.That(reloaded.CursorSizeIndex, Is.EqualTo(3), "読み直しても残る");
-            Assert.That(reloaded.CursorStyleIndex, Is.EqualTo(1), "ほかの設定はそのまま");
+            Assert.That(reloaded.CursorScale, Is.EqualTo(4), "読み直しても残る");
+            Assert.That(reloaded.CursorStyleIndex, Is.EqualTo(0), "ほかの設定はそのまま");
             Assert.That(reloaded.CursorColorIndex, Is.EqualTo(2));
             Assert.That(reloaded.UseGameCursor, Is.False);
-            s.SetCursorSizeIndex(0);
-            Assert.That(new GameSettings(mem).CursorSizeIndex, Is.EqualTo(0), "先頭（小）も保存できる");
-            s.SetCursorSizeIndex(-5);
-            Assert.That(s.CursorSizeIndex, Is.EqualTo(1), "負の値は標準");
-            mem.SetInt(GameSettings.CursorSizeKey, int.MinValue);
-            Assert.That(new GameSettings(mem).CursorSizeIndex, Is.EqualTo(1), "保存値が負でも標準");
-            mem.SetFloat(GameSettings.CursorSizeKey, 2.5f);
-            Assert.That(new GameSettings(mem).CursorSizeIndex, Is.EqualTo(1), "型が違う保存値は標準");
+            s.SetCursorScale(-5);
+            Assert.That(s.CursorScale, Is.EqualTo(0), "負の値は既定");
+            mem.SetInt(GameSettings.CursorScaleKey, int.MinValue);
+            Assert.That(new GameSettings(mem).CursorScale, Is.EqualTo(0), "保存値が負でも既定");
+            mem.SetFloat(GameSettings.CursorScaleKey, 2.5f);
+            Assert.That(new GameSettings(mem).CursorScale, Is.EqualTo(0), "型が違う保存値は既定");
+            mem.SetInt(GameSettings.CursorScaleKey, 99);
+            Assert.That(new GameSettings(mem).CursorScale, Is.EqualTo(99), "大きすぎる値は GameConfig が最大に収める");
         }
 
         [Test]
-        public void Cursor_size_steps_are_small_standard_large_xlarge_and_out_of_range_is_standard()
+        public void Legacy_cursor_size_choice_is_read_as_pixel_scale()
+        {
+            for (int legacy = 0; legacy < 4; legacy++)
+            {
+                var mem = new MemoryStore();
+                mem.SetInt(GameSettings.LegacyCursorSizeKey, legacy);
+                Assert.That(new GameSettings(mem).CursorScale, Is.EqualTo(legacy + 1), $"小・標準・大・特大の {legacy} 番目は {legacy + 1} 倍");
+            }
+            foreach (int bad in new[] { -1, 4, 99, int.MinValue })
+            {
+                var mem = new MemoryStore();
+                mem.SetInt(GameSettings.LegacyCursorSizeKey, bad);
+                Assert.That(new GameSettings(mem).CursorScale, Is.EqualTo(0), $"以前の番号 {bad} は既定");
+            }
+            var both = new MemoryStore();
+            both.SetInt(GameSettings.LegacyCursorSizeKey, 3);
+            both.SetInt(GameSettings.CursorScaleKey, 5);
+            Assert.That(new GameSettings(both).CursorScale, Is.EqualTo(5), "新しい保存値があればそちら");
+            var s = new GameSettings(both);
+            s.SetCursorScale(6);
+            Assert.That(both.HasKey(GameSettings.LegacyCursorSizeKey), Is.False, "保存し直したら以前の値は消す");
+        }
+
+        [Test]
+        public void Cursor_scale_range_is_2_to_7_and_is_clamped()
         {
             var cfg = ScriptableObject.CreateInstance<GameConfig>();
             try
             {
-                Assert.That(System.Array.ConvertAll(cfg.cursorSizes, x => x.displayName), Is.EqualTo(new[] { "小", "標準", "大", "特大" }));
-                Assert.That(System.Array.ConvertAll(cfg.cursorSizes, x => x.pixelScale), Is.EqualTo(new[] { 1f, 2f, 3f, 4f }));
-                for (int i = 0; i < 4; i++)
-                    Assert.That(cfg.CursorSizeFactor(i), Is.EqualTo((i + 1) / 2f), $"{i} 番目（標準＝ 1）");
-                foreach (int bad in new[] { -1, 4, 99, int.MaxValue, int.MinValue })
-                {
-                    Assert.That(cfg.CursorSizeIndex(bad), Is.EqualTo(1), $"{bad} は標準");
-                    Assert.That(cfg.CursorSizeFactor(bad), Is.EqualTo(1f), $"{bad} は標準");
-                }
-                cfg.cursorSizes[1].pixelScale = 5f;
-                Assert.That(cfg.CursorSizeFactor(1), Is.EqualTo(2.5f), "Inspector の倍率が効く");
-                foreach (float bad in new[] { 0f, -3f, float.NaN })
-                {
-                    cfg.cursorSizes[1].pixelScale = bad;
-                    Assert.That(cfg.CursorSizeFactor(1), Is.EqualTo(1f), $"倍率 {bad} は標準の大きさ");
-                }
-                cfg.cursorSizes = new[] { new CursorSizeStep { pixelScale = 3f } };
-                Assert.That(cfg.CursorSizeIndex(1), Is.EqualTo(0), "段階が 1 つならそれ");
-                Assert.That(cfg.CursorSizeFactor(1), Is.EqualTo(1.5f));
-                cfg.cursorSizes = new CursorSizeStep[0];
-                Assert.That(cfg.CursorSizeFactor(0), Is.EqualTo(1f), "段階が空なら標準");
-                cfg.cursorSizes = null;
-                Assert.That(cfg.CursorSizeFactor(0), Is.EqualTo(1f));
+                Assert.That(cfg.CursorMinPixelScale, Is.EqualTo(2), "最小は以前の標準");
+                Assert.That(cfg.CursorMaxPixelScale, Is.EqualTo(7));
+                Assert.That(cfg.CursorPixelScale(0), Is.EqualTo(7), "既定は最大");
+                Assert.That(cfg.CursorSizeFactor(0), Is.EqualTo(3.5f));
+                for (int scale = 2; scale <= 7; scale++)
+                    Assert.That(cfg.CursorSizeFactor(scale), Is.EqualTo(scale / 2f), $"{scale} 倍");
+                foreach (int bad in new[] { -1, int.MinValue })
+                    Assert.That(cfg.CursorPixelScale(bad), Is.EqualTo(7), $"{bad} は最大");
+                Assert.That(cfg.CursorPixelScale(1), Is.EqualTo(2), "小さすぎる値は最小");
+                Assert.That(cfg.CursorPixelScale(99), Is.EqualTo(7), "大きすぎる値は最大");
+                Assert.That(cfg.CursorPixelScale(int.MaxValue), Is.EqualTo(7));
+                cfg.cursorMinPixelScale = 9;
+                Assert.That(cfg.CursorMinPixelScale, Is.EqualTo(9), "最小が最大より大きければ最小だけ");
+                Assert.That(cfg.CursorMaxPixelScale, Is.EqualTo(9));
+                cfg.cursorMinPixelScale = cfg.cursorMaxPixelScale = 0;
+                Assert.That(cfg.CursorPixelScale(0), Is.EqualTo(1), "0 以下の範囲は 1 倍");
             }
             finally
             {
@@ -349,11 +366,11 @@ namespace LineBattle.Tests
                 s.SetUseGameCursor(false);
                 s.SetCursorColorIndex(2);
                 s.SetCursorStyleIndex(1);
-                s.SetCursorSizeIndex(3);
+                s.SetCursorScale(5);
                 var reloaded = new GameSettings(new PlayerPrefsStore(prefix));
                 Assert.That(reloaded.CursorColorIndex, Is.EqualTo(2));
                 Assert.That(reloaded.CursorStyleIndex, Is.EqualTo(1));
-                Assert.That(reloaded.CursorSizeIndex, Is.EqualTo(3));
+                Assert.That(reloaded.CursorScale, Is.EqualTo(5));
                 Assert.That(reloaded.BgmVolume, Is.EqualTo(0.3f).Within(1e-6));
                 Assert.That(reloaded.SeVolume, Is.EqualTo(0.7f).Within(1e-6));
                 Assert.That(reloaded.UseGameCursor, Is.False);
@@ -361,7 +378,7 @@ namespace LineBattle.Tests
             }
             finally
             {
-                foreach (var k in new[] { GameSettings.BgmKey, GameSettings.SeKey, GameSettings.CursorKey, GameSettings.CursorColorKey, GameSettings.CursorStyleKey, GameSettings.CursorSizeKey }) store.DeleteKey(k);
+                foreach (var k in new[] { GameSettings.BgmKey, GameSettings.SeKey, GameSettings.CursorKey, GameSettings.CursorColorKey, GameSettings.CursorStyleKey, GameSettings.CursorScaleKey }) store.DeleteKey(k);
                 PlayerPrefs.Save();
             }
             Assert.That(PlayerPrefs.HasKey(prefix + GameSettings.BgmKey), Is.False, "後片付け");
