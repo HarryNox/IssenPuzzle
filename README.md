@@ -323,11 +323,15 @@
 | カーソルの種類 | 刀 / 矢印（`Skin.asset` の `cursorStyles` の順） | **矢印** |
 | カーソルの色 | 白 / 赤 / 水色 / 黄 の色見本（`GameConfig.asset` の `cursorColors` の順） | **白** |
 | カーソルの大きさ | スライダー（2 倍〜7 倍、1 倍刻み。右に今の倍率を表示。範囲は `GameConfig.asset` の `cursorMinPixelScale` / `cursorMaxPixelScale`） | **7 倍**（最大） |
-| フルスクリーン | ON（画面の解像度のままのボーダーレス全画面）／ OFF（16:9 のウィンドウ。画面に収まる 1920x1080 / 1600x900 / 1280x720 / 960x540） | **ON**（展示用ランチャーからの起動を想定） |
 
 - 変えるとすぐ端末に保存され（PlayerPrefs、キーは `LineBattle.Settings.*`）、次に起動しても残ります。
 - 音量は BGM 用・SE 用の AudioSource に掛かります。音源は **`Assets/Settings/Sound.asset`** のスロットに入れると鳴ります（下の「音の鳴らし所」）。今は BGM 6 曲と SE 18 種が入っています（チュートリアルとクレジットの BGM は空）。
-- フルスクリーンの切り替えはすぐ反映され、次に起動した時もその表示で始まります（エディタでは Game ビューを変えません）。ウィンドウは大きさを変えられ、どの大きさ・比率でも 1920x1080 の枠が中央に収まります（余る所には背景の端の色が伸びます）。
+- スライダーは、つまみの無い所（バーの上・端、線の少し上下・左右 20px まで）を押すとその位置へつまみが移り、そのままドラッグできます。カーソルの大きさは押した位置に一番近い倍率になります。押せる範囲は隣の項目と重なりません（テストで確認）。
+- 画面は**常にフルスクリーン**です（サークルのランチャーから起動するため、設定に切り替えはありません）。起動するたびに画面の解像度のままのボーダーレス全画面にします（PlayerSettings も Fullscreen Window、Alt+Enter などでのウィンドウへの切り替え・ウィンドウの大きさの変更は無効）。以前の版で「フルスクリーン」を OFF にして保存した PC でもフルスクリーンで起動し、その保存値（`LineBattle.Settings.Fullscreen`）は起動時に消します。エディタでは Game ビューを変えません。画面の比率が 16:9 でなくても 1920x1080 の枠が中央に収まります（余る所には背景の端の色が伸びます）。
+
+| タイトルから開いた設定 | 一時停止から開いた設定 | 4:3（1600x1200） | 21:9（2560x1080） |
+| --- | --- | --- | --- |
+| ![](Docs/screenshots/settings/settings_title.png) | ![](Docs/screenshots/settings/settings_pause.png) | ![](Docs/screenshots/settings/settings_pause_1600x1200.png) | ![](Docs/screenshots/settings/settings_pause_2560x1080.png) |
 
 ## ゲーム内カーソル（ソフトウェアカーソル）
 
@@ -733,7 +737,7 @@ Assets/
   Splash/           起動時のロゴ（ソフトメディア研究会）
   Scenes/Main.unity 起動シーン（カメラと GameRoot だけ。画面はコードで組み立てる）
   Tests/EditMode/   ルールのテスト
-  Tests/PlayMode/   画面を動かすテスト（線を引く操作の模擬、遷移、Esc、チュートリアル、ハイスコア、設定の保存、BGM の切り替え、SE、必殺技、スクリーンショット）
+  Tests/PlayMode/   画面を動かすテスト（線を引く操作の模擬、遷移、Esc、チュートリアル、ハイスコア、設定の保存、設定のスライダーのクリック、BGM の切り替え、SE、必殺技、スクリーンショット）
 Tools/
   make_se.py        SE 18 種を合成するスクリプト（check_se.py は長さ・音量・同時発音などの測定）
   make_backgrounds.py  背景 9 枚を描くスクリプト（check_backgrounds.py は大きさ・色数・コントラスト比などの測定）
@@ -770,8 +774,9 @@ PlayMode テストは PlayerPrefs の代わりにメモリ上の保存先を使�
 "$UNITY" -batchmode -quit -projectPath . -buildTarget OSXUniversal -executeMethod LineBattle.EditorTools.BuildScript.BuildMac   # Build/Mac/LineBattlePuzzle.app
 ```
 
+- バージョンは **2.0**（PlayerSettings の Version）。
 - シーンは `Assets/Scenes/Main.unity` だけ。製品名（ウィンドウ・メニューバー・Dock に出る名前）は **一閃パズル**、会社名は `LineBattlePuzzle` のままです。書き出すファイル名は英数字の `LineBattlePuzzle.exe` / `LineBattlePuzzle.app` のままにしています（zip で配る時などに日本語のファイル名が化けないように）。
 - 保存データ（ハイスコア・設定。PlayerPrefs）の置き場所：Mac のビルドはバンドル ID（`com.LineBattlePuzzle.LineBattlePuzzle` に固定）で決まるので、製品名を変える前の物がそのまま読めます。Windows のビルドはレジストリの `HKCU\Software\LineBattlePuzzle\一閃パズル` になり、製品名を変える前の `…\LineBattlePuzzle\LineBattlePuzzle` の値は引き継ぎません。エディタは `~/Library/Preferences/unity.LineBattlePuzzle.一閃パズル.plist`（Mac）です。
-- 起動時に Unity とソフトメディア研究会のロゴが出ます。起動はフルスクリーン（設定で切り替え）。タイトル画面で Esc を押すと終了します。
+- 起動時に Unity とソフトメディア研究会のロゴが出ます。起動は常にフルスクリーン（ボーダーレス全画面。切り替えは無し）。タイトル画面で Esc を押すと終了します。
 - 起動確認用に、引数 `-lbp-smoke` を付けて起動すると、タイトル → スコアアタックで 1 本引く → 一時停止 → 再開 → タイトル と自動で進めて終了します（ふだんの起動には影響しません）。
   例：`Build/Mac/LineBattlePuzzle.app/Contents/MacOS/一閃パズル -batchmode -nographics -lbp-smoke -logFile smoke.log`

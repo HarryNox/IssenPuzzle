@@ -51,7 +51,7 @@ namespace LineBattle.Game
     }
 
     /// <summary>
-    /// 設定画面の値（BGM 音量・SE 音量・ゲーム内カーソルの適用・カーソルの種類と色と大きさ・フルスクリーン）。変えるとすぐ保存し、Changed で知らせる。
+    /// 設定画面の値（BGM 音量・SE 音量・ゲーム内カーソルの適用・カーソルの種類と色と大きさ）。変えるとすぐ保存し、Changed で知らせる。
     /// まだ保存されていない値は既定値（音量は GameConfig の初期値、カーソルは ON、カーソルの種類は矢印、色は候補の先頭＝白、大きさはスライダーの最大）。
     /// </summary>
     public sealed class GameSettings
@@ -59,12 +59,12 @@ namespace LineBattle.Game
         public const string BgmKey = "Settings.BgmVolume";
         public const string SeKey = "Settings.SeVolume";
         public const string CursorKey = "Settings.UseGameCursor";
-        public const string FullscreenKey = "Settings.Fullscreen";
         public const string CursorStyleKey = "Settings.CursorStyle";
         public const string CursorColorKey = "Settings.CursorColor";
         public const string CursorScaleKey = "Settings.CursorScale";
         /// <summary>以前の「カーソルの大きさ」（小・標準・大・特大の番号 0〜3。1 ドットの倍率 1〜4 に読み替える）。</summary>
         public const string LegacyCursorSizeKey = "Settings.CursorSize";
+        public const string LegacyFullscreenKey = "Settings.Fullscreen";
         public const string CharacterKey = "Settings.Character";
         /// <summary>カーソルの種類の既定（SkinConfig.cursorStyles の 2 番目＝矢印）。</summary>
         public const int DefaultCursorStyleIndex = 1;
@@ -73,8 +73,6 @@ namespace LineBattle.Game
         /// <summary>カーソルの大きさの既定（0 = GameConfig のスライダーの最大）。</summary>
         public const int DefaultCursorScale = 0;
         public const bool DefaultUseGameCursor = true;
-        /// <summary>展示用ランチャーから起動する前提なので、既定はフルスクリーン。</summary>
-        public const bool DefaultFullscreen = true;
 
         private readonly IKeyValueStore _store;
 
@@ -104,9 +102,6 @@ namespace LineBattle.Game
         /// </summary>
         public int CharacterIndex { get; private set; }
 
-        /// <summary>フルスクリーンで表示するか（既定 ON。OFF はウィンドウ）。</summary>
-        public bool Fullscreen { get; private set; }
-
         public event Action Changed;
 
         public GameSettings(IKeyValueStore store, float defaultBgm = 0.8f, float defaultSe = 0.8f)
@@ -115,11 +110,15 @@ namespace LineBattle.Game
             BgmVolume = Mathf.Clamp01(store.GetFloat(BgmKey, defaultBgm));
             SeVolume = Mathf.Clamp01(store.GetFloat(SeKey, defaultSe));
             UseGameCursor = store.GetInt(CursorKey, DefaultUseGameCursor ? 1 : 0) != 0;
-            Fullscreen = store.GetInt(FullscreenKey, DefaultFullscreen ? 1 : 0) != 0;
             CursorStyleIndex = Mathf.Max(0, store.GetInt(CursorStyleKey, DefaultCursorStyleIndex));
             CursorColorIndex = Mathf.Max(0, store.GetInt(CursorColorKey, DefaultCursorColorIndex));
             CursorScale = LoadCursorScale(store);
             CharacterIndex = Mathf.Max(0, store.GetInt(CharacterKey, 0));
+            if (store.HasKey(LegacyFullscreenKey))
+            {
+                store.DeleteKey(LegacyFullscreenKey);
+                store.Save();
+            }
         }
 
         public void SetBgmVolume(float v)
@@ -176,13 +175,6 @@ namespace LineBattle.Game
         {
             CharacterIndex = Mathf.Max(0, index);
             _store.SetInt(CharacterKey, CharacterIndex);
-            Commit();
-        }
-
-        public void SetFullscreen(bool on)
-        {
-            Fullscreen = on;
-            _store.SetInt(FullscreenKey, on ? 1 : 0);
             Commit();
         }
 

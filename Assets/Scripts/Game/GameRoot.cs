@@ -85,7 +85,6 @@ namespace LineBattle.Game
         private Slider _cursorSizeSlider;
         private Text _cursorSizeValue;
         private bool _syncingSettingsWidgets;
-        private Toggle _fullscreenToggle;
         private Text _resultStatsText;
         private CharacterView _resultCharacter;
         private GameObject _pause;
@@ -216,7 +215,6 @@ namespace LineBattle.Game
         /// <summary>設定画面の「カーソルの大きさ」（1 ドットの倍率。範囲は GameConfig）。</summary>
         public Slider CursorSizeSlider => _cursorSizeSlider;
         public string CursorSizeLabel => _cursorSizeValue.text;
-        public Toggle FullscreenToggle => _fullscreenToggle;
         public string ResultStatsLabel => _resultStatsText.text;
         public string DifficultyHighScoreLabel(Difficulty d) => _difficultyHighScores[(int)d].text;
         public bool DifficultyHighScoreVisible(Difficulty d) => _difficultyHighScores[(int)d].gameObject.activeInHierarchy;
@@ -240,7 +238,7 @@ namespace LineBattle.Game
             GameCursor = gameObject.AddComponent<GameCursor>();
             GameCursor.Init(Settings, skin, config);
             DisplayMode = gameObject.AddComponent<DisplayModeController>();
-            DisplayMode.Init(Settings);
+            DisplayMode.Apply();
 
             _ui = CreateFactory();
             BuildCanvas();
@@ -464,33 +462,33 @@ namespace LineBattle.Game
             var t = _settings.transform;
             UIFactory.CreateBackground("Background", t, skin.settingsBackground, 960, 540, 1920, 1080);
 
-            _ui.CreateText("BgmLabel", t, "BGM", 40, 530, 880, 300, 60, TextAnchor.MiddleRight);
-            _bgmSlider = _ui.CreateSlider("Slider_Bgm", t, 1010, 880);
-            _bgmValue = _ui.CreateText("BgmValue", t, "", 40, 1420, 880, 160, 60, TextAnchor.MiddleLeft);
+            _ui.CreateText("BgmLabel", t, "BGM", 40, 530, 860, 300, 60, TextAnchor.MiddleRight);
+            _bgmSlider = _ui.CreateSlider("Slider_Bgm", t, 1010, 860);
+            _bgmValue = _ui.CreateText("BgmValue", t, "", 40, 1420, 860, 160, 60, TextAnchor.MiddleLeft);
             _bgmSlider.onValueChanged.AddListener(v =>
             {
                 Settings.SetBgmVolume(v);
                 RefreshSettingsLabels();
             });
 
-            _ui.CreateText("SeLabel", t, "SE", 40, 530, 760, 300, 60, TextAnchor.MiddleRight);
-            _seSlider = _ui.CreateSlider("Slider_Se", t, 1010, 760);
-            _seValue = _ui.CreateText("SeValue", t, "", 40, 1420, 760, 160, 60, TextAnchor.MiddleLeft);
+            _ui.CreateText("SeLabel", t, "SE", 40, 530, 740, 300, 60, TextAnchor.MiddleRight);
+            _seSlider = _ui.CreateSlider("Slider_Se", t, 1010, 740);
+            _seValue = _ui.CreateText("SeValue", t, "", 40, 1420, 740, 160, 60, TextAnchor.MiddleLeft);
             _seSlider.onValueChanged.AddListener(v =>
             {
                 Settings.SetSeVolume(v);
                 RefreshSettingsLabels();
             });
 
-            _cursorToggle = _ui.CreateToggle("Toggle_GameCursor", t, "ゲーム内カーソルの適用", 1010, 640);
+            _cursorToggle = _ui.CreateToggle("Toggle_GameCursor", t, "ゲーム内カーソルの適用", 1010, 620);
             _cursorToggle.onValueChanged.AddListener(on => Settings.SetUseGameCursor(on));
 
-            BuildCursorStyleToggles(t, 560);
-            BuildCursorColorSwatches(t, 480);
-            _ui.CreateText("CursorSizeLabel", t, "カーソルの大きさ", 40, 430, 400, 500, 60, TextAnchor.MiddleRight);
-            _cursorSizeSlider = _ui.CreateSlider("Slider_CursorSize", t, 1010, 400);
+            BuildCursorStyleToggles(t, 540);
+            BuildCursorColorSwatches(t, 460);
+            _ui.CreateText("CursorSizeLabel", t, "カーソルの大きさ", 40, 430, 360, 500, 60, TextAnchor.MiddleRight);
+            _cursorSizeSlider = _ui.CreateSlider("Slider_CursorSize", t, 1010, 360);
             _cursorSizeSlider.wholeNumbers = true;
-            _cursorSizeValue = _ui.CreateText("CursorSizeValue", t, "", 40, 1420, 400, 160, 60, TextAnchor.MiddleLeft);
+            _cursorSizeValue = _ui.CreateText("CursorSizeValue", t, "", 40, 1420, 360, 160, 60, TextAnchor.MiddleLeft);
             _cursorSizeSlider.onValueChanged.AddListener(v =>
             {
                 if (_syncingSettingsWidgets) return;
@@ -498,10 +496,7 @@ namespace LineBattle.Game
                 RefreshSettingsLabels();
             });
 
-            _fullscreenToggle = _ui.CreateToggle("Toggle_Fullscreen", t, "フルスクリーン", 1010, 320);
-            _fullscreenToggle.onValueChanged.AddListener(on => Settings.SetFullscreen(on));
-
-            _ui.CreateButton("Button_SettingsBack", t, skin.backButton, "戻る", 960, 200, SettingsBack);
+            _ui.CreateButton("Button_SettingsBack", t, skin.backButton, "戻る", 960, 210, SettingsBack);
         }
 
         /// <summary>
@@ -631,7 +626,6 @@ namespace LineBattle.Game
             _cursorSizeSlider.maxValue = config.CursorMaxPixelScale;
             _syncingSettingsWidgets = false;
             _cursorSizeSlider.SetValueWithoutNotify(config.CursorPixelScale(Settings.CursorScale));
-            _fullscreenToggle.SetIsOnWithoutNotify(Settings.Fullscreen);
             RefreshSettingsLabels();
         }
 

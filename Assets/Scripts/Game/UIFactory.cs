@@ -241,8 +241,8 @@ namespace LineBattle.Game
             if (sprites.pressed != null) SetSpriteSwap(button, sprites.normal, sprites.pressed);
         }
 
-        /// <summary>Unity 標準 UI のスライダー（GameObject → UI → Slider）を、ステージ座標で中心 (x, y)・大きさ (w, h) に置く。</summary>
-        public Slider CreateSlider(string name, Transform parent, float x, float y, float w = 600, float h = 40)
+        /// <summary>Unity 標準 UI のスライダー（GameObject → UI → Slider）を、ステージ座標で中心 (x, y)・大きさ (w, h) に置く。押せる範囲は周りに (hitPadX, hitPadY) 広げる。</summary>
+        public Slider CreateSlider(string name, Transform parent, float x, float y, float w = 600, float h = 40, float hitPadX = 20, float hitPadY = 20)
         {
             var go = DefaultControls.CreateSlider(StandardResources);
             go.name = name;
@@ -250,6 +250,16 @@ namespace LineBattle.Game
             rt.SetParent(parent, false);
             SetLayerRecursive(go, parent.gameObject.layer);
             Place(rt, x, y, w, h);
+            var hit = new GameObject("HitArea", typeof(RectTransform), typeof(Image));
+            hit.layer = parent.gameObject.layer;
+            var hrt = (RectTransform)hit.transform;
+            hrt.SetParent(rt, false);
+            hrt.SetAsFirstSibling();
+            hrt.anchorMin = Vector2.zero;
+            hrt.anchorMax = Vector2.one;
+            hrt.offsetMin = new Vector2(-hitPadX, -hitPadY);
+            hrt.offsetMax = new Vector2(hitPadX, hitPadY);
+            hit.GetComponent<Image>().color = Color.clear;
             var handle = rt.Find("Handle Slide Area/Handle") as RectTransform;
             if (handle != null) handle.sizeDelta = new Vector2(h, 0);
             if (_skin != null)

@@ -597,29 +597,24 @@ namespace LineBattle.Tests
         // ------------------------------------------------------------ 表示モード
 
         [UnityTest]
-        public IEnumerator Fullscreen_setting_is_applied_and_saved()
+        public IEnumerator Always_fullscreen_even_if_windowed_was_saved()
         {
-            Assert.That(_root.Settings.Fullscreen, Is.True, "既定はフルスクリーン（展示用）");
             Assert.That(_root.DisplayMode.RequestedMode, Is.EqualTo(FullScreenMode.FullScreenWindow));
-            yield return Click("Button_Settings");
-            Assert.That(_root.FullscreenToggle.isOn, Is.True);
-            _root.FullscreenToggle.isOn = false;
-            Assert.That(_root.DisplayMode.RequestedMode, Is.EqualTo(FullScreenMode.Windowed), "すぐ切り替える");
-            var size = _root.DisplayMode.RequestedSize;
-            Assert.That(size.x * 9, Is.EqualTo(size.y * 16), "ウィンドウは 16:9");
-            Assert.That(_store.GetInt(GameSettings.FullscreenKey, -1), Is.EqualTo(0), "保存される");
+            var display = Screen.currentResolution;
+            Assert.That(_root.DisplayMode.RequestedSize, Is.EqualTo(new Vector2Int(display.width, display.height)), "画面の解像度のまま");
 
-            // 音量を変えても表示モードは触らない
-            _root.BgmSlider.value = 0.1f;
-            Assert.That(_root.DisplayMode.RequestedMode, Is.EqualTo(FullScreenMode.Windowed));
-
+            _store.SetInt(GameSettings.LegacyFullscreenKey, 0);
             yield return LoadMain();
-            Assert.That(_root.Settings.Fullscreen, Is.False, "再起動しても残る");
-            Assert.That(_root.DisplayMode.RequestedMode, Is.EqualTo(FullScreenMode.Windowed), "起動時に保存した表示モードを使う");
+            Assert.That(_root.DisplayMode.RequestedMode, Is.EqualTo(FullScreenMode.FullScreenWindow), "以前の版で OFF にしていてもフルスクリーン");
+            Assert.That(_store.HasKey(GameSettings.LegacyFullscreenKey), Is.False, "以前の保存値は消す");
+            Assert.That(_root.GetComponentsInChildren<Transform>(true).Any(t => t.name == "Toggle_Fullscreen"), Is.False, "設定にフルスクリーンの項目が無い");
+            Assert.That(_root.GetComponentsInChildren<Text>(true).Any(t => t.text.Contains("フルスクリーン")), Is.False);
+
             yield return Click("Button_Settings");
-            Assert.That(_root.FullscreenToggle.isOn, Is.False);
-            _root.FullscreenToggle.isOn = true;
-            Assert.That(_root.DisplayMode.RequestedMode, Is.EqualTo(FullScreenMode.FullScreenWindow));
+            _root.BgmSlider.value = 0.1f;
+            _root.Settings.SetUseGameCursor(false);
+            Assert.That(_root.DisplayMode.RequestedMode, Is.EqualTo(FullScreenMode.FullScreenWindow), "設定を変えても表示は変わらない");
+            Assert.That(_store.HasKey(GameSettings.LegacyFullscreenKey), Is.False);
         }
     }
 }
