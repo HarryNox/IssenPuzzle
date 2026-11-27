@@ -19,6 +19,15 @@ static class Program
         float thickness = F(o["thickness"]), tap = F(o["tap"]);
         float hpRate = F(o["hp-rate"]), attackRate = F(o["attack-rate"]);
         var enemies = o["enemies"].Split(',').Select(s => s.Split(':')).ToList();
+        SpecialParams SpecialOf(SpecialKind kind, string gauge) => new SpecialParams
+        {
+            Kind = kind,
+            GaugeMax = int.Parse(o[gauge]),
+            SlashCells = int.Parse(o["sakura-cells"]),
+            BanTurns = int.Parse(o["wakaba-turns"]),
+            RecolorMakesChains = o["wakaba-chains"] == "1",
+        };
+        var kind = SpecialKind.None;
         BattleParams Params()
         {
             var p = new BattleParams
@@ -28,6 +37,7 @@ static class Program
                 LineThickness = thickness,
                 TapThreshold = tap,
                 DamageRule = rule,
+                Special = SpecialOf(kind, "battle-gauge"),
             };
             foreach (var e in enemies)
             {
@@ -39,42 +49,109 @@ static class Program
         }
 
         Console.WriteLine("enemies " + string.Join(" ", Params().Enemies.Select(e => $"{e.MaxHp}/{e.Attack}")));
-        var chains = new ChainStats();
-        foreach (var (name, n) in new[] { ("edge", games), ("short", games), ("skilled", skilledGames) })
+        var kinds = o.TryGetValue("characters", out var cs) ? cs.Split(',') : new[] { "none", "sakura", "wakaba" };
+        foreach (var character in kinds)
         {
-            var b = new BattleStats(enemies.Count);
-            for (int g = 0; g < n; g++) PlayBattle(new BattleSession(Params(), 1000 + g), new GameRandom(9000 + g), name, b, name == "edge" ? chains : null);
-            b.Print(name);
-        }
-        chains.Print();
-
-        foreach (var name in new[] { "edge", "short", "skilled" })
-        {
-            var scores = new List<int>();
-            int n = name == "skilled" ? skilledGames : games;
-            for (int g = 0; g < n; g++)
+            kind = character == "sakura" ? SpecialKind.MettaSlash : character == "wakaba" ? SpecialKind.ColorBan : SpecialKind.None;
+            Console.WriteLine($"-- {character}");
+            var chains = new ChainStats();
+            foreach (var (name, n) in new[] { ("edge", games), ("short", games), ("skilled", skilledGames) })
             {
-                var s = new ScoreAttackSession(new ScoreAttackParams
-                {
-                    TurnLimit = scoreTurns, ColorCount = colors, LineThickness = thickness, TapThreshold = tap, ScoreRule = rule,
-                }, 5000 + g);
-                var pick = new GameRandom(9000 + g);
-                while (!s.IsFinished)
-                {
-                    var (a, z) = Choose(name, s.Board, pick, thickness, tap, rule);
-                    s.PlayLine(a, z);
-                }
-                scores.Add(s.Score);
+                var b = new BattleStats(enemies.Count);
+                var power = new PowerStats();
+                for (int g = 0; g < n; g++)
+                    PlayBattle(new BattleSession(Params(), 1000 + g), new GameRandom(9000 + g), name, b, name == "edge" ? chains : null, power);
+                b.Print(name);
+                if (kind != SpecialKind.None) power.Print("battle", name, b.Games);
             }
-            scores.Sort();
-            Console.WriteLine($"score {name} mean={scores.Average():F1} p10={scores[n / 10]} median={scores[n / 2]} p90={scores[n * 9 / 10]}");
+            if (kind == SpecialKind.None) chains.Print();
+
+            foreach (var name in new[] { "edge", "short", "skilled" })
+            {
+                var scores = new List<int>();
+                var power = new PowerStats();
+                int n = name == "skilled" ? skilledGames : games;
+                for (int g = 0; g < n; g++)
+                {
+                    var s = new ScoreAttackSession(new ScoreAttackParams
+                    {
+                        TurnLimit = scoreTurns, ColorCount = colors, LineThickness = thickness, TapThreshold = tap, ScoreRule = rule,
+                        Special = SpecialOf(kind, "gauge"),
+                    }, 5000 + g);
+                    var pick = new GameRandom(9000 + g);
+                    while (!s.IsFinished)
+                    {
+                        var (a, z) = Choose(name, s.Board, pick, thickness, tap, rule);
+                        var t = s.PlayLine(a, z);
+                        if (t != null && t.SpecialReady)
+                        {
+                            power.Add(Counterfactual(s.Board, s.Random, pick, s.Special, s.Params.Special, name, thickness, tap, rule));
+                            s.PlaySpecial();
+                        }
+                    }
+                    scores.Add(s.Score);
+                }
+                scores.Sort();
+                Console.WriteLine($"score {name} mean={scores.Average():F1} p10={scores[n / 10]} median={scores[n / 2]} p90={scores[n * 9 / 10]}");
+                if (kind != SpecialKind.None) power.Print("score", name, n);
+            }
         }
         return 0;
     }
 
+    static (int with, int without) Counterfactual(Board board, GameRandom rng, GameRandom pick, SpecialState live, SpecialParams p,
+        string model, float thickness, float tap, DamageRule rule)
+    {
+        int window = Math.Max(1, p.BanTurns);
+        int Run(bool special)
+        {
+            var b = board.Clone();
+            var r = rng.Clone();
+            var k = pick.Clone();
+            var st = new SpecialState(p);
+            int gained = 0;
+            if (special)
+            {
+                st.SetGauge(st.GaugeMax);
+                gained += st.Activate(b, r, rule, thickness).Gained;
+            }
+            for (int i = 0; i < window; i++)
+            {
+                var (a, z) = Choose(model, b, k, thickness, tap, rule);
+                var cells = LineHitTest.GetHitCells(a, z, Size, Size, thickness, tap);
+                if (cells.Count == 0) { i--; continue; }
+                var rep = TurnResolver.Resolve(b, cells, r, rule);
+                st.AfterTurn(b, rep);
+                gained += rep.Damage;
+            }
+            return gained;
+        }
+        return (Run(true), Run(false));
+    }
+
+    sealed class PowerStats
+    {
+        int _n;
+        long _with, _without;
+
+        public void Add((int with, int without) r)
+        {
+            _n++;
+            _with += r.with;
+            _without += r.without;
+        }
+
+        public void Print(string mode, string name, int games)
+        {
+            double per = _n == 0 ? 0 : (double)(_with - _without) / _n;
+            Console.WriteLine($"special {mode} {name} activations={_n} perGame={(double)_n / games:F2} gainPerSpecial={per:F1} " +
+                              $"window(with/without)={(_n == 0 ? 0 : (double)_with / _n):F1}/{(_n == 0 ? 0 : (double)_without / _n):F1}");
+        }
+    }
+
     static float F(string s) => float.Parse(s, CultureInfo.InvariantCulture);
 
-    static void PlayBattle(BattleSession s, GameRandom pick, string model, BattleStats b, ChainStats chains)
+    static void PlayBattle(BattleSession s, GameRandom pick, string model, BattleStats b, ChainStats chains, PowerStats power)
     {
         int lines = 0, linesThisEnemy = 0;
         while (s.State.Outcome == BattleOutcome.Ongoing)
@@ -91,6 +168,17 @@ static class Program
             {
                 b.LinesPerEnemy[enemy].Add(linesThisEnemy);
                 linesThisEnemy = 0;
+            }
+            if (t.SpecialReady)
+            {
+                power.Add(Counterfactual(s.Board, s.Random, pick, s.Special, s.Params.Special, model, s.Params.LineThickness, s.Params.TapThreshold, s.Params.DamageRule));
+                int before = s.State.EnemyIndex;
+                var sp = s.PlaySpecial();
+                if (sp.PlayerAttack.EnemyDefeated)
+                {
+                    b.LinesPerEnemy[before].Add(linesThisEnemy);
+                    linesThisEnemy = 0;
+                }
             }
             if (lines > 2000) throw new Exception("battle did not end");
         }

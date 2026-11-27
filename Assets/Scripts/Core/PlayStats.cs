@@ -23,5 +23,12 @@ namespace LineBattle.Core
             TotalCleared += report.TotalCleared;
             MaxChain = Math.Max(MaxChain, report.ChainCount);
         }
+
+        public void AddSpecial(TurnReport report)
+        {
+            if (report == null) return;
+            TotalCleared += report.TotalCleared;
+            MaxChain = Math.Max(MaxChain, report.ChainCount);
+        }
     }
 }

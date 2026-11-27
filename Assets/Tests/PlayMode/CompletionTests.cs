@@ -364,7 +364,7 @@ namespace LineBattle.Tests
             { SoundCue.EnemyDefeated, "enemyDefeatedSe" }, { SoundCue.Clear, "clearSe" }, { SoundCue.GameOver, "gameOverSe" },
             { SoundCue.ScoreGain, "scoreGainSe" }, { SoundCue.TurnsLow, "turnsLowSe" }, { SoundCue.HpLow, "hpLowSe" },
             { SoundCue.ScoreFinish, "scoreFinishSe" }, { SoundCue.NewRecord, "newRecordSe" },
-            { SoundCue.Pause, "pauseSe" }, { SoundCue.Resume, "resumeSe" },
+            { SoundCue.Pause, "pauseSe" }, { SoundCue.Resume, "resumeSe" }, { SoundCue.Special, "specialSe" },
         };
 
         private static readonly Dictionary<BgmCue, string> BgmFields = new Dictionary<BgmCue, string>
@@ -469,6 +469,7 @@ namespace LineBattle.Tests
             Assert.That(se.Count(x => x.cue == SoundCue.ScoreFinish), Is.EqualTo(0), "まだ最後ではない");
             yield return Tap(3, 3);
             ExpectSe(SoundCue.ScoreFinish, "最後の線");
+            Assert.That(se.Any(x => x.cue == SoundCue.Special), Is.False, "ゲージが満タンでない間は鳴らない");
             ExpectSe(SoundCue.NewRecord, "初回はハイスコア更新");
             ExpectBgm(BgmCue.ScoreResult, "スコアアタックのリザルト");
             yield return Click("Button_Title");
@@ -505,6 +506,13 @@ namespace LineBattle.Tests
             ExpectSe(SoundCue.Clear, "クリア");
             Assert.That(_root.Current, Is.EqualTo(ScreenId.Result));
             ExpectBgm(BgmCue.ResultClear, "クリアのリザルト");
+            yield return Click("Button_Title");
+            _config.specialGaugeMax = 1;
+            _config.enemies = new[] { new EnemyConfig("硬い敵", 99999, 0, 9), new EnemyConfig("ボス", 99999, 0, 9) };
+            yield return StartBattle(Difficulty.Normal);
+            se.Clear();
+            yield return Tap(3, 3);
+            ExpectSe(SoundCue.Special, "必殺技のカットイン");
 
             // 「リザルト」スロットは、場面ごとのスロットが空の時の代わり
             cfg.resultClearBgm = null;

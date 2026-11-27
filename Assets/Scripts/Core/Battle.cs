@@ -32,6 +32,7 @@ namespace LineBattle.Core
         /// <summary>始点と終点の距離がこれ以下なら「押してすぐ離した」とみなす（マス単位）。</summary>
         public float TapThreshold = 0.1f;
         public DamageRule DamageRule = new DamageRule();
+        public SpecialParams Special = new SpecialParams();
     }
 
     public enum BattleOutcome
@@ -141,6 +142,14 @@ namespace LineBattle.Core
         /// <summary>敵を倒した・クリアしたターンは敵の手番が無いので null。</summary>
         public EnemyTurnResult EnemyTurn;
         public BattleOutcome OutcomeAfter;
+        public bool SpecialReady;
+    }
+
+    public sealed class SpecialOutcome
+    {
+        public SpecialReport Special;
+        public PlayerAttackResult PlayerAttack;
+        public BattleOutcome OutcomeAfter;
     }
 
     /// <summary>盤面とバトルをまとめた1戦分のロジック。表示側はこの結果を演出するだけ。</summary>
@@ -150,6 +159,7 @@ namespace LineBattle.Core
         public Board Board { get; }
         public BattleState State { get; }
         public GameRandom Random { get; }
+        public SpecialState Special { get; }
 
         public BattleSession(BattleParams p, int seed)
         {
@@ -157,6 +167,7 @@ namespace LineBattle.Core
             Random = new GameRandom(seed);
             Board = BoardFiller.CreateInitial(p.BoardWidth, p.BoardHeight, p.ColorCount, Random);
             State = new BattleState(p);
+            Special = new SpecialState(p.Special);
         }
 
         public List<Cell> PreviewCells(Vec2 start, Vec2 end) =>
@@ -173,9 +184,21 @@ namespace LineBattle.Core
 
             var outcome = new TurnOutcome();
             outcome.Puzzle = TurnResolver.Resolve(Board, cells, Random, Params.DamageRule);
+            Special.AfterTurn(Board, outcome.Puzzle);
             outcome.PlayerAttack = State.PlayerAttack(outcome.Puzzle.Damage);
             if (State.Outcome == BattleOutcome.Ongoing && !outcome.PlayerAttack.EnemyDefeated)
                 outcome.EnemyTurn = State.EnemyTurn();
+            outcome.OutcomeAfter = State.Outcome;
+            outcome.SpecialReady = State.Outcome == BattleOutcome.Ongoing && Special.IsReady;
+            return outcome;
+        }
+
+        public SpecialOutcome PlaySpecial()
+        {
+            if (State.Outcome != BattleOutcome.Ongoing || !Special.IsReady) return null;
+            var outcome = new SpecialOutcome();
+            outcome.Special = Special.Activate(Board, Random, Params.DamageRule, Params.LineThickness);
+            outcome.PlayerAttack = State.PlayerAttack(outcome.Special.Gained);
             outcome.OutcomeAfter = State.Outcome;
             return outcome;
         }

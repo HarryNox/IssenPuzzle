@@ -60,6 +60,29 @@ MonoBehaviour:
   hardColorCount: 6
   hardEnemyHpRate: 1.6
   hardEnemyAttackRate: 2
+  specials:
+  - kind: 1
+    displayName: "\u685C\u82B1\u4E71\u308C\u65AC\u308A"
+  - kind: 2
+    displayName: "\u82E5\u8449\u67D3\u3081"
+  specialGaugeMax: 100
+  hardBattleSpecialGaugeRate: 4
+  easySpecial:
+    sakuraSlashCells: 49
+    wakabaBanTurns: 1
+    wakabaRecolorMakesChains: 0
+  normalSpecial:
+    sakuraSlashCells: 21
+    wakabaBanTurns: 1
+    wakabaRecolorMakesChains: 1
+  hardSpecial:
+    sakuraSlashCells: 10
+    wakabaBanTurns: 2
+    wakabaRecolorMakesChains: 1
+  specialReadyPause: 0.3
+  cutInTime: 1.2
+  specialSlashInterval: 0.05
+  recolorTime: 0.5
   clearTime: 0.25
   fallTime: 0.3
   chainPause: 0.15

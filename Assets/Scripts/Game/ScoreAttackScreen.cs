@@ -20,6 +20,7 @@ namespace LineBattle.Game
 
         public ScoreAttackSession Session { get; private set; }
         public ScoreTurnOutcome LastOutcome { get; private set; }
+        public ScoreSpecialOutcome LastSpecial { get; private set; }
 
         /// <summary>始めた時点のハイスコア（未記録なら null）。</summary>
         public int? HighScoreAtStart { get; private set; }
@@ -29,6 +30,7 @@ namespace LineBattle.Game
         public string HighScoreLabel => _highScoreText.text;
 
         public override Board PuzzleBoard => Session.Board;
+        public override SpecialState Special => Session.Special;
         protected override float LineThickness => Session.Params.LineThickness;
         protected override bool IsPlayable => !Session.IsFinished;
         public override bool IsFinale => Config.finaleBgmTurns > 0 && Session.TurnsLeft <= Config.finaleBgmTurns;
@@ -39,7 +41,9 @@ namespace LineBattle.Game
         {
             InitBase(root, ui, config, skin, difficulty);
             HighScoreAtStart = highScore;
-            Session = new ScoreAttackSession(config.ToScoreAttackParams(difficulty), seed);
+            var special = SelectedSpecial;
+            SpecialName = special.displayName;
+            Session = new ScoreAttackSession(config.ToScoreAttackParams(difficulty, special.kind), seed);
             Build();
             ShowBoard(Session.Board.Snapshot());
             RefreshHud();
@@ -67,6 +71,7 @@ namespace LineBattle.Game
             _turnsText.text = $"残り {Session.TurnsLeft} 本";
             _scoreText.text = $"スコア {Session.Score}";
             _highScoreText.text = HighScoreAtStart.HasValue ? $"ハイスコア {HighScoreAtStart.Value}" : "ハイスコア ―";
+            RefreshSpecialHud();
         }
 
         protected override bool PlayLine(Vec2 start, Vec2 end)
@@ -106,7 +111,33 @@ namespace LineBattle.Game
                 Root.ShowScoreResult(outcome.ScoreAfter, Stats);
                 yield break;
             }
+            if (outcome.SpecialReady)
+            {
+                var special = Session.PlaySpecial();
+                if (special != null)
+                {
+                    LastSpecial = special;
+                    yield return PlaySpecialTurn(special);
+                }
+            }
             FinishTurn();
+        }
+
+        private IEnumerator PlaySpecialTurn(ScoreSpecialOutcome special)
+        {
+            yield return PlaySpecialEffect(special.Special);
+            if (special.Gained > 0)
+            {
+                Root.Sound.PlaySe(SoundCue.ScoreGain);
+                _player.SetPose(CharacterPose.Attack);
+                _gainText.text = $"+{special.Gained}";
+                _scoreText.text = $"スコア {special.ScoreAfter}";
+                yield return Wait(Config.playerAttackTime);
+                _player.SetPose(CharacterPose.Idle);
+                _gainText.text = "";
+            }
+            ShowChainText("");
+            RefreshHud();
         }
     }
 }

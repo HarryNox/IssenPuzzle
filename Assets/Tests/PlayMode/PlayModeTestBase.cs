@@ -46,6 +46,7 @@ namespace LineBattle.Tests
             _config = Object.Instantiate(_root.Config);
             _config.randomSeed = 1234;
             _config.SetAllAnimationTimes(0f);
+            _config.specialGaugeMax = 1000000;
             _root.Config = _config;
             // 斬る演出の設定も写しを使い、時間を 0 にする（Resources の SlashEffect.asset には触らない）
             SlashEffectConfig.Override = null;

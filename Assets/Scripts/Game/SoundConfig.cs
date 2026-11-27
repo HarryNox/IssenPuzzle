@@ -65,6 +65,7 @@ namespace LineBattle.Game
         Pause,
         /// <summary>一時停止から再開した時。</summary>
         Resume,
+        Special,
     }
 
     /// <summary>
@@ -115,6 +116,9 @@ namespace LineBattle.Game
         [Tooltip("最後の線を引き終えた時")] public AudioClip scoreFinishSe;
         [Tooltip("リザルトでハイスコアを更新した時")] public AudioClip newRecordSe;
 
+        [Header("SE（必殺技）")]
+        [Tooltip("必殺技のカットインが出た時（今は仮に newRecordSe と同じ音）")] public AudioClip specialSe;
+
         public AudioClip Bgm(BgmCue cue)
         {
             switch (cue)
@@ -156,6 +160,7 @@ namespace LineBattle.Game
                 case SoundCue.NewRecord: return newRecordSe;
                 case SoundCue.Pause: return pauseSe;
                 case SoundCue.Resume: return resumeSe;
+                case SoundCue.Special: return specialSe;
                 default: return null;
             }
         }

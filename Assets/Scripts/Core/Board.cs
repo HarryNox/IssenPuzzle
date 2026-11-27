@@ -48,6 +48,14 @@ namespace LineBattle.Core
         public int Height { get; }
         public int ColorCount { get; }
 
+        public int BannedColor { get; set; } = Empty;
+
+        public int RefillColorCount => IsBanned(BannedColor) ? ColorCount - 1 : ColorCount;
+
+        public int RefillColor(int i) => IsBanned(BannedColor) && i >= BannedColor ? i + 1 : i;
+
+        private bool IsBanned(int color) => color >= 0 && color < ColorCount && ColorCount > 1;
+
         public Board(int width, int height, int colorCount)
         {
             if (width <= 0 || height <= 0) throw new ArgumentOutOfRangeException(nameof(width));
@@ -85,7 +93,7 @@ namespace LineBattle.Core
 
         public Board Clone()
         {
-            var b = new Board(Width, Height, ColorCount);
+            var b = new Board(Width, Height, ColorCount) { BannedColor = BannedColor };
             Array.Copy(_cells, b._cells, _cells.Length);
             return b;
         }

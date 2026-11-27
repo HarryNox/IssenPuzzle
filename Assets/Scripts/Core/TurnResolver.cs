@@ -76,7 +76,19 @@ namespace LineBattle.Core
             var first = ClearFallRefill(board, lineCells, 0, rng);
             report.LineCleared = first.Cleared.Count;
             report.Steps.Add(first);
+            ResolveChainsInto(report, board, rng, rule);
+            return report;
+        }
 
+        public static TurnReport ResolveChains(Board board, GameRandom rng, DamageRule rule)
+        {
+            var report = new TurnReport();
+            ResolveChainsInto(report, board, rng, rule);
+            return report;
+        }
+
+        private static void ResolveChainsInto(TurnReport report, Board board, GameRandom rng, DamageRule rule)
+        {
             int chain = 0;
             while (chain < MaxChains)
             {
@@ -94,7 +106,6 @@ namespace LineBattle.Core
             report.ChainCount = chain;
             report.Multiplier = rule.Multiplier(chain);
             report.Damage = rule.Damage(report.LineCleared, report.ChainCleared, chain);
-            return report;
         }
 
         private static ResolveStep ClearFallRefill(Board board, IEnumerable<Cell> cells, int chainIndex, GameRandom rng)

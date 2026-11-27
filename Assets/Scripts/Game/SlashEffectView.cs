@@ -171,6 +171,62 @@ namespace LineBattle.Game
             return Run(strokes, cuts, splitTime);
         }
 
+        public IEnumerator PlayStorm(IList<Cell> cleared, IList<(Vector2 a, Vector2 b)> lines, float interval, float splitTime)
+        {
+            var cfg = Cfg;
+            var strokes = new List<Stroke>();
+            float ext = _cellPitch * 0.15f;
+            for (int i = 0; i < lines.Count; i++)
+            {
+                var d = lines[i].b - lines[i].a;
+                var dir = d.magnitude > 0.001f ? d.normalized : Vector2.right;
+                strokes.Add(new Stroke
+                {
+                    A = lines[i].a - dir * ext, B = lines[i].b + dir * ext, Start = interval * i, Duration = cfg.slashTime,
+                    Frames = cfg.slashFrames, SpriteThickness = cfg.slashSpriteThickness,
+                });
+            }
+            var cuts = new List<Cut>();
+            foreach (var cell in cleared)
+            {
+                var c = CellCenter(cell);
+                Stroke best = null, nearest = null;
+                float bestTime = float.MaxValue, bestT = 0f, nearestDist = float.MaxValue, nearestT = 0f;
+                foreach (var st in strokes)
+                {
+                    var ab = st.B - st.A;
+                    float t = Mathf.Clamp01(Vector2.Dot(c - st.A, ab) / Mathf.Max(ab.sqrMagnitude, 0.0001f));
+                    float dist = (st.A + ab * t - c).magnitude;
+                    float time = st.Start + st.Duration * t;
+                    if (dist < _cellPitch * 0.75f && time < bestTime)
+                    {
+                        best = st;
+                        bestTime = time;
+                        bestT = t;
+                    }
+                    if (dist < nearestDist)
+                    {
+                        nearest = st;
+                        nearestDist = dist;
+                        nearestT = t;
+                    }
+                }
+                if (best == null)
+                {
+                    best = nearest;
+                    bestT = nearestT;
+                }
+                if (best == null)
+                {
+                    cuts.Add(new Cut { Cell = cell, Time = 0f, Point = c, Dir = Vector2.right });
+                    continue;
+                }
+                var sdir = (best.B - best.A).normalized;
+                cuts.Add(new Cut { Cell = cell, Time = best.Start + best.Duration * bestT, Point = best.A + (best.B - best.A) * bestT, Dir = sdir });
+            }
+            return Run(strokes, cuts, splitTime);
+        }
+
         /// <summary>連鎖で消す（線ではない）：消えるブロックごとに斜めの一閃。</summary>
         public IEnumerator PlayCuts(IList<Cell> cleared, float splitTime)
         {

@@ -17,6 +17,7 @@ namespace LineBattle.Game
         [Tooltip("クリア・スコアアタックの終了（リザルト。空なら待機）")] public Sprite clear;
         [Tooltip("ゲームオーバー（リザルト。空なら待機）")] public Sprite gameOver;
         [Tooltip("キャラの後ろに重ねるボール（任意。空なら描かない）")] public Sprite ball;
+        [Tooltip("必殺技のカットインの絵（空なら攻撃のポーズ）")] public Sprite cutIn;
 
         public Sprite PoseSprite(CharacterPose pose)
         {
@@ -198,6 +199,12 @@ namespace LineBattle.Game
         [Tooltip("「リトライ」")] public ButtonSprites pauseRetryButton = new ButtonSprites();
         [Tooltip("「タイトルへ」")] public ButtonSprites pauseTitleButton = new ButtonSprites();
         [Tooltip("「設定」")] public ButtonSprites pauseSettingsButton = new ButtonSprites();
+
+        [Header("必殺技（空なら今ある画像・コードで描いた物で代わりに出す）")]
+        [Tooltip("ゲージの枠（縦 560x48 に伸ばす。Border を付けると 9 スライス。空なら hpBarFrame を縦にして使う）")] public Sprite specialGaugeFrame;
+        [Tooltip("ゲージの中身（下から伸びる。空なら hpBarFillPlayer を縦にして使う）")] public Sprite specialGaugeFill;
+        [Tooltip("カットインの帯 1920x300（空ならコードで描いた藍の帯）")] public Sprite cutInBand;
+        [Tooltip("ワカバの必殺技で減った色のブロックに重ねる印 96x96（空なら赤い「×」の文字）")] public Sprite colorBanMark;
 
         [Header("リザルト・難易度選択の追加（空なら描かない）")]
         [Tooltip("リザルトの文字（スコア・最大連鎖など）の後ろ 1200x560")] public Sprite resultPanel;

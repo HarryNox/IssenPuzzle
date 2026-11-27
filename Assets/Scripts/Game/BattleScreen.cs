@@ -45,6 +45,7 @@ namespace LineBattle.Game
 
         public BattleSession Session { get; private set; }
         public TurnOutcome LastOutcome { get; private set; }
+        public SpecialOutcome LastSpecial { get; private set; }
 
         public string CountdownLabel => _countText.text;
         public string EnemyHpLabel => _enemyHp.Label;
@@ -53,6 +54,7 @@ namespace LineBattle.Game
         public string EnemyNameLabel => _enemyName.text;
 
         public override Board PuzzleBoard => Session.Board;
+        public override SpecialState Special => Session.Special;
         protected override float LineThickness => Session.Params.LineThickness;
         protected override bool IsPlayable => Session.State.Outcome == BattleOutcome.Ongoing;
         /// <summary>一覧の最後の敵（ラスボス）が画面に出ている。ルール側は線を引いた時点で次の敵に進むので、表示した敵で決める。</summary>
@@ -63,7 +65,9 @@ namespace LineBattle.Game
         public void Init(GameRoot root, UIFactory ui, GameConfig config, SkinConfig skin, Difficulty difficulty, int seed)
         {
             InitBase(root, ui, config, skin, difficulty);
-            Session = new BattleSession(config.ToBattleParams(difficulty), seed);
+            var special = SelectedSpecial;
+            SpecialName = special.displayName;
+            Session = new BattleSession(config.ToBattleParams(difficulty, special.kind), seed);
             Build();
             ShowBoard(Session.Board.Snapshot());
             ShowEnemy(Session.State.EnemyIndex, 1f);
@@ -134,6 +138,7 @@ namespace LineBattle.Game
             _countText.text = $"あと{st.Countdown}";
             _enemyHp.Set(st.EnemyHp, st.CurrentEnemy.MaxHp);
             _playerHp.Set(st.PlayerHp, st.PlayerMaxHp);
+            RefreshSpecialHud();
         }
 
         // ---------------------------------------------------------------- ターン
@@ -186,7 +191,39 @@ namespace LineBattle.Game
             }
 
             RefreshHud();
+            if (outcome.SpecialReady)
+            {
+                var special = Session.PlaySpecial();
+                if (special != null)
+                {
+                    LastSpecial = special;
+                    yield return PlaySpecialTurn(special);
+                    if (special.OutcomeAfter != BattleOutcome.Ongoing) yield break;
+                }
+            }
             FinishTurn();
+        }
+
+        private IEnumerator PlaySpecialTurn(SpecialOutcome special)
+        {
+            yield return PlaySpecialEffect(special.Special);
+            var atk = special.PlayerAttack;
+            if (atk.Damage > 0 || atk.EnemyDefeated)
+                yield return PlayerAttackAnimation(atk, Session.Params.Enemies[atk.EnemyIndex].MaxHp);
+            ShowChainText("");
+            if (atk.EnemyDefeated)
+            {
+                yield return EnemyDefeatedAnimation(atk.EnemyIndex);
+                if (special.OutcomeAfter == BattleOutcome.Victory)
+                {
+                    Root.Sound.PlaySe(SoundCue.Clear);
+                    EndBattle(true);
+                    yield break;
+                }
+                ShowEnemy(Session.State.EnemyIndex, 1f);
+                if (IsFinale) Root.RefreshPlayBgm();
+            }
+            RefreshHud();
         }
 
         /// <summary>勝ち負けが決まった。本編ならリザルトへ。チュートリアルではリザルトへ行かない。</summary>

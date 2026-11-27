@@ -51,6 +51,8 @@ namespace LineBattle.Game
         private Text _chainText;
         private SlashEffectView _slash;
         private Vec2? _slashFrom, _slashTo;
+        private SpecialGaugeView _gauge;
+        private CutInView _cutIn;
 
         private bool _dragging;
         private Vec2 _dragStart;
@@ -106,6 +108,12 @@ namespace LineBattle.Game
 
         /// <summary>盤面のルール側の状態。</summary>
         public abstract Board PuzzleBoard { get; }
+
+        public abstract SpecialState Special { get; }
+        public string SpecialName { get; protected set; } = "";
+        public SpecialGaugeView Gauge => _gauge;
+        public CutInView CutIn => _cutIn;
+        public bool IsPlayingSpecial { get; private set; }
 
         /// <summary>自機のキャラの表示（チュートリアルでは左上で案内する）。</summary>
         public CharacterView PlayerView { get; private set; }
@@ -210,6 +218,20 @@ namespace LineBattle.Game
             input.gameObject.AddComponent<BoardInput>().Owner = this;
 
             _chainText = UI.CreateText("ChainText", t, "", 90, BoardCenter.x, BoardCenter.y, 900, 200);
+
+            if (Special.Kind == SpecialKind.None) return;
+            _gauge = new SpecialGaugeView(UI, t, Skin);
+            _cutIn = new CutInView(UI, t, Skin);
+            RefreshSpecialHud();
+        }
+
+        protected SpecialConfig SelectedSpecial => IsTutorial ? new SpecialConfig(SpecialKind.None, "") : Root.SelectedSpecial;
+
+        protected void RefreshSpecialHud()
+        {
+            if (_gauge == null) return;
+            _gauge.Set(Special.GaugeRatio);
+            _gauge.SetBan(Special.BannedColor, Special.BanTurnsLeft);
         }
 
         private static Vector2 CellCenter(float col, float row) =>
@@ -350,6 +372,7 @@ namespace LineBattle.Game
 
         protected virtual void Update()
         {
+            _gauge?.Tick(Time.deltaTime);
             if (!_dragging && _hint.Count == 0) return;
             // 予告枠をゆっくり明滅させる
             _previewPulse += Time.unscaledDeltaTime * 6f;
@@ -365,25 +388,33 @@ namespace LineBattle.Game
         // ---------------------------------------------------------------- 演出
 
         /// <summary>線で消す → 落下・補充 → 連鎖、を1段ずつ見せる。最後に「○個 × 倍率」を出す。</summary>
-        protected IEnumerator AnimatePuzzle(TurnReport puzzle)
+        protected IEnumerator AnimatePuzzle(TurnReport puzzle, IList<SlashLine> storm = null)
         {
             foreach (var step in puzzle.Steps)
             {
                 if (step.ChainIndex > 0) ShowChainText($"{step.ChainIndex}連鎖！");
                 Root.Sound.PlaySe(step.ChainIndex > 0 ? SoundCue.Chain : SoundCue.LineClear);
-                yield return AnimateStep(step);
+                yield return AnimateStep(step, storm);
                 yield return Wait(Config.chainPause);
             }
-            ShowChainText($"{puzzle.TotalCleared}個 × {puzzle.Multiplier:0.0#}");
+            if (puzzle.Steps.Count > 0) ShowChainText($"{puzzle.TotalCleared}個 × {puzzle.Multiplier:0.0#}");
             _slashFrom = _slashTo = null;
         }
 
-        private IEnumerator AnimateStep(ResolveStep step)
+        private IEnumerator AnimateStep(ResolveStep step, IList<SlashLine> storm)
         {
             ShowBoard(step.BoardBefore);
 
             // 斬られて消える：線は始点→終点の太刀筋、連鎖（と押してすぐ離した時）はマスごとの一閃
-            if (step.ChainIndex == 0 && TrySlashLine(out var from, out var to))
+            if (step.ChainIndex == 0 && storm != null)
+            {
+                var lines = new List<(Vector2 a, Vector2 b)>();
+                foreach (var l in storm)
+                    lines.Add((new Vector2(l.A.X * CellPitch, l.A.Y * CellPitch), new Vector2(l.B.X * CellPitch, l.B.Y * CellPitch)));
+                float interval = Mathf.Min(Config.specialSlashInterval, 0.8f / Mathf.Max(1, lines.Count));
+                yield return _slash.PlayStorm(step.Cleared, lines, interval, Config.clearTime);
+            }
+            else if (step.ChainIndex == 0 && TrySlashLine(out var from, out var to))
                 yield return _slash.PlayLine(step.Cleared, from, to, Config.clearTime);
             else
                 yield return _slash.PlayCuts(step.Cleared, Config.clearTime);
@@ -421,6 +452,51 @@ namespace LineBattle.Game
         }
 
         protected void ShowChainText(string text) => _chainText.text = text;
+
+        protected IEnumerator PlaySpecialEffect(SpecialReport report)
+        {
+            IsPlayingSpecial = true;
+            _gauge?.Set(1f);
+            yield return Wait(Config.specialReadyPause);
+            _gauge?.Set(0f);
+            Root.Sound.PlaySe(SoundCue.Special);
+            PlayerView.SetPose(CharacterPose.Attack);
+            if (_cutIn != null) yield return _cutIn.Play(Root.SelectedCharacter, SpecialName, Config.cutInTime);
+            PlayerView.SetPose(CharacterPose.Idle);
+            Stats.AddSpecial(report.Puzzle);
+            if (report.Kind == SpecialKind.MettaSlash)
+            {
+                yield return AnimatePuzzle(report.Puzzle, report.Slashes);
+            }
+            else
+            {
+                yield return AnimateRecolor(report);
+                RefreshSpecialHud();
+                if (report.Puzzle.Steps.Count > 0) yield return AnimatePuzzle(report.Puzzle);
+            }
+            RefreshSpecialHud();
+            IsPlayingSpecial = false;
+        }
+
+        private IEnumerator AnimateRecolor(SpecialReport report)
+        {
+            if (report.BoardBeforeRecolor == null) yield break;
+            ShowBoard(report.BoardBeforeRecolor);
+            if (report.Recolored.Count == 0) yield break;
+            Root.Sound.PlaySe(SoundCue.Chain);
+            bool swapped = false;
+            yield return Tween(Config.recolorTime, k =>
+            {
+                if (!swapped && k >= 0.5f)
+                {
+                    ShowBoard(report.BoardAfterRecolor);
+                    swapped = true;
+                }
+                float scale = k < 0.5f ? 1f - k * 2f : (k - 0.5f) * 2f;
+                foreach (var c in report.Recolored) _cells[c.Col, c.Row].rectTransform.localScale = Vector3.one * scale;
+            });
+            ShowBoard(report.BoardAfterRecolor);
+        }
 
         /// <summary>ターンの演出を終え、入力を受け付ける状態に戻す。</summary>
         protected void FinishTurn()

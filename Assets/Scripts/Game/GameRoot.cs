@@ -197,6 +197,8 @@ namespace LineBattle.Game
         /// <summary>今選んでいるキャラ（最後に選んだ物を保存。一覧の範囲外なら先頭）。</summary>
         public CharacterSprites SelectedCharacter => skin.Character(Settings.CharacterIndex);
 
+        public SpecialConfig SelectedSpecial => config.Special(Settings.CharacterIndex < skin.CharacterCount ? Settings.CharacterIndex : 0);
+
         /// <summary>キャラ選択の画面の選択肢（SkinConfig.characters の順。画面を開くたびに作り直す）。</summary>
         public Toggle[] CharacterToggles => _characterToggles;
         public CharacterView[] CharacterViews => _characterViews;

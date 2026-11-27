@@ -42,3 +42,4 @@ MonoBehaviour:
   turnsLowSe: {fileID: 8300000, guid: 3356f1f4fffae3263450ae84991e7432, type: 3}
   scoreFinishSe: {fileID: 8300000, guid: cdb9a32010c0117f74fec4b3b160ac21, type: 3}
   newRecordSe: {fileID: 8300000, guid: b505e703a325bfcf55480cbf2e1c7b21, type: 3}
+  specialSe: {fileID: 8300000, guid: b505e703a325bfcf55480cbf2e1c7b21, type: 3}

@@ -36,7 +36,7 @@ namespace LineBattle.Core
 
         /// <summary>
         /// 空きマスを埋める（落下後に呼ぶ前提なので、空きは各列の上側にまとまっている）。
-        /// 色は全色から一様にランダム。3つ並んだら連鎖として消える。
+        /// 色は全色（BannedColor があればそれを除く）から一様にランダム。3つ並んだら連鎖として消える。
         /// </summary>
         public static List<BlockSpawn> Refill(Board board, GameRandom rng)
         {
@@ -45,7 +45,7 @@ namespace LineBattle.Core
                 for (int r = 0; r < board.Height; r++)
                     if (board[c, r] == Board.Empty) empties.Add(new Cell(c, r));
 
-            foreach (var cell in empties) board[cell] = rng.Next(board.ColorCount);
+            foreach (var cell in empties) board[cell] = board.RefillColor(rng.Next(board.RefillColorCount));
 
             var spawns = new List<BlockSpawn>(empties.Count);
             for (int c = 0; c < board.Width; c++)

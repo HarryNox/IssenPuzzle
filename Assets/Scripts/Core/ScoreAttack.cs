@@ -14,6 +14,7 @@ namespace LineBattle.Core
         public float TapThreshold = 0.1f;
         /// <summary>スコアはバトルのダメージと同じ式（（線で消した数＋連鎖で消した数）× 連鎖倍率）。</summary>
         public DamageRule ScoreRule = new DamageRule();
+        public SpecialParams Special = new SpecialParams();
     }
 
     /// <summary>1ターン分の結果（線 → 消去・落下・連鎖 → スコア加算）。</summary>
@@ -24,6 +25,14 @@ namespace LineBattle.Core
         public int ScoreAfter;
         public int TurnsLeftAfter;
         public bool Finished;
+        public bool SpecialReady;
+    }
+
+    public sealed class ScoreSpecialOutcome
+    {
+        public SpecialReport Special;
+        public int Gained;
+        public int ScoreAfter;
     }
 
     /// <summary>
@@ -35,6 +44,7 @@ namespace LineBattle.Core
         public ScoreAttackParams Params { get; }
         public Board Board { get; }
         public GameRandom Random { get; }
+        public SpecialState Special { get; }
         public int Score { get; private set; }
         public int TurnsPlayed { get; private set; }
         public int TurnsLeft => Math.Max(0, Params.TurnLimit - TurnsPlayed);
@@ -45,6 +55,7 @@ namespace LineBattle.Core
             Params = p;
             Random = new GameRandom(seed);
             Board = BoardFiller.CreateInitial(p.BoardWidth, p.BoardHeight, p.ColorCount, Random);
+            Special = new SpecialState(p.Special);
         }
 
         public List<Cell> PreviewCells(Vec2 start, Vec2 end) =>
@@ -60,6 +71,7 @@ namespace LineBattle.Core
             if (cells.Count == 0) return null;
 
             var report = TurnResolver.Resolve(Board, cells, Random, Params.ScoreRule);
+            Special.AfterTurn(Board, report);
             TurnsPlayed++;
             Score += report.Damage;
             return new ScoreTurnOutcome
@@ -69,7 +81,16 @@ namespace LineBattle.Core
                 ScoreAfter = Score,
                 TurnsLeftAfter = TurnsLeft,
                 Finished = IsFinished,
+                SpecialReady = !IsFinished && Special.IsReady,
             };
+        }
+
+        public ScoreSpecialOutcome PlaySpecial()
+        {
+            if (IsFinished || !Special.IsReady) return null;
+            var special = Special.Activate(Board, Random, Params.ScoreRule, Params.LineThickness);
+            Score += special.Gained;
+            return new ScoreSpecialOutcome { Special = special, Gained = special.Gained, ScoreAfter = Score };
         }
     }
 

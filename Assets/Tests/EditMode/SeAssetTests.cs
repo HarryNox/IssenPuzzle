@@ -22,6 +22,8 @@ namespace LineBattle.Tests
             "turnsLowSe", "scoreFinishSe", "newRecordSe",
         };
 
+        private static readonly Dictionary<string, string> Borrowed = new Dictionary<string, string> { { "specialSe", "newRecordSe" } };
+
         /// <summary>くり返し鳴るので、短くしておくスロット。</summary>
         private static readonly string[] Frequent =
             { "buttonSe", "lineStartSe", "lineClearSe", "chainSe", "playerAttackSe", "enemyHitSe", "scoreGainSe" };
@@ -38,7 +40,8 @@ namespace LineBattle.Tests
         {
             var fields = typeof(SoundConfig).GetFields(BindingFlags.Public | BindingFlags.Instance)
                 .Where(f => f.FieldType == typeof(AudioClip) && f.Name.EndsWith("Se", StringComparison.Ordinal)).Select(f => f.Name);
-            Assert.That(Slots, Is.EquivalentTo(fields), "SE のスロットを全部見ている");
+            Assert.That(Slots.Concat(Borrowed.Keys), Is.EquivalentTo(fields), "SE のスロットを全部見ている");
+            foreach (var kv in Borrowed) Assert.That(Clip(kv.Key), Is.SameAs(Clip(kv.Value)), kv.Key + " は仮に " + kv.Value + " の音");
             var seen = new HashSet<AudioClip>();
             foreach (var slot in Slots)
             {
@@ -51,7 +54,8 @@ namespace LineBattle.Tests
         [Test]
         public void Every_cue_has_its_own_clip()
         {
-            var cues = Enum.GetValues(typeof(SoundCue)).Cast<SoundCue>().ToList();
+            Assert.That(Sound.Se(SoundCue.Special), Is.Not.Null);
+            var cues = Enum.GetValues(typeof(SoundCue)).Cast<SoundCue>().Where(c => c != SoundCue.Special).ToList();
             Assert.That(cues.Select(c => Sound.Se(c)), Is.All.Not.Null);
             Assert.That(cues.Select(c => Sound.Se(c)).Distinct().Count(), Is.EqualTo(cues.Count));
         }

@@ -39,6 +39,41 @@ namespace LineBattle.Game
         }
     }
 
+    [Serializable]
+    public sealed class SpecialConfig
+    {
+        public SpecialKind kind = SpecialKind.MettaSlash;
+        public string displayName = "必殺技";
+
+        public SpecialConfig() { }
+
+        public SpecialConfig(SpecialKind kind, string name)
+        {
+            this.kind = kind;
+            displayName = name;
+        }
+    }
+
+    [Serializable]
+    public sealed class SpecialTuning
+    {
+        [Tooltip("サクラ（MettaSlash）が斬るマスの数（49 で盤面全部）")]
+        [Range(1, 49)] public int sakuraSlashCells = 20;
+        [Tooltip("ワカバ（ColorBan）の色が減っている手数")]
+        [Min(1)] public int wakabaBanTurns = 2;
+        [Tooltip("ON：ワカバが色を変えたブロックはランダムな色になり、そろえばすぐ連鎖する。OFF：なるべくそろわない色に変える")]
+        public bool wakabaRecolorMakesChains = true;
+
+        public SpecialTuning() { }
+
+        public SpecialTuning(int slashCells, int banTurns, bool recolorMakesChains)
+        {
+            sakuraSlashCells = slashCells;
+            wakabaBanTurns = banTurns;
+            wakabaRecolorMakesChains = recolorMakesChains;
+        }
+    }
+
     /// <summary>遊びながら調整する数値をまとめた設定。Assets/Settings/GameConfig.asset を編集する。</summary>
     [CreateAssetMenu(menuName = "LineBattle/Game Config", fileName = "GameConfig")]
     public sealed class GameConfig : ScriptableObject
@@ -107,6 +142,28 @@ namespace LineBattle.Game
         [Min(0.1f)] public float hardEnemyHpRate = 1.6f;
         [Min(0f)] public float hardEnemyAttackRate = 2f;
 
+        [Header("必殺技（Skin の characters と同じ順。ブロックを消した数でゲージが溜まり、満タンで自動発動）")]
+        public SpecialConfig[] specials =
+        {
+            new SpecialConfig(SpecialKind.MettaSlash, "桜花乱れ斬り"),
+            new SpecialConfig(SpecialKind.ColorBan, "若葉染め"),
+        };
+        [Tooltip("ゲージが満タンになるまでに消すブロックの数（線・連鎖で消した数。必殺技で消した数は数えない）")]
+        [Min(1)] public int specialGaugeMax = 100;
+        [Tooltip("むずかしいのバトルだけ、specialGaugeMax に掛ける倍率（四捨五入）")]
+        [Min(0.1f)] public float hardBattleSpecialGaugeRate = 4f;
+        public SpecialTuning easySpecial = new SpecialTuning(49, 1, false);
+        public SpecialTuning normalSpecial = new SpecialTuning(21, 1, true);
+        public SpecialTuning hardSpecial = new SpecialTuning(10, 2, true);
+        [Tooltip("ゲージが満タンになってからカットインが出るまでの秒数")]
+        [Min(0f)] public float specialReadyPause = 0.3f;
+        [Tooltip("カットインの秒数")]
+        [Min(0f)] public float cutInTime = 1.2f;
+        [Tooltip("サクラの斬撃が 1 本ずつ走り出す間隔（秒。全部で 0.8 秒を超えないよう詰める）")]
+        [Min(0f)] public float specialSlashInterval = 0.05f;
+        [Tooltip("ワカバの色が変わる秒数")]
+        [Min(0f)] public float recolorTime = 0.5f;
+
         [Header("演出の時間（秒）")]
         [Min(0f)] public float clearTime = 0.25f;
         [Min(0f)] public float fallTime = 0.3f;
@@ -147,7 +204,34 @@ namespace LineBattle.Game
             }
         }
 
-        public BattleParams ToBattleParams(Difficulty difficulty)
+        public SpecialConfig Special(int characterIndex)
+        {
+            if (specials == null || specials.Length == 0) return new SpecialConfig(SpecialKind.None, "");
+            return specials[characterIndex >= 0 && characterIndex < specials.Length ? characterIndex : 0] ?? new SpecialConfig(SpecialKind.None, "");
+        }
+
+        public SpecialTuning SpecialTuning(Difficulty d) =>
+            (d == Difficulty.Easy ? easySpecial : d == Difficulty.Hard ? hardSpecial : normalSpecial) ?? new SpecialTuning();
+
+        public int SpecialGaugeMax(Difficulty d, GameMode mode) =>
+            mode == GameMode.Battle && d == Difficulty.Hard
+                ? Mathf.Max(1, Mathf.RoundToInt(specialGaugeMax * hardBattleSpecialGaugeRate))
+                : Mathf.Max(1, specialGaugeMax);
+
+        public SpecialParams ToSpecialParams(Difficulty d, GameMode mode, SpecialKind kind)
+        {
+            var t = SpecialTuning(d);
+            return new SpecialParams
+            {
+                Kind = kind,
+                GaugeMax = SpecialGaugeMax(d, mode),
+                SlashCells = Mathf.Clamp(t.sakuraSlashCells, 1, Board.DefaultSize * Board.DefaultSize),
+                BanTurns = Mathf.Max(1, t.wakabaBanTurns),
+                RecolorMakesChains = t.wakabaRecolorMakesChains,
+            };
+        }
+
+        public BattleParams ToBattleParams(Difficulty difficulty, SpecialKind special = SpecialKind.None)
         {
             var p = new BattleParams
             {
@@ -156,6 +240,7 @@ namespace LineBattle.Game
                 LineThickness = lineThickness,
                 TapThreshold = tapThreshold,
                 DamageRule = new DamageRule(chainBaseMultiplier, chainStepMultiplier),
+                Special = ToSpecialParams(difficulty, GameMode.Battle, special),
             };
             bool hard = difficulty == Difficulty.Hard;
             foreach (var e in enemies)
@@ -167,8 +252,9 @@ namespace LineBattle.Game
             return p;
         }
 
-        public ScoreAttackParams ToScoreAttackParams(Difficulty difficulty) => new ScoreAttackParams
+        public ScoreAttackParams ToScoreAttackParams(Difficulty difficulty, SpecialKind special = SpecialKind.None) => new ScoreAttackParams
         {
+            Special = ToSpecialParams(difficulty, GameMode.ScoreAttack, special),
             TurnLimit = Mathf.Max(1, scoreAttackTurns),
             ColorCount = Mathf.Clamp(ColorCount(difficulty), 1, Board.MaxColors),
             LineThickness = lineThickness,
@@ -180,6 +266,7 @@ namespace LineBattle.Game
         public void SetAllAnimationTimes(float seconds)
         {
             clearTime = fallTime = chainPause = playerAttackTime = enemyAttackTime = enemyChangeTime = seconds;
+            specialReadyPause = cutInTime = specialSlashInterval = recolorTime = seconds;
         }
     }
 }
