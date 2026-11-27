@@ -156,7 +156,7 @@ namespace LineBattle.Tests
             const string baseEnemies = "ちょうちん:20/3/3 しずく:25/4/3 ひとだま:32/5/3 かべくん:42/6/3 おに:55/7/3 うらおに:80/9/3";
             Assert.That(Enemies(Difficulty.Easy), Is.EqualTo(baseEnemies));
             Assert.That(Enemies(Difficulty.Normal), Is.EqualTo(baseEnemies));
-            Assert.That(Enemies(Difficulty.Hard), Is.EqualTo("ちょうちん:32/6/3 しずく:40/8/3 ひとだま:51/10/3 かべくん:67/12/3 おに:88/14/3 うらおに:128/18/3"));
+            Assert.That(Enemies(Difficulty.Hard), Is.EqualTo("ちょうちん:38/6/3 しずく:48/8/3 ひとだま:61/10/3 かべくん:80/12/3 おに:104/14/3 うらおに:152/18/3"));
             foreach (Difficulty d in System.Enum.GetValues(typeof(Difficulty)))
                 Assert.That(config.ToBattleParams(d).PlayerMaxHp, Is.EqualTo(100));
 

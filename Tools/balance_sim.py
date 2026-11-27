@@ -11,7 +11,8 @@
 キャラは 3 通り（--characters none,sakura,wakaba）：none は必殺技なし、sakura はメッタ斬り、wakaba は色を 1 色減らす。
 必殺技 1 回あたりの得点・ダメージは、発動した時点の盤面から「発動して N 手（ワカバの手数）引く」と「発動せずに N 手引く」を
 同じ線で比べた差の平均（gainPerSpecial）。最後にキャラごとの表を出す。
-  --gauge / --battle-gauge / --sakura-cells / --wakaba-turns / --wakaba-chains（1 か 0）で GameConfig の値の代わりに試せる。
+  --gauge / --battle-gauge / --sakura-cells / --wakaba-turns / --wakaba-chains（1 か 0）/ --hard-hp-rate / --hard-attack-rate で
+  GameConfig の値の代わりに試せる。
 依存: .NET SDK（dotnet）。一時フォルダに csproj を作って Core と Tools/balance_sim/Program.cs をビルドする。
 """
 import argparse, os, re, subprocess, sys, tempfile
@@ -101,11 +102,13 @@ def main():
     ap.add_argument("--config", default=os.path.join(ROOT, "Assets", "Settings", "GameConfig.asset"))
     ap.add_argument("--characters", default="none,sakura,wakaba")
     ap.add_argument("--difficulties", default="かんたん,ふつう,むずかしい")
-    for key in ("gauge", "battle-gauge", "sakura-cells", "wakaba-turns", "wakaba-chains"):
+    for key in ("gauge", "battle-gauge", "sakura-cells", "wakaba-turns", "wakaba-chains", "hard-hp-rate", "hard-attack-rate"):
         ap.add_argument(f"--{key}")
     a = ap.parse_args()
 
     cfg = read_config(a.config)
+    hp, atk = cfg["rates"]["hardColorCount"]
+    cfg["rates"]["hardColorCount"] = (a.hard_hp_rate or hp, a.hard_attack_rate or atk)
     for key in ("gauge", "battle-gauge", "sakura-cells", "wakaba-turns", "wakaba-chains"):
         given = getattr(a, key.replace("-", "_"))
         if given is not None:

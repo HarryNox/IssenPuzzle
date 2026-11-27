@@ -332,8 +332,9 @@ namespace LineBattle.Tests
             _config.enemies = new[] { new EnemyConfig("敵", win ? 1 : 500, 30, 1) };
             yield return StartBattle(Difficulty.Hard);
             var enemy = Battle.Session.Params.Enemies[0];
-            Assert.That(enemy.MaxHp, Is.EqualTo(win ? 2 : 800));
-            Assert.That(enemy.Attack, Is.EqualTo(60));
+            Assert.That(enemy.MaxHp, Is.EqualTo(Mathf.RoundToInt((win ? 1 : 500) * _config.hardEnemyHpRate)));
+            Assert.That(enemy.MaxHp, Is.GreaterThan(win ? 1 : 500));
+            Assert.That(enemy.Attack, Is.EqualTo(Mathf.RoundToInt(30 * _config.hardEnemyAttackRate)));
             for (int lines = 0; _root.Current == ScreenId.Battle && lines < 3; lines++)
             {
                 var target = PointerDown(S(0.5f, 3.5f));

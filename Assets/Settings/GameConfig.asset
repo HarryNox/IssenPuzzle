@@ -58,7 +58,7 @@ MonoBehaviour:
   easyColorCount: 4
   normalColorCount: 5
   hardColorCount: 6
-  hardEnemyHpRate: 1.6
+  hardEnemyHpRate: 1.9
   hardEnemyAttackRate: 2
   specials:
   - kind: 1
@@ -66,7 +66,7 @@ MonoBehaviour:
   - kind: 2
     displayName: "\u82E5\u8449\u67D3\u3081"
   specialGaugeMax: 100
-  hardBattleSpecialGaugeRate: 4
+  hardBattleSpecialGaugeRate: 1
   easySpecial:
     sakuraSlashCells: 49
     wakabaBanTurns: 1

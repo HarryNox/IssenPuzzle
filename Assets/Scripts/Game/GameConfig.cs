@@ -139,7 +139,7 @@ namespace LineBattle.Game
         [Range(3, 6)] public int hardColorCount = 6;
 
         [Header("むずかしいの敵の強さ（enemies の HP・攻撃力に掛ける倍率。かんたん・ふつうは enemies のまま）")]
-        [Min(0.1f)] public float hardEnemyHpRate = 1.6f;
+        [Min(0.1f)] public float hardEnemyHpRate = 1.9f;
         [Min(0f)] public float hardEnemyAttackRate = 2f;
 
         [Header("必殺技（Skin の characters と同じ順。ブロックを消した数でゲージが溜まり、満タンで自動発動）")]
@@ -151,7 +151,7 @@ namespace LineBattle.Game
         [Tooltip("ゲージが満タンになるまでに消すブロックの数（線・連鎖で消した数。必殺技で消した数は数えない）")]
         [Min(1)] public int specialGaugeMax = 100;
         [Tooltip("むずかしいのバトルだけ、specialGaugeMax に掛ける倍率（四捨五入）")]
-        [Min(0.1f)] public float hardBattleSpecialGaugeRate = 4f;
+        [Min(0.1f)] public float hardBattleSpecialGaugeRate = 1f;
         public SpecialTuning easySpecial = new SpecialTuning(49, 1, false);
         public SpecialTuning normalSpecial = new SpecialTuning(21, 1, true);
         public SpecialTuning hardSpecial = new SpecialTuning(10, 2, true);
