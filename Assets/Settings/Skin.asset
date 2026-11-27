@@ -142,7 +142,7 @@ MonoBehaviour:
   toggleCheckmark: {fileID: 21300000, guid: d76c3c8a2ba27bcdda47512bac8f059a, type: 3}
   scrollbarBackground: {fileID: 21300000, guid: 7eee72ed4948816221dde0d1decd647f, type: 3}
   scrollbarHandle: {fileID: 21300000, guid: ee1e4c8be5a54f417b7a9b113ad3a2b3, type: 3}
-  titleLogo: {fileID: 0}
+  titleLogo: {fileID: 21300000, guid: cfdd9e7dafcf423993c92622c1fa3954, type: 3}
   resultClear: {fileID: 21300000, guid: 61a31ab9d00f99f5d8ac851a62efa118, type: 3}
   resultGameOver: {fileID: 21300000, guid: 733f912ea7f45c1aab2b74e8b8f64313, type: 3}
   resultNewRecord: {fileID: 21300000, guid: f120461859acfb6b78460ba51dde878a, type: 3}

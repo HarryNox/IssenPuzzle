@@ -15,7 +15,7 @@ SLOTS = {
     'tutorialConfirmBackground': ('tutorial_confirm', 1920), 'creditsBackground': ('credits', 1920),
     'settingsBackground': ('settings', 1920), 'pauseBackground': ('pause', 1920),
 }
-MOON = (0xc8, 0xba, 0x8c)     # タイトルの月。文字は重ならない（BackgroundTests で確かめる）
+MOON = (0xc8, 0xba, 0x8c)     # タイトルの月。ロゴとの間は check_title_logo.py で測る
 BLOCKS = ['Red', 'Blue', 'Yellow', 'Green', 'Paple', 'Water']
 
 
@@ -46,9 +46,6 @@ for slot, (name, width) in SLOTS.items():
     good = im.size == (width, 1080) and grid and len(colors) <= 10 and worst >= 4.5 and guid
     ok &= good
     print(f"{'OK' if good else 'NG'}  {slot:26} {im.size}  4x4px {'一致' if grid else '崩れ'}  {len(colors)} 色  GUID {'一致' if guid else '不一致'}  白文字 {worst:.1f}")
-empty = re.search(r'^  titleLogo: \{fileID: 0\}', skin, re.M) is not None
-ok &= empty
-print('titleLogo は空:', empty)
 
 base = max(Image.open(os.path.join(DIR, 'puzzle_background.png')).convert('RGB').getcolors())[1]
 for n in BLOCKS:

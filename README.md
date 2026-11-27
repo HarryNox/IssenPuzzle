@@ -1,4 +1,6 @@
-# 線引きパズル × バトル（試作）
+# 一閃パズル（試作）
+
+線を引いてブロックを斬る、線引きパズル × バトルです。
 
 `Docs/spec_v0_6.png` / `Docs/spec_v0_6.html` の仕様をもとに作った試作です。モードは 2 つあります。
 
@@ -7,7 +9,7 @@
 
 **タイトル（スコアアタック／バトル／クレジット／設定）→ 難易度選択 → キャラ選択 →「チュートリアルをプレイする？」→（チュートリアル →）各モード → リザルト** まで通しで遊べます。
 プレイ中は **一時停止**（画面右上の「ポーズ」か **P** キー）、**Esc** でゲームを終了します（サークル共通の `GameQuitHandler`）。
-見た目の素材は、タイトルロゴのほかはすべてドット絵が入っています（ブロック・自機のキャラ・敵・カーソル・UI・背景・アプリアイコンと、日本語のドットフォント）。`Assets/Settings/Skin.asset` のスロットに別の画像を入れると、その画像で表示されます。
+見た目の素材は、すべてドット絵が入っています（タイトルロゴ・ブロック・自機のキャラ・敵・カーソル・UI・背景・アプリアイコンと、日本語のドットフォント）。`Assets/Settings/Skin.asset` のスロットに別の画像を入れると、その画像で表示されます。
 スロットが空の間は、遊ぶのに必要な最小限だけを表示します（下の「スロットが空のときの表示」）。
 
 ![スコアアタック（線を引いている最中）](Docs/screenshots/score_attack_drawing_line.png)
@@ -420,7 +422,7 @@ Inspector で編集するとそのまま反映されます（コードの変更�
 
 ## 素材の差し替え手順 — `Assets/Settings/Skin.asset`
 
-見た目の画像（Sprite）の参照は **すべて `Skin.asset` 1 か所** に集まっています。今入っているのはブロック 6 色（`Assets/Art/Blocks/`）・自機のキャラ 2 人（`Assets/Art/Characters/`）・敵 6 体（`Assets/Art/Enemies/`）・カーソル（`Assets/Art/Cursor/`）・UI（`Assets/Art/UI/`）・背景（`Assets/Art/Backgrounds/`）で、空なのは `titleLogo` だけです。
+見た目の画像（Sprite）の参照は **すべて `Skin.asset` 1 か所** に集まっています。今入っているのはブロック 6 色（`Assets/Art/Blocks/`）・自機のキャラ 2 人（`Assets/Art/Characters/`）・敵 6 体（`Assets/Art/Enemies/`）・カーソル（`Assets/Art/Cursor/`）・UI（`Assets/Art/UI/`）・背景（`Assets/Art/Backgrounds/`）・タイトルロゴ（`Assets/Art/UI/Logo/`）で、空のスロットはありません。
 
 1. 作った PNG を **`Assets/Art/` の下**（サブフォルダでもよい。例：`Assets/Art/Blocks/`）に置く。
 2. 読み込みの設定は**自動でドット絵向けになります**（下の「Art/ の画像の自動設定」）。`Assets/Art/` の外に置いた時だけ、Inspector で Texture Type を `Sprite (2D and UI)`、Sprite Mode を Single にして Apply。
@@ -499,9 +501,18 @@ Inspector で編集するとそのまま反映されます（コードの変更�
 - 16:9 でない画面で余る所には、画像の端の 1 列の色がそのまま外へ伸びます（`UIFactory.CreateBackground`。画像の Wrap Mode が Clamp の時）。端の近くには細かい物を置かないときれいに伸びます。
 - `python3 Tools/make_backgrounds.py`（Pillow）で作り直せます（何度作っても同じ画像）。`python3 Tools/check_backgrounds.py`（Pillow・numpy）で、大きさ・ドットの大きさ・色数・割り当て・コントラスト比を測ります。
 
+### タイトルロゴ — `Assets/Art/UI/Logo/`
+
+![タイトル](Docs/screenshots/title.png)
+
+- `title_logo.png`（1200x400、透過）。**1 ドット = 画面の 4px**（UI・背景と同じ）で、300x100 のドットで描いています。アルファは 0 か 255 だけ、色は 8 色（墨の縁・影、「一閃」の生成りと金、「パズル」の朱 2 色、斬撃の白と水色）。
+- 文字はフォントを貼らずに線で描き起こしています。「一閃」を斬撃の光が斜めに走り、線より上の側が少しずれます。1280x720 の画面でも 1 ドット = 2.7px で、縁取りで読めます。
+- タイトルでは中心 (960, 760) に等倍で出ます。背景の右上の月とは 168px 離れています（16:9 でない画面でも、1920x1080 の枠ごと縮むので同じ）。
+- `python3 Tools/make_title_logo.py`（Pillow）で作り直せます（何度作っても同じ画像）。`--preview 確認画像.png` で、タイトルの背景に重ねた等倍・1280x720・拡大を並べた 1 枚も書き出します。`python3 Tools/check_title_logo.py`（Pillow・numpy）で、大きさ・ドットの大きさ・アルファ・色数・割り当て・月との間を測ります。
+
 ### スロットが空のときの表示
 
-今は空なのはロゴだけです。画像を外した時は次の表示になります。
+今は空のスロットはありません。画像を外した時は次の表示になります。
 
 | 部分 | スロットが空のとき |
 | --- | --- |
@@ -543,7 +554,7 @@ Inspector で編集するとそのまま反映されます（コードの変更�
 | `startButton` 〜 `titleButton`、`characterDecideButton`（キャラ選択の「決定」）、`scoreAttackButton` / `battleButton` / `creditsButton` / `settingsButton` / `backButton` / `tutorialYesButton` / `tutorialNoButton` | 400x120（タイトルの 4 つは 400x100） | ボタン個別の画像。`normal` を入れると**文字なしで**その画像だけを表示。`pressed` は押下時（`startButton` は今は使っていません） |
 | `tutorialNextButton` / `tutorialStartButton` / `tutorialSkipButton` | 220x90 | チュートリアルの「次へ」／最後のステップの「はじめる」（空なら「次へ」の画像のまま）／「スキップ」 |
 | `sliderBackground` / `sliderFill` / `sliderHandle`、`toggleBackground` / `toggleCheckmark`、`scrollbarBackground` / `scrollbarHandle` | 600x40 ほか | 設定のスライダー・トグル、クレジットのスクロールバー。空なら Unity 標準 |
-| `titleLogo` | 1200x400 | タイトルのロゴ |
+| `titleLogo` | 1200x400 | タイトルのロゴ（入っているのは `Assets/Art/UI/Logo/title_logo.png`） |
 | `resultClear` / `resultGameOver` | 1000x300 | 入れると「CLEAR」「GAME OVER」の文字の代わりに表示 |
 | `resultNewRecord` | 1000x150 | 入れると「ハイスコア更新」の文字の代わりに表示 |
 | `cursorStyles[]`（`fill` / `outline` / `fillPressed` / `outlinePressed` / `hotspot` / `size`）、`cursorScalesWithScreen` | 16x16〜64x64 など | ゲーム内カーソルの種類（上の「ゲーム内カーソル」）。設定が ON の時だけ使う。初期値は同梱の刀・矢印 |
@@ -577,7 +588,7 @@ Assets/
   Art/Enemies/      敵の画像（敵ごとのフォルダに 4 ポーズ。Skin.asset の enemies）
   Art/Cursor/       ゲーム内カーソルの画像（刀・矢印の塗り／縁取り）
   Art/Backgrounds/  背景のドット絵 9 枚（Skin.asset の ○○Background。Tools/make_backgrounds.py で描く）
-  Art/UI/           UI のドット絵（盤面・HP バー・パネル・ボタン・スライダーなど・リザルトの文字・押している間のカーソル・アプリアイコン）とドットフォント
+  Art/UI/           UI のドット絵（タイトルロゴ・盤面・HP バー・パネル・ボタン・スライダーなど・リザルトの文字・押している間のカーソル・アプリアイコン）とドットフォント
   Audio/BGM/        BGM 6 曲（Sound.asset の BGM。リザルトの 3 曲は Tools/make_result_bgm.py で合成）
   Audio/SE/         SE 18 種（Sound.asset の SE。Tools/make_se.py で合成）
   Resources/        SlashEffect.asset（斬る演出の画像スロット・時間・ドットの大きさ）
@@ -587,6 +598,7 @@ Assets/
 Tools/
   make_se.py        SE 18 種を合成するスクリプト（check_se.py は長さ・音量・同時発音などの測定）
   make_backgrounds.py  背景 9 枚を描くスクリプト（check_backgrounds.py は大きさ・色数・コントラスト比などの測定）
+  make_title_logo.py  タイトルロゴを描くスクリプト（check_title_logo.py はドットの大きさ・色数・透過・月との間などの測定）
   make_result_bgm.py  リザルトの BGM 3 曲を合成するスクリプト（check_result_bgm.py は長さ・継ぎ目・音量などの測定）
   balance_sim.py    敵の強さの測定（Core のコードで自動で遊ばせて勝率・本数・連鎖数を出す。balance_sim/Program.cs が本体）
 Docs/
@@ -619,7 +631,8 @@ PlayMode テストは PlayerPrefs の代わりにメモリ上の保存先を使�
 "$UNITY" -batchmode -quit -projectPath . -buildTarget OSXUniversal -executeMethod LineBattle.EditorTools.BuildScript.BuildMac   # Build/Mac/LineBattlePuzzle.app
 ```
 
-- シーンは `Assets/Scenes/Main.unity` だけ。製品名 `LineBattlePuzzle`（仮）、会社名などは今のままです。
+- シーンは `Assets/Scenes/Main.unity` だけ。製品名（ウィンドウ・メニューバー・Dock に出る名前）は **一閃パズル**、会社名は `LineBattlePuzzle` のままです。書き出すファイル名は英数字の `LineBattlePuzzle.exe` / `LineBattlePuzzle.app` のままにしています（zip で配る時などに日本語のファイル名が化けないように）。
+- 保存データ（ハイスコア・設定。PlayerPrefs）の置き場所：Mac のビルドはバンドル ID（`com.LineBattlePuzzle.LineBattlePuzzle` に固定）で決まるので、製品名を変える前の物がそのまま読めます。Windows のビルドはレジストリの `HKCU\Software\LineBattlePuzzle\一閃パズル` になり、製品名を変える前の `…\LineBattlePuzzle\LineBattlePuzzle` の値は引き継ぎません。エディタは `~/Library/Preferences/unity.LineBattlePuzzle.一閃パズル.plist`（Mac）です。
 - 起動はフルスクリーン（設定で切り替え）。Esc で終了します。
 - 起動確認用に、引数 `-lbp-smoke` を付けて起動すると、タイトル → スコアアタックで 1 本引く → 一時停止 → 再開 → タイトル と自動で進めて終了します（ふだんの起動には影響しません）。
-  例：`Build/Mac/LineBattlePuzzle.app/Contents/MacOS/LineBattlePuzzle -batchmode -nographics -lbp-smoke -logFile smoke.log`
+  例：`Build/Mac/LineBattlePuzzle.app/Contents/MacOS/一閃パズル -batchmode -nographics -lbp-smoke -logFile smoke.log`

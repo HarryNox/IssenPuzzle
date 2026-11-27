@@ -14,9 +14,6 @@ namespace LineBattle.Tests
     {
         private const string UiDir = "Assets/Art/UI";
 
-        /// <summary>まだ空のスロット（ロゴはユーザーが作る）。</summary>
-        private static readonly string[] EmptySlots = { "titleLogo" };
-
         private static SkinConfig Skin => AssetDatabase.LoadAssetAtPath<SkinConfig>("Assets/Settings/Skin.asset");
 
         /// <summary>Skin の UI のスロット（名前と画像）。ブロック・キャラ・敵は別のテストで確かめる。</summary>
@@ -39,13 +36,13 @@ namespace LineBattle.Tests
         }
 
         [Test]
-        public void Every_ui_slot_is_filled_except_logo()
+        public void Every_ui_slot_is_filled()
         {
             var empty = Slots().Where(s => s.sprite == null).Select(s => s.name).ToList();
             Debug.Log($"[UiArt] 入っているスロット {Slots().Count(s => s.sprite != null)}：\n" +
                       string.Join("\n", Slots().Where(s => s.sprite != null).Select(s => $"{s.name} = {AssetDatabase.GetAssetPath(s.sprite)}")) +
                       $"\n空のスロット {empty.Count}：" + string.Join(", ", empty));
-            Assert.That(empty, Is.EquivalentTo(EmptySlots));
+            Assert.That(empty, Is.Empty);
             foreach (var s in Slots().Where(s => s.sprite != null && !BackgroundArtTests.Files.ContainsKey(s.name)))
                 Assert.That(AssetDatabase.GetAssetPath(s.sprite), Does.StartWith(UiDir + "/"), s.name);
 
@@ -117,6 +114,47 @@ namespace LineBattle.Tests
                         start = y + 1;
                     }
             return min;
+        }
+
+        private static Color32[] LoadPixels(string path, out int w, out int h)
+        {
+            var tex = new Texture2D(2, 2);
+            Assert.That(tex.LoadImage(File.ReadAllBytes(path)), Is.True, path);
+            var px = tex.GetPixels32();
+            w = tex.width;
+            h = tex.height;
+            Object.DestroyImmediate(tex);
+            return px;
+        }
+
+        [Test]
+        public void Title_logo_is_transparent_pixel_art_clear_of_the_moon()
+        {
+            const string path = UiDir + "/Logo/title_logo.png";
+            Assert.That(AssetDatabase.GetAssetPath(Skin.titleLogo), Is.EqualTo(path));
+            Assert.That(Skin.titleLogo.rect.size, Is.EqualTo(new Vector2(1200, 400)));
+            var logo = LoadPixels(path, out int w, out int h);
+            Assert.That(logo.Count(p => p.a == 0), Is.GreaterThan(w * h / 2), "透過");
+            Assert.That(logo.Where(p => p.a == 255).Select(p => (p.r << 16) | (p.g << 8) | p.b).Distinct().Count(), Is.LessThanOrEqualTo(10), "色数");
+            for (int y = 0; y < h; y++)
+                for (int x = 0; x < w; x++)
+                    if (!logo[y * w + x].Equals(logo[(y - y % 4) * w + x - x % 4]))
+                        Assert.Fail($"1 ドット = 4px になっていない ({x}, {y})");
+
+            var bg = LoadPixels("Assets/Art/Backgrounds/title_background.png", out int bw, out _);
+            var moon = new Color32(0xc8, 0xba, 0x8c, 255);
+            int ox = 960 - w / 2, oy = 760 - h / 2;
+            var moonPx = Enumerable.Range(0, bg.Length).Where(i => bg[i].Equals(moon)).Select(i => new Vector2(i % bw, i / bw)).ToList();
+            Assert.That(moonPx, Is.Not.Empty);
+            var center = new Vector2(moonPx.Average(m => m.x), moonPx.Average(m => m.y));
+            float radius = moonPx.Max(m => Vector2.Distance(m, center));
+            float nearest = float.MaxValue;
+            for (int y = 0; y < h; y++)
+                for (int x = 0; x < w; x++)
+                    if (logo[y * w + x].a == 255)
+                        nearest = Mathf.Min(nearest, Vector2.Distance(center, new Vector2(ox + x, oy + y)) - radius);
+            Debug.Log($"[UiArt] ロゴと月の間 {nearest:0}px");
+            Assert.That(nearest, Is.GreaterThanOrEqualTo(64f), "月と重ならない");
         }
 
         [Test]
