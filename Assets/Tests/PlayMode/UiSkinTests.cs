@@ -128,6 +128,13 @@ namespace LineBattle.Tests
             foreach (var b in _root.GetComponentsInChildren<Button>(true))
             {
                 Assert.That(b.transition, Is.EqualTo(Selectable.Transition.SpriteSwap), b.name);
+                if (b.name == "Button_ReturnTitleYes" || b.name == "Button_ReturnTitleNo")
+                {
+                    Assert.That(((Image)b.targetGraphic).sprite, Is.SameAs(_root.Skin.buttonNormal), b.name + " 共通のボタン画像");
+                    Assert.That(b.spriteState.pressedSprite, Is.SameAs(_root.Skin.buttonPressed), b.name);
+                    Assert.That(b.GetComponentInChildren<Text>(true), Is.Not.Null, b.name + " 文字を重ねる");
+                    continue;
+                }
                 Assert.That(b.GetComponentInChildren<Text>(true), Is.Null, b.name + " 文字は画像に入っている");
                 var img = (Image)b.targetGraphic;
                 Assert.That(img.sprite.rect.size, Is.EqualTo(img.rectTransform.sizeDelta), b.name + " 等倍で出る");

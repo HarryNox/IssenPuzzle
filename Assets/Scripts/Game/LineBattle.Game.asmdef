@@ -3,6 +3,7 @@
     "rootNamespace": "LineBattle.Game",
     "references": [
         "LineBattle.Core",
+        "LineBattle.Common",
         "UnityEngine.UI"
     ],
     "includePlatforms": [],

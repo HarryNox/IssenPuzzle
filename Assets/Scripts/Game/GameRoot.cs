@@ -89,6 +89,7 @@ namespace LineBattle.Game
         private Text _resultStatsText;
         private CharacterView _resultCharacter;
         private GameObject _pause;
+        private GameObject _returnTitleConfirm;
         private readonly Text[] _difficultyHighScores = new Text[3];
         private readonly Image[] _difficultyHighScorePlates = new Image[3];
         private bool _settingsFromPause;
@@ -165,8 +166,16 @@ namespace LineBattle.Game
         /// <summary>一時停止から設定を開いている（「戻る」で一時停止に戻る）。</summary>
         public bool IsPauseSettingsOpen => IsPaused && _settingsFromPause;
 
-        /// <summary>一時停止のキー（P）。テストで差し替える。Esc はサークル共通の終了（GameQuitHandler）に使うので使わない。</summary>
+        public bool IsReturnTitleConfirmOpen { get; private set; }
+
+        public bool IsPlayStopped => IsPaused || IsReturnTitleConfirmOpen;
+
+        /// <summary>一時停止のキー（P）。テストで差し替える。</summary>
         public Func<bool> PauseKeyPressed = () => Input.GetKeyDown(KeyCode.P);
+
+        public Func<bool> EscapeKeyPressed = () => Input.GetKeyDown(KeyCode.Escape);
+
+        public Action QuitGame = GameQuitHandler.QuitGame;
 
         /// <summary>タイトルで選んだモード（難易度選択・確認・リトライで使う）。</summary>
         public GameMode SelectedMode { get; private set; } = GameMode.ScoreAttack;
@@ -241,6 +250,7 @@ namespace LineBattle.Game
             BuildCredits();
             BuildSettings();
             BuildPause();
+            BuildReturnTitleConfirm();
             ShowTitle();
             if (SmokeRunner.Requested()) gameObject.AddComponent<SmokeRunner>().Init(this);
         }
@@ -249,11 +259,14 @@ namespace LineBattle.Game
         {
             // 一時停止のまま破棄されても時間を止めたままにしない
             Time.timeScale = 1f;
+            GameQuitHandler.SetIsEnabled(true);
         }
 
         private void Update()
         {
-            if (PauseKeyPressed != null && PauseKeyPressed()) TogglePause();
+            GameQuitHandler.SetIsEnabled(false);
+            if (EscapeKeyPressed != null && EscapeKeyPressed()) HandleEscape();
+            else if (PauseKeyPressed != null && PauseKeyPressed()) TogglePause();
         }
 
         private UIFactory CreateFactory() =>
@@ -314,6 +327,7 @@ namespace LineBattle.Game
             _ui.CreateButton("Button_Battle", t, skin.battleButton, "バトル", 960, 330, () => ShowDifficultySelect(GameMode.Battle), 400, 100);
             _ui.CreateButton("Button_Credits", t, skin.creditsButton, "クレジット", 960, 210, ShowCredits, 400, 100);
             _ui.CreateButton("Button_Settings", t, skin.settingsButton, "設定", 960, 90, ShowSettings, 400, 100);
+            _ui.CreateText("EscQuitHint", t, "ESCでゲーム終了", 32, 1680, 48, 400, 48, TextAnchor.LowerRight);
         }
 
         private void BuildDifficultySelect()
@@ -580,6 +594,18 @@ namespace LineBattle.Game
             _ui.CreateButton("Button_PauseTitle", t, skin.pauseTitleButton, "タイトルへ", 960, 230, ShowTitle);
         }
 
+        private void BuildReturnTitleConfirm()
+        {
+            _returnTitleConfirm = CreateScreen("ReturnTitleConfirmScreen");
+            var t = _returnTitleConfirm.transform;
+            UIFactory.CreateImage("ReturnTitleConfirmShade", t, null, new Color(0f, 0f, 0f, 0.6f), 960, 540, 1920, 1080, raycast: true);
+            UIFactory.CreateSkinImage("ReturnTitleConfirmPanel", t, skin.tutorialConfirmPanel, 960, 540, 1200, 600);
+            _ui.CreateText("ReturnTitleConfirmText", t, "タイトル画面に戻りますか？", 56, 960, 660, 1100, 100);
+            _ui.CreateText("ReturnTitleConfirmNote", t, "いまのプレイは記録されません", 36, 960, 570, 1100, 60);
+            _ui.CreateButton("Button_ReturnTitleYes", t, null, "はい", 740, 420, ShowTitle);
+            _ui.CreateButton("Button_ReturnTitleNo", t, null, "いいえ", 1180, 420, CloseReturnTitleConfirm);
+        }
+
         /// <summary>設定画面の部品を、保存されている値に合わせる（保存はしない）。</summary>
         private void RefreshSettingsWidgets()
         {
@@ -618,6 +644,7 @@ namespace LineBattle.Game
 
         private void SetScreen(ScreenId id)
         {
+            HideReturnTitleConfirm();
             ClosePause();
             Current = id;
             _title.SetActive(id == ScreenId.Title);
@@ -756,7 +783,7 @@ namespace LineBattle.Game
                 screen = score;
             }
             rt.gameObject.AddComponent<CanvasGroup>();
-            // 一時停止（Esc はサークル共通の終了に使うので、画面のボタンと P キー）
+            // 一時停止（画面のボタンと P キー）
             _ui.CreateButton("Button_Pause", rt, skin.pauseButton, "ポーズ", 1795, 940, Pause, 220, 90);
             return screen;
         }
@@ -802,6 +829,7 @@ namespace LineBattle.Game
 
         public void TogglePause()
         {
+            if (IsReturnTitleConfirmOpen) return;
             if (IsPauseSettingsOpen) return; // 設定を開いている間は「戻る」で一時停止に戻る
             if (IsPaused) Resume();
             else Pause();
@@ -810,7 +838,7 @@ namespace LineBattle.Game
         /// <summary>プレイ中なら一時停止する（演出の途中でも時間ごと止める）。</summary>
         public void Pause()
         {
-            if (IsPaused || Play == null || !IsPlayScreen(Current)) return;
+            if (IsPaused || IsReturnTitleConfirmOpen || Play == null || !IsPlayScreen(Current)) return;
             IsPaused = true;
             _settingsFromPause = false;
             Time.timeScale = 0f;
@@ -865,6 +893,74 @@ namespace LineBattle.Game
             group.alpha = visible ? 1f : 0f;
             group.blocksRaycasts = visible;
             group.interactable = visible;
+        }
+
+        // ---------------------------------------------------------------- Esc
+
+        public void HandleEscape()
+        {
+            if (IsReturnTitleConfirmOpen)
+            {
+                CloseReturnTitleConfirm();
+                return;
+            }
+            if (IsPauseSettingsOpen)
+            {
+                SettingsBack();
+                return;
+            }
+            switch (Current)
+            {
+                case ScreenId.Title:
+                    QuitGame?.Invoke();
+                    break;
+                case ScreenId.Tutorial:
+                case ScreenId.Battle:
+                case ScreenId.ScoreAttack:
+                    OpenReturnTitleConfirm();
+                    break;
+                case ScreenId.DifficultySelect:
+                case ScreenId.Result:
+                case ScreenId.Credits:
+                    ShowTitle();
+                    break;
+                case ScreenId.CharacterSelect:
+                    ShowDifficultySelect(SelectedMode);
+                    break;
+                case ScreenId.TutorialConfirm:
+                    if (skin.CharacterCount <= 1) ShowDifficultySelect(SelectedMode);
+                    else ShowCharacterSelect(SelectedMode, LastDifficulty);
+                    break;
+                case ScreenId.Settings:
+                    SettingsBack();
+                    break;
+            }
+        }
+
+        public void OpenReturnTitleConfirm()
+        {
+            if (IsReturnTitleConfirmOpen || Play == null || !IsPlayScreen(Current)) return;
+            IsReturnTitleConfirmOpen = true;
+            Time.timeScale = 0f;
+            Play.CancelLine();
+            _returnTitleConfirm.SetActive(true);
+            _returnTitleConfirm.transform.SetAsLastSibling();
+            Sound.PlaySe(SoundCue.Pause);
+        }
+
+        public void CloseReturnTitleConfirm()
+        {
+            if (!IsReturnTitleConfirmOpen) return;
+            HideReturnTitleConfirm();
+            Sound.PlaySe(SoundCue.Resume);
+        }
+
+        private void HideReturnTitleConfirm()
+        {
+            if (_returnTitleConfirm != null) _returnTitleConfirm.SetActive(false);
+            if (!IsReturnTitleConfirmOpen) return;
+            IsReturnTitleConfirmOpen = false;
+            if (!IsPaused) Time.timeScale = 1f;
         }
 
         /// <summary>画像があれば画像だけ、無ければ標準の文字で出す。</summary>

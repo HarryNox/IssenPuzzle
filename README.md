@@ -8,7 +8,7 @@
 - **バトル**：敵 6 体（ちょうちん → しずく → ひとだま → かべくん → おに → うらおに）と順に戦う。
 
 **タイトル（スコアアタック／バトル／クレジット／設定）→ 難易度選択 → キャラ選択 →「チュートリアルをプレイする？」→（チュートリアル →）各モード → リザルト** まで通しで遊べます。
-プレイ中は **一時停止**（画面右上の「ポーズ」か **P** キー）、**Esc** でゲームを終了します（サークル共通の `GameQuitHandler`）。
+プレイ中は **一時停止**（画面右上の「ポーズ」か **P** キー）。**Esc** はタイトル画面でゲームを終了し（サークル共通の `GameQuitHandler`）、プレイ中は「タイトル画面に戻りますか？」を出します。
 見た目の素材は、すべてドット絵が入っています（タイトルロゴ・ブロック・自機のキャラ・敵・カーソル・UI・背景・アプリアイコンと、日本語のドットフォント）。`Assets/Settings/Skin.asset` のスロットに別の画像を入れると、その画像で表示されます。
 スロットが空の間は、遊ぶのに必要な最小限だけを表示します（下の「スロットが空のときの表示」）。
 
@@ -38,8 +38,37 @@
 
 | キー | 結果 |
 | --- | --- |
-| **Esc** | ゲームを終了（サークル共通の `Assets/Scripts/Common/GameQuitHandler.cs`。中身は配布されたまま。エディタでは Play を止める）。ゲーム側では Esc を他の用途に使いません |
+| **Esc** | 画面ごとに次のとおり（下の「Esc の動き」） |
 | **P** | プレイ中（スコアアタック・バトル・チュートリアル）に一時停止／再開。画面右上の「ポーズ」ボタンでも同じ |
+
+### Esc の動き
+
+| 画面 | Esc |
+| --- | --- |
+| タイトル | ゲームを終了（エディタでは Play を止める）。画面の右下に「ESCでゲーム終了」 |
+| プレイ中（スコアアタック・バトル・チュートリアル） | 「タイトル画面に戻りますか？」を出す。**はい** → タイトル（そのプレイのスコアは記録しない）、**いいえ** か **もう一度 Esc** → そのまま続き |
+| 一時停止 | 一時停止の上に同じ確認を出す。いいえ・もう一度 Esc で一時停止に戻る |
+| 一時停止から開いた設定 | 一時停止に戻る（「戻る」と同じ） |
+| 難易度選択・クレジット・設定・リザルト | タイトルへ（「戻る」「タイトルへ」と同じ） |
+| キャラ選択 | 難易度選択へ（「戻る」と同じ） |
+| チュートリアルをプレイする？ | キャラ選択へ（キャラが 1 人以下なら難易度選択へ） |
+
+- 確認を出している間は、一時停止と同じく演出の途中でもその場で時間ごと止まり（`Time.timeScale = 0`）、引いている途中の線は取り消します。盤面は暗くして見せたままです。確認中は P・「ポーズ」では一時停止しません。
+- 確認のパネルは `Skin.asset` の `tutorialConfirmPanel`、ボタンは共通のボタン画像（`buttonNormal` / `buttonPressed`）に文字です。
+- 終了はサークル共通の `Assets/Scripts/Common/GameQuitHandler.cs`（中身は配布されたまま）の `QuitGame` を呼びます。Esc を画面ごとに振り分けるため、ゲームの間は `GameQuitHandler.SetIsEnabled(false)` で GameQuitHandler 自身の Esc での終了を止めています。ゲーム側のコードから呼べるように、`Common/` に asmdef（`LineBattle.Common`）を置いています。
+
+| プレイ中の確認 | 一時停止からの確認 |
+| --- | --- |
+| ![](Docs/screenshots/return_title_confirm.png) | ![](Docs/screenshots/return_title_confirm_from_pause.png) |
+
+## 起動時のロゴ（スプラッシュ）
+
+ビルドの起動時に、Unity のロゴと一緒にソフトメディア研究会のロゴ（`Assets/Splash/SofumeLogo_BlackTextAlpha_1920x1080.png`。黒い文字＋透過）を 2 秒出します（Player Settings → Splash Image の Logos。Draw Mode は Unity Logo Below）。
+黒い文字が読めるように、背景は明るい色（#F5F3EE）、Unity のロゴは Dark on Light にしています。
+
+![サークルのロゴと背景色の合成（Unity のロゴは実際のスプラッシュで下に出る）](Docs/screenshots/splash_logo_preview.png)
+
+- `Docs/screenshots/splash_logo_preview.png` は、ロゴの画像を背景色に重ねただけのプレビューです（実際のスプラッシュはビルドしたアプリでだけ出ます）。
 
 ## 操作（PC・マウス）
 
@@ -583,7 +612,7 @@ Assets/
   Scripts/Game/     画面と演出（MonoBehaviour / uGUI）。PuzzleScreen（盤面の表示と入力）を BattleScreen と
                     ScoreAttackScreen が使う。設定・ハイスコアの保存（SaveData）、音（SoundPlayer）、カーソル（GameCursor）、
                     GameConfig・SkinConfig・SoundConfig・CreditsConfig・TutorialConfig の定義
-  Scripts/Common/   サークル共通の GameQuitHandler（Esc で終了。配布されたままの中身）
+  Scripts/Common/   サークル共通の GameQuitHandler（終了。配布されたままの中身）と、ゲーム側から呼ぶための asmdef
   Scripts/Editor/   設定アセット・シーンを作るエディタ用スクリプト、ビルド（BuildScript）、Art/ の画像のドット絵向け読み込み設定（PixelArtImporter）
   Settings/         GameConfig.asset（数値）、Skin.asset（画像）、Sound.asset（音）、Credits.asset（クレジットの文章）、
                     Tutorial.asset（チュートリアルの案内文）
@@ -596,9 +625,10 @@ Assets/
   Audio/BGM/        BGM 6 曲（Sound.asset の BGM。リザルトの 3 曲は Tools/make_result_bgm.py で合成）
   Audio/SE/         SE 18 種（Sound.asset の SE。Tools/make_se.py で合成）
   Resources/        SlashEffect.asset（斬る演出の画像スロット・時間・ドットの大きさ）
+  Splash/           起動時のロゴ（ソフトメディア研究会）
   Scenes/Main.unity 起動シーン（カメラと GameRoot だけ。画面はコードで組み立てる）
   Tests/EditMode/   ルールのテスト
-  Tests/PlayMode/   画面を動かすテスト（線を引く操作の模擬、遷移、チュートリアル、ハイスコア、設定の保存、BGM の切り替え、SE、スクリーンショット）
+  Tests/PlayMode/   画面を動かすテスト（線を引く操作の模擬、遷移、Esc、チュートリアル、ハイスコア、設定の保存、BGM の切り替え、SE、スクリーンショット）
 Tools/
   make_se.py        SE 18 種を合成するスクリプト（check_se.py は長さ・音量・同時発音などの測定）
   make_backgrounds.py  背景 9 枚を描くスクリプト（check_backgrounds.py は大きさ・色数・コントラスト比などの測定）
@@ -637,6 +667,6 @@ PlayMode テストは PlayerPrefs の代わりにメモリ上の保存先を使�
 
 - シーンは `Assets/Scenes/Main.unity` だけ。製品名（ウィンドウ・メニューバー・Dock に出る名前）は **一閃パズル**、会社名は `LineBattlePuzzle` のままです。書き出すファイル名は英数字の `LineBattlePuzzle.exe` / `LineBattlePuzzle.app` のままにしています（zip で配る時などに日本語のファイル名が化けないように）。
 - 保存データ（ハイスコア・設定。PlayerPrefs）の置き場所：Mac のビルドはバンドル ID（`com.LineBattlePuzzle.LineBattlePuzzle` に固定）で決まるので、製品名を変える前の物がそのまま読めます。Windows のビルドはレジストリの `HKCU\Software\LineBattlePuzzle\一閃パズル` になり、製品名を変える前の `…\LineBattlePuzzle\LineBattlePuzzle` の値は引き継ぎません。エディタは `~/Library/Preferences/unity.LineBattlePuzzle.一閃パズル.plist`（Mac）です。
-- 起動はフルスクリーン（設定で切り替え）。Esc で終了します。
+- 起動時に Unity とソフトメディア研究会のロゴが出ます。起動はフルスクリーン（設定で切り替え）。タイトル画面で Esc を押すと終了します。
 - 起動確認用に、引数 `-lbp-smoke` を付けて起動すると、タイトル → スコアアタックで 1 本引く → 一時停止 → 再開 → タイトル と自動で進めて終了します（ふだんの起動には影響しません）。
   例：`Build/Mac/LineBattlePuzzle.app/Contents/MacOS/一閃パズル -batchmode -nographics -lbp-smoke -logFile smoke.log`

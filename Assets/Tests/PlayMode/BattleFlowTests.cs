@@ -240,11 +240,12 @@ namespace LineBattle.Tests
             foreach (var bg in screenBgs) Assert.That(bg.enabled, Is.False, bg.transform.parent.name + " の背景");
             Assert.That(FindImage("Logo").enabled, Is.False);
             Assert.That(FindImage("TutorialConfirmPanel").enabled, Is.False);
+            Assert.That(FindImage("ReturnTitleConfirmPanel").enabled, Is.False);
             Assert.That(FindImage("CreditsScroll").enabled, Is.False, "Scroll View 標準の下地も描かない");
             var texts = _root.GetComponentsInChildren<Text>(true).Select(t => t.text).Where(t => !string.IsNullOrEmpty(t)).ToList();
             Assert.That(texts, Is.EquivalentTo(new[]
                 {
-                    "スコアアタック", "バトル", "クレジット", "設定",
+                    "スコアアタック", "バトル", "クレジット", "設定", "ESCでゲーム終了",
                     "かんたん", "ふつう", "むずかしい", "戻る",
                     "キャラクターを選ぶ", "決定", "戻る",
                     "チュートリアルをプレイする？", "する", "しない",
@@ -252,6 +253,7 @@ namespace LineBattle.Tests
                     "戻る",
                     "BGM", "SE", "ゲーム内カーソルの適用", "カーソルの種類", "刀", "矢印", "カーソルの色", "カーソルの大きさ", "フルスクリーン", "戻る",
                     "一時停止", "再開", "リトライ", "設定", "タイトルへ",
+                    "タイトル画面に戻りますか？", "いまのプレイは記録されません", "はい", "いいえ",
                 }),
                 "文字はボタン名と、機能に必要な最小限のラベルだけ");
 
@@ -264,7 +266,7 @@ namespace LineBattle.Tests
 
             // ボタンは Unity 標準 UI の見た目
             var buttons = _root.GetComponentsInChildren<Button>(true);
-            Assert.That(buttons.Length, Is.EqualTo(20), "一時停止の 4 つを含む");
+            Assert.That(buttons.Length, Is.EqualTo(22), "一時停止の 4 つ・タイトルに戻る確認の 2 つを含む");
             foreach (var b in buttons)
             {
                 var img = (Image)b.targetGraphic;

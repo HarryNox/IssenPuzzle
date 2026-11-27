@@ -127,10 +127,10 @@ namespace LineBattle.Tests
             yield return null;
         }
 
-        // ------------------------------------------------------------ Esc で終了（サークル共通の GameQuitHandler）
+        // ------------------------------------------------------------ サークル共通の GameQuitHandler（Esc の振り分けは EscapeKeyTests）
 
         [UnityTest]
-        public IEnumerator Game_quit_handler_is_running_and_pause_does_not_use_escape()
+        public IEnumerator Game_quit_handler_is_installed()
         {
             var type = AppDomain.CurrentDomain.GetAssemblies()
                 .Select(a => a.GetType("GameQuitHandler", false))

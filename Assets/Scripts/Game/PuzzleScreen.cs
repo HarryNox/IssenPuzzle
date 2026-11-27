@@ -124,7 +124,7 @@ namespace LineBattle.Game
         /// <summary>線を1本引いてターンを進める。ターンが始まったら演出を始めて true。</summary>
         protected abstract bool PlayLine(Vec2 start, Vec2 end);
 
-        public bool AcceptsInput => !IsBusy && !InputLocked && IsPlayable && (Root == null || !Root.IsPaused);
+        public bool AcceptsInput => !IsBusy && !InputLocked && IsPlayable && (Root == null || !Root.IsPlayStopped);
 
         /// <summary>予告（またはヒント）で光っているマス。</summary>
         public List<Cell> PreviewedCells
