@@ -12,5 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 6ee1283f5eb44454ba85855f070b4ce2, type: 3}
   m_Name: Credits
   m_EditorClassIdentifier: LineBattle.Game::LineBattle.Game.CreditsConfig
-  text: "\u3053\u3053\u306B\u8868\u793A\u3059\u308B\u6587\u7AE0\u306F Assets/Settings/Credits.asset
-    \u306E Text \u3067\u66F8\u304D\u63DB\u3048\u3089\u308C\u307E\u3059\u3002"
+  text: "\u4E00\u9583\u30D1\u30BA\u30EB\n\n\u6240\u5C5E\n\u5343\u8449\u5DE5\u696D\u5927\u5B66
+    \u30BD\u30D5\u30C8\u30E1\u30C7\u30A3\u30A2\u7814\u7A76\u4F1A\n\n\u4F01\u753B\u30FB\u88FD\u4F5C\u30FB\u7D20\u6750\nHarryNox
+    & claude\n\n\u4F7F\u7528\u30C4\u30FC\u30EB\nUnity\n\n\u4F7F\u7528\u30D5\u30A9\u30F3\u30C8\nDotGothic16\uFF08Fontworks
+    / SIL Open Font License 1.1\uFF09\n\nThank you for playing !!"
