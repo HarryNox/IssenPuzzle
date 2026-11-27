@@ -64,8 +64,10 @@ namespace LineBattle.Tests
         [TestCase(4)]
         [TestCase(5)]
         [TestCase(6)]
-        public void Refill_never_creates_a_match_with_new_blocks(int colorCount)
+        public void Refill_picks_every_color_evenly_without_avoiding_matches(int colorCount)
         {
+            var counts = new int[colorCount];
+            int total = 0, refillsWithMatch = 0;
             for (int seed = 1; seed <= 300; seed++)
             {
                 var rng = new GameRandom(seed);
@@ -76,10 +78,14 @@ namespace LineBattle.Tests
                 var spawns = BoardFiller.Refill(board, rng);
                 Assert.That(board.IsFull, Is.True);
 
+                foreach (var s in spawns) counts[s.Color]++;
+                total += spawns.Count;
                 var spawned = new HashSet<Cell>(spawns.Select(s => new Cell(s.Col, s.ToRow)));
-                foreach (var group in MatchFinder.FindGroups(board))
-                    Assert.That(group.Any(spawned.Contains), Is.False, $"seed {seed}\n{board}");
+                if (MatchFinder.FindGroups(board).Any(g => g.Any(spawned.Contains))) refillsWithMatch++;
             }
+            for (int color = 0; color < colorCount; color++)
+                Assert.That((double)counts[color] / total, Is.EqualTo(1.0 / colorCount).Within(0.03), $"色 {color}");
+            Assert.That(refillsWithMatch, Is.GreaterThan(0), "補充したブロックで3つ並ぶことがある");
         }
 
         [Test]

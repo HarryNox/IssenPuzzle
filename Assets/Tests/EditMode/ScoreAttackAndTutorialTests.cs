@@ -58,6 +58,25 @@ namespace LineBattle.Tests
             }
             Assert.That(a.Score, Is.EqualTo(b.Score));
         }
+
+        [Test]
+        public void Refill_chain_on_the_last_turn_is_scored_before_the_game_ends()
+        {
+            for (int seed = 1; seed <= 300; seed++)
+            {
+                var s = new ScoreAttackSession(new ScoreAttackParams { TurnLimit = 1, ColorCount = 4 }, seed);
+                var o = s.PlayLine(new Vec2(0.01f, 0.5f), new Vec2(6.99f, 0.5f));
+                if (RefillChains.Count(o.Puzzle) == 0) continue;
+                Assert.That(o.Finished, Is.True);
+                Assert.That(s.IsFinished, Is.True);
+                Assert.That(o.Puzzle.ChainCleared, Is.GreaterThanOrEqualTo(3));
+                Assert.That(s.Score, Is.EqualTo(s.Params.ScoreRule.Damage(7, o.Puzzle.ChainCleared, o.Puzzle.ChainCount)));
+                Assert.That(MatchFinder.FindGroups(s.Board), Is.Empty);
+                Assert.That(s.Board.IsFull, Is.True);
+                return;
+            }
+            Assert.Fail("補充で連鎖が起きる種が見つからない");
+        }
     }
 
     public class HighScoreTests

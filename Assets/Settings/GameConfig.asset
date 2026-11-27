@@ -15,28 +15,28 @@ MonoBehaviour:
   playerMaxHp: 100
   enemies:
   - displayName: "\u3061\u3087\u3046\u3061\u3093"
-    maxHp: 25
-    attack: 5
+    maxHp: 20
+    attack: 3
     attackInterval: 3
   - displayName: "\u3057\u305A\u304F"
-    maxHp: 30
-    attack: 6
+    maxHp: 25
+    attack: 4
     attackInterval: 3
   - displayName: "\u3072\u3068\u3060\u307E"
-    maxHp: 40
-    attack: 8
+    maxHp: 32
+    attack: 5
     attackInterval: 3
   - displayName: "\u304B\u3079\u304F\u3093"
-    maxHp: 55
-    attack: 10
+    maxHp: 42
+    attack: 6
     attackInterval: 3
   - displayName: "\u304A\u306B"
-    maxHp: 70
-    attack: 12
+    maxHp: 55
+    attack: 7
     attackInterval: 3
   - displayName: "\u3046\u3089\u304A\u306B"
-    maxHp: 110
-    attack: 18
+    maxHp: 80
+    attack: 9
     attackInterval: 3
   scoreAttackTurns: 20
   fewTurnsWarning: 3

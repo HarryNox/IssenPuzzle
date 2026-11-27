@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using LineBattle.Core;
@@ -5,6 +6,20 @@ using NUnit.Framework;
 
 namespace LineBattle.Tests
 {
+    internal static class RefillChains
+    {
+        public static int Count(TurnReport report)
+        {
+            int n = 0;
+            for (int i = 1; i < report.Steps.Count; i++)
+            {
+                var spawned = new HashSet<Cell>(report.Steps[i - 1].Spawns.Select(s => new Cell(s.Col, s.ToRow)));
+                if (report.Steps[i].Groups.Any(g => g.Any(spawned.Contains))) n++;
+            }
+            return n;
+        }
+    }
+
     public class DamageRuleTests
     {
         [TestCase(0, 1.0f)]
@@ -86,6 +101,30 @@ namespace LineBattle.Tests
             Assert.That(report.LineCleared, Is.EqualTo(1));
             Assert.That(report.Damage, Is.EqualTo(new DamageRule().Damage(1, report.ChainCleared, report.ChainCount)));
             Assert.That(board.IsFull, Is.True);
+        }
+
+        [TestCase(3)]
+        [TestCase(4)]
+        [TestCase(5)]
+        public void Matches_made_by_refill_are_cleared_as_chains_until_the_board_settles(int colorCount)
+        {
+            var rng = new GameRandom(colorCount);
+            var board = BoardFiller.CreateInitial(7, 7, colorCount, rng);
+            int refillChains = 0, maxChain = 0;
+            for (int turn = 0; turn < 500; turn++)
+            {
+                float y = rng.Next(7) + 0.5f;
+                var cells = LineHitTest.GetHitCells(new Vec2(0.01f, y), new Vec2(6.99f, 7f - y), 7, 7, 1f / 3f, 0.1f);
+                var report = TurnResolver.Resolve(board, cells, rng, new DamageRule());
+                Assert.That(board.IsFull, Is.True);
+                Assert.That(MatchFinder.FindGroups(board), Is.Empty, "連鎖が止まるまで消している");
+                Assert.That(report.Steps, Has.Count.EqualTo(report.ChainCount + 1));
+                Assert.That(report.Damage, Is.EqualTo(new DamageRule().Damage(report.LineCleared, report.ChainCleared, report.ChainCount)));
+                refillChains += RefillChains.Count(report);
+                maxChain = Math.Max(maxChain, report.ChainCount);
+            }
+            Assert.That(refillChains, Is.GreaterThan(0), "補充で3つ並んだブロックが連鎖として消える");
+            Assert.That(maxChain, Is.GreaterThanOrEqualTo(4), "長い連鎖も最後まで処理される");
         }
 
         [Test]
@@ -199,6 +238,32 @@ namespace LineBattle.Tests
             Assert.That(outcome.PlayerAttack.EnemyDefeated, Is.True);
             Assert.That(outcome.EnemyTurn, Is.Null);
             Assert.That(session.State.PlayerHp, Is.EqualTo(30));
+        }
+
+        [Test]
+        public void Boss_defeated_by_a_refill_chain_ends_in_victory_without_enemy_turn()
+        {
+            for (int seed = 1; seed <= 300; seed++)
+            {
+                var p = new BattleParams { PlayerMaxHp = 30, ColorCount = 4 };
+                p.Enemies.Add(new EnemyParams("Boss", 8, 5, 1));
+                var session = new BattleSession(p, seed);
+                var outcome = session.PlayLine(new Vec2(0.01f, 0.5f), new Vec2(6.99f, 0.5f));
+                Assert.That(outcome.Puzzle.LineCleared, Is.EqualTo(7));
+                if (outcome.Puzzle.ChainCount == 0)
+                {
+                    Assert.That(outcome.OutcomeAfter, Is.EqualTo(BattleOutcome.Ongoing));
+                    continue;
+                }
+                if (RefillChains.Count(outcome.Puzzle) == 0) continue;
+                Assert.That(outcome.OutcomeAfter, Is.EqualTo(BattleOutcome.Victory));
+                Assert.That(outcome.EnemyTurn, Is.Null);
+                Assert.That(session.State.PlayerHp, Is.EqualTo(30));
+                Assert.That(MatchFinder.FindGroups(session.Board), Is.Empty);
+                Assert.That(session.PlayLine(new Vec2(0.5f, 0.5f), new Vec2(0.5f, 0.5f)), Is.Null, "終わったら線を引けない");
+                return;
+            }
+            Assert.Fail("補充で連鎖が起きる種が見つからない");
         }
     }
 }

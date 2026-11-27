@@ -60,12 +60,12 @@ namespace LineBattle.Game
         [Header("敵（並べた順に出る。最後の敵＝ボスを倒すとクリア。画像は Skin の enemies の同じ番号）")]
         public EnemyConfig[] enemies =
         {
-            new EnemyConfig("ちょうちん", 25, 5, 3),
-            new EnemyConfig("しずく", 30, 6, 3),
-            new EnemyConfig("ひとだま", 40, 8, 3),
-            new EnemyConfig("かべくん", 55, 10, 3),
-            new EnemyConfig("おに", 70, 12, 3),
-            new EnemyConfig("うらおに", 110, 18, 3),
+            new EnemyConfig("ちょうちん", 20, 3, 3),
+            new EnemyConfig("しずく", 25, 4, 3),
+            new EnemyConfig("ひとだま", 32, 5, 3),
+            new EnemyConfig("かべくん", 42, 6, 3),
+            new EnemyConfig("おに", 55, 7, 3),
+            new EnemyConfig("うらおに", 80, 9, 3),
         };
 
         [Header("スコアアタック（ハイスコアを狙うモード）")]

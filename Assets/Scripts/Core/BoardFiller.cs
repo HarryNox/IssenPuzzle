@@ -20,25 +20,23 @@ namespace LineBattle.Core
     }
 
     /// <summary>
-    /// 初期盤面の生成と補充。どちらも「置いた瞬間に縦横3つ並ぶ色」は選ばない。
+    /// 初期盤面の生成と補充。初期盤面は「置いた瞬間に縦横3つ並ぶ色」を選ばず、補充は全色からランダムに選ぶ。
     /// </summary>
     public static class BoardFiller
     {
-        private const int RefillRetries = 32;
-
         public static Board CreateInitial(int width, int height, int colorCount, GameRandom rng)
         {
             var board = new Board(width, height, colorCount);
             // 左下から順に置く。この順だと制約は「左2つ」「下2つ」だけなので、2色以上あれば必ず置ける。
             for (int r = 0; r < height; r++)
                 for (int c = 0; c < width; c++)
-                    board[c, r] = PickColor(board, c, r, rng, out _);
+                    board[c, r] = PickColor(board, c, r, rng);
             return board;
         }
 
         /// <summary>
         /// 空きマスを埋める（落下後に呼ぶ前提なので、空きは各列の上側にまとまっている）。
-        /// 3つ並びを作らない色の組み合わせが見つからない場合だけ、並びを許して埋める（その並びは連鎖として消える）。
+        /// 色は全色から一様にランダム。3つ並んだら連鎖として消える。
         /// </summary>
         public static List<BlockSpawn> Refill(Board board, GameRandom rng)
         {
@@ -47,23 +45,7 @@ namespace LineBattle.Core
                 for (int r = 0; r < board.Height; r++)
                     if (board[c, r] == Board.Empty) empties.Add(new Cell(c, r));
 
-            for (int attempt = 0; attempt <= RefillRetries; attempt++)
-            {
-                bool allowMatch = attempt == RefillRetries;
-                bool ok = true;
-                foreach (var cell in empties)
-                {
-                    int color = PickColor(board, cell.Col, cell.Row, rng, out bool safe);
-                    if (!safe && !allowMatch)
-                    {
-                        ok = false;
-                        break;
-                    }
-                    board[cell] = color;
-                }
-                if (ok) break;
-                foreach (var cell in empties) board[cell] = Board.Empty;
-            }
+            foreach (var cell in empties) board[cell] = rng.Next(board.ColorCount);
 
             var spawns = new List<BlockSpawn>(empties.Count);
             for (int c = 0; c < board.Width; c++)
@@ -102,14 +84,13 @@ namespace LineBattle.Core
             return n;
         }
 
-        private static int PickColor(Board board, int col, int row, GameRandom rng, out bool safe)
+        private static int PickColor(Board board, int col, int row, GameRandom rng)
         {
             var candidates = new List<int>(board.ColorCount);
             for (int color = 0; color < board.ColorCount; color++)
                 if (!WouldMatch(board, col, row, color)) candidates.Add(color);
 
-            safe = candidates.Count > 0;
-            return safe ? candidates[rng.Next(candidates.Count)] : rng.Next(board.ColorCount);
+            return candidates.Count > 0 ? candidates[rng.Next(candidates.Count)] : rng.Next(board.ColorCount);
         }
     }
 }
