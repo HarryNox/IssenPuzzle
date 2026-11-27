@@ -7,6 +7,7 @@
   edge    盤面を見ずに、端から別の端へ適当に線を引く
   short   盤面を見ずに、適当な所から 0.5〜3 マスの短い線を引く（小さい子が触った時の想定）
   skilled 端から端への線を 20 本考えて、一番ダメージが大きい線を引く（上手な人の目安）
+むずかしいは GameConfig の hardEnemyHpRate・hardEnemyAttackRate を敵の HP・攻撃力に掛ける（ゲームと同じ丸め）。
 依存: .NET SDK（dotnet）。一時フォルダに csproj を作って Core と Tools/balance_sim/Program.cs をビルドする。
 """
 import argparse, os, re, subprocess, sys, tempfile
@@ -14,7 +15,8 @@ sys.dont_write_bytecode = True
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.join(HERE, "..")
-DIFFICULTIES = [("かんたん", "easyColorCount"), ("ふつう", "normalColorCount")]
+DIFFICULTIES = [("かんたん", "easyColorCount", None), ("ふつう", "normalColorCount", None),
+                ("むずかしい", "hardColorCount", ("hardEnemyHpRate", "hardEnemyAttackRate"))]
 
 CSPROJ = """<Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
@@ -43,7 +45,8 @@ def read_config(path):
         "thickness": value("lineThickness"),
         "tap": value("tapThreshold"),
         "score-turns": value("scoreAttackTurns"),
-        "colors": {key: value(key) for _, key in DIFFICULTIES},
+        "colors": {key: value(key) for _, key, _ in DIFFICULTIES},
+        "rates": {key: tuple(value(r) for r in rates) if rates else ("1", "1") for _, key, rates in DIFFICULTIES},
     }
 
 def main():
@@ -64,10 +67,12 @@ def main():
         if build.returncode:
             sys.exit(build.stdout + build.stderr)
         print(f"自機 HP {cfg['player-hp']}  敵 {cfg['enemies']}  バトル {a.games} 戦（skilled {a.skilled_games} 戦）", flush=True)
-        for name, key in DIFFICULTIES:
-            print(f"\n== {name}（{cfg['colors'][key]} 色）", flush=True)
-            args = {k: v for k, v in cfg.items() if k != "colors"}
-            args.update({"colors": cfg["colors"][key], "games": a.games, "skilled-games": a.skilled_games})
+        for name, key, _ in DIFFICULTIES:
+            hp_rate, attack_rate = cfg["rates"][key]
+            print(f"\n== {name}（{cfg['colors'][key]} 色・敵の HP ×{hp_rate}・攻撃力 ×{attack_rate}）", flush=True)
+            args = {k: v for k, v in cfg.items() if k not in ("colors", "rates")}
+            args.update({"colors": cfg["colors"][key], "hp-rate": hp_rate, "attack-rate": attack_rate,
+                         "games": a.games, "skilled-games": a.skilled_games})
             subprocess.run(["dotnet", os.path.join(tmp, "out", "BalanceSim.dll")] + [f"--{k}={v}" for k, v in args.items()], check=True)
 
 if __name__ == "__main__":

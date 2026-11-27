@@ -128,6 +128,7 @@ namespace LineBattle.Tests
 
             yield return Click("Button_Title");
             _store.SetInt(HighScoreStore.Key(Difficulty.Easy), 321);
+            _store.SetInt(HighScoreStore.Key(Difficulty.Hard), 123);
             yield return Click("Button_ScoreAttack");
             yield return SaveCapture(cam, rt, Path.Combine(dir, "difficulty_select_high_scores.png"));
 

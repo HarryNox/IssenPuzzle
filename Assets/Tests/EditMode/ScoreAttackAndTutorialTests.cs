@@ -128,19 +128,45 @@ namespace LineBattle.Tests
     public class DifficultyTests
     {
         [Test]
-        public void Only_easy_and_normal_with_unchanged_numbers_keys_and_color_counts()
+        public void Three_difficulties_with_unchanged_numbers_keys_and_color_counts()
         {
-            Assert.That(System.Enum.GetValues(typeof(Difficulty)), Is.EqualTo(new[] { Difficulty.Easy, Difficulty.Normal }));
+            Assert.That(System.Enum.GetValues(typeof(Difficulty)), Is.EqualTo(new[] { Difficulty.Easy, Difficulty.Normal, Difficulty.Hard }));
             Assert.That((int)Difficulty.Easy, Is.EqualTo(0));
             Assert.That((int)Difficulty.Normal, Is.EqualTo(1));
+            Assert.That((int)Difficulty.Hard, Is.EqualTo(2));
             Assert.That(HighScoreStore.Key(Difficulty.Easy), Is.EqualTo("HighScore.Easy"));
             Assert.That(HighScoreStore.Key(Difficulty.Normal), Is.EqualTo("HighScore.Normal"));
+            Assert.That(HighScoreStore.Key(Difficulty.Hard), Is.EqualTo("HighScore.Hard"));
 
             var config = UnityEditor.AssetDatabase.LoadAssetAtPath<GameConfig>("Assets/Settings/GameConfig.asset");
             Assert.That(config.ToScoreAttackParams(Difficulty.Easy).ColorCount, Is.EqualTo(4));
             Assert.That(config.ToScoreAttackParams(Difficulty.Normal).ColorCount, Is.EqualTo(5));
+            Assert.That(config.ToScoreAttackParams(Difficulty.Hard).ColorCount, Is.EqualTo(6));
             Assert.That(config.ToBattleParams(Difficulty.Easy).ColorCount, Is.EqualTo(4));
             Assert.That(config.ToBattleParams(Difficulty.Normal).ColorCount, Is.EqualTo(5));
+            Assert.That(config.ToBattleParams(Difficulty.Hard).ColorCount, Is.EqualTo(6));
+        }
+
+        [Test]
+        public void Only_hard_multiplies_enemy_hp_and_attack()
+        {
+            var config = UnityEditor.AssetDatabase.LoadAssetAtPath<GameConfig>("Assets/Settings/GameConfig.asset");
+            string Enemies(Difficulty d) =>
+                string.Join(" ", config.ToBattleParams(d).Enemies.Select(e => $"{e.Name}:{e.MaxHp}/{e.Attack}/{e.AttackInterval}"));
+            const string baseEnemies = "ちょうちん:20/3/3 しずく:25/4/3 ひとだま:32/5/3 かべくん:42/6/3 おに:55/7/3 うらおに:80/9/3";
+            Assert.That(Enemies(Difficulty.Easy), Is.EqualTo(baseEnemies));
+            Assert.That(Enemies(Difficulty.Normal), Is.EqualTo(baseEnemies));
+            Assert.That(Enemies(Difficulty.Hard), Is.EqualTo("ちょうちん:32/6/3 しずく:40/8/3 ひとだま:51/10/3 かべくん:67/12/3 おに:88/14/3 うらおに:128/18/3"));
+            foreach (Difficulty d in System.Enum.GetValues(typeof(Difficulty)))
+                Assert.That(config.ToBattleParams(d).PlayerMaxHp, Is.EqualTo(100));
+
+            var tiny = ScriptableObject.CreateInstance<GameConfig>();
+            tiny.enemies = new[] { new EnemyConfig("弱い敵", 1, 0, 1) };
+            tiny.hardEnemyHpRate = 0.1f;
+            var hard = tiny.ToBattleParams(Difficulty.Hard).Enemies[0];
+            Assert.That(hard.MaxHp, Is.EqualTo(1), "HP は 1 より下げない");
+            Assert.That(hard.Attack, Is.EqualTo(0));
+            Object.DestroyImmediate(tiny);
         }
     }
 

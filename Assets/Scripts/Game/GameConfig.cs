@@ -8,6 +8,7 @@ namespace LineBattle.Game
     {
         Easy,
         Normal,
+        Hard,
     }
 
     public enum GameMode
@@ -116,6 +117,11 @@ namespace LineBattle.Game
         [Header("難易度ごとの色数（赤・青・黄・緑・紫・水色 の先頭から使う）")]
         [Range(3, 6)] public int easyColorCount = 4;
         [Range(3, 6)] public int normalColorCount = 5;
+        [Range(3, 6)] public int hardColorCount = 6;
+
+        [Header("むずかしいの敵の強さ（enemies の HP・攻撃力に掛ける倍率。かんたん・ふつうは enemies のまま）")]
+        [Min(0.1f)] public float hardEnemyHpRate = 1.6f;
+        [Min(0f)] public float hardEnemyAttackRate = 2f;
 
         [Header("演出の時間（秒）")]
         [Min(0f)] public float clearTime = 0.25f;
@@ -158,6 +164,7 @@ namespace LineBattle.Game
             switch (d)
             {
                 case Difficulty.Easy: return easyColorCount;
+                case Difficulty.Hard: return hardColorCount;
                 default: return normalColorCount;
             }
         }
@@ -172,8 +179,13 @@ namespace LineBattle.Game
                 TapThreshold = tapThreshold,
                 DamageRule = new DamageRule(chainBaseMultiplier, chainStepMultiplier),
             };
+            bool hard = difficulty == Difficulty.Hard;
             foreach (var e in enemies)
-                p.Enemies.Add(new EnemyParams(e.displayName, e.maxHp, e.attack, e.attackInterval));
+            {
+                int hp = hard ? Mathf.Max(1, Mathf.RoundToInt(e.maxHp * hardEnemyHpRate)) : e.maxHp;
+                int attack = hard ? Mathf.Max(0, Mathf.RoundToInt(e.attack * hardEnemyAttackRate)) : e.attack;
+                p.Enemies.Add(new EnemyParams(e.displayName, hp, attack, e.attackInterval));
+            }
             return p;
         }
 

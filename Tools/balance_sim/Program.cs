@@ -17,6 +17,7 @@ static class Program
         int scoreTurns = int.Parse(o["score-turns"]);
         var rule = new DamageRule(F(o["chain-base"]), F(o["chain-step"]));
         float thickness = F(o["thickness"]), tap = F(o["tap"]);
+        float hpRate = F(o["hp-rate"]), attackRate = F(o["attack-rate"]);
         var enemies = o["enemies"].Split(',').Select(s => s.Split(':')).ToList();
         BattleParams Params()
         {
@@ -28,10 +29,16 @@ static class Program
                 TapThreshold = tap,
                 DamageRule = rule,
             };
-            foreach (var e in enemies) p.Enemies.Add(new EnemyParams(e[0], int.Parse(e[1]), int.Parse(e[2]), int.Parse(e[3])));
+            foreach (var e in enemies)
+            {
+                int hp = Math.Max(1, (int)Math.Round(int.Parse(e[1]) * hpRate));
+                int attack = Math.Max(0, (int)Math.Round(int.Parse(e[2]) * attackRate));
+                p.Enemies.Add(new EnemyParams(e[0], hp, attack, int.Parse(e[3])));
+            }
             return p;
         }
 
+        Console.WriteLine("enemies " + string.Join(" ", Params().Enemies.Select(e => $"{e.MaxHp}/{e.Attack}")));
         var chains = new ChainStats();
         foreach (var (name, n) in new[] { ("edge", games), ("short", games), ("skilled", skilledGames) })
         {

@@ -75,7 +75,7 @@ namespace LineBattle.Tests
             AssertTextsFit("タイトル");
             yield return Click("Button_ScoreAttack");
             AssertTextsFit("難易度選択");
-            foreach (var d in new[] { Difficulty.Easy, Difficulty.Normal })
+            foreach (var d in new[] { Difficulty.Easy, Difficulty.Normal, Difficulty.Hard })
                 Assert.That(Contains(StageRect(FindImage("HighScorePlate_" + d).rectTransform), TextRect(FindText("HighScore_" + d)), 12), Is.True, "ハイスコアの札の中");
             yield return Click("Button_Easy");
             AssertTextsFit("キャラ選択");

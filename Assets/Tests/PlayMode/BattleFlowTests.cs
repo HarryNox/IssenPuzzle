@@ -38,10 +38,10 @@ namespace LineBattle.Tests
         }
 
         [UnityTest]
-        public IEnumerator Difficulty_sets_color_count([Values(Difficulty.Easy, Difficulty.Normal)] Difficulty d)
+        public IEnumerator Difficulty_sets_color_count([Values(Difficulty.Easy, Difficulty.Normal, Difficulty.Hard)] Difficulty d)
         {
             yield return StartBattle(d);
-            int expected = d == Difficulty.Easy ? 4 : 5;
+            int expected = d == Difficulty.Easy ? 4 : d == Difficulty.Normal ? 5 : 6;
             var board = Battle.Session.Board;
             Assert.That(board.ColorCount, Is.EqualTo(expected));
             Assert.That(MatchFinder.FindGroups(board), Is.Empty);
@@ -245,7 +245,7 @@ namespace LineBattle.Tests
             Assert.That(texts, Is.EquivalentTo(new[]
                 {
                     "スコアアタック", "バトル", "クレジット", "設定",
-                    "かんたん", "ふつう", "戻る",
+                    "かんたん", "ふつう", "むずかしい", "戻る",
                     "キャラクターを選ぶ", "決定", "戻る",
                     "チュートリアルをプレイする？", "する", "しない",
                     "リトライ", "タイトルへ",
@@ -264,7 +264,7 @@ namespace LineBattle.Tests
 
             // ボタンは Unity 標準 UI の見た目
             var buttons = _root.GetComponentsInChildren<Button>(true);
-            Assert.That(buttons.Length, Is.EqualTo(19), "一時停止の 4 つを含む");
+            Assert.That(buttons.Length, Is.EqualTo(20), "一時停止の 4 つを含む");
             foreach (var b in buttons)
             {
                 var img = (Image)b.targetGraphic;
